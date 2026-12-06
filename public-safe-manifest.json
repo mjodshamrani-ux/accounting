@@ -36132,6 +36132,12 @@
       "sha256": "dae3ffd94a6cef120007eb7fe9c9cdd926dddb09cfd90dac815095a8d68b92a5"
     },
     {
+      "path": "docs/audits/UX-P0-BASELINE.ar.md",
+      "bytes": 34959,
+      "sha256": "ed92a0ff9c398ecd32c70a0e842435db35c3d18f512d9957b3f01ac1b3de8fa8",
+      "kind": "text"
+    },
+    {
       "path": "docs/reference/ACCOUNTING-CONTRACT.ar.md",
       "bytes": 7040,
       "sha256": "c262c3ea14ffdd47542e2deb0109dc7ae714eba30f5665afeb4533a7e830cad1",
@@ -73499,8 +73505,8 @@
     },
     {
       "path": "docs/roadmap/ux.ar.md",
-      "bytes": 66487,
-      "sha256": "ccf9a304aade62fba79699388bcf57c19c8785530d570a232ded134991bff026",
+      "bytes": 66799,
+      "sha256": "25277a2c1c2ad8a639e77139ef9340c3801dc62d273c6965c13d2a3733f066c7",
       "kind": "text"
     },
     {
