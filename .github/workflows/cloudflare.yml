@@ -1,0 +1,127 @@
+name: Deploy approved Tarasuf assets to Cloudflare
+on:
+  workflow_run:
+    workflows: [Test and deploy Tarasuf Pages]
+    branches: [main]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: tarasuf-cloudflare-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.path == '.github/workflows/pages.yml' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: cloudflare-production
+      url: https://tarasuf.app/
+    env:
+      APPROVED_SHA: ${{ github.event.workflow_run.head_sha }}
+      APPROVED_RUN: ${{ github.event.workflow_run.id }}
+      CLOUDFLARE_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/approved-pages
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Verify the exact published inventory and Workers Free limits
+        run: |
+          python3 - "$RUNNER_TEMP/approved-pages/artifact.tar" <<'PY'
+          import json
+          import sys
+          import tarfile
+          from pathlib import Path, PurePosixPath
+
+          manifest = json.loads(Path('public-safe-manifest.json').read_bytes())
+          approved = {entry['path']: entry['bytes'] for entry in manifest['distribution']}
+          if len(approved) >= 20_000 or max(approved.values()) > 25 * 1024 * 1024:
+              raise SystemExit('Reviewed distribution exceeds Workers Free limits.')
+          if {'_headers', '_redirects', '.assetsignore'} & approved.keys():
+              raise SystemExit('Unexpected Cloudflare control file in the application artifact.')
+
+          root = Path('dist')
+          root.mkdir()
+          seen = set()
+          with tarfile.open(sys.argv[1], 'r:') as archive:
+              for member in archive:
+                  path = PurePosixPath(member.name)
+                  if member.isdir() and not path.is_absolute() and '..' not in path.parts:
+                      continue
+                  name = path.as_posix()
+                  if not member.isfile() or name not in approved or name in seen or member.size != approved[name]:
+                      raise SystemExit(f'Unexpected member in reviewed archive: {name!r}')
+                  destination = root / path
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(archive.extractfile(member).read())
+                  seen.add(name)
+          if seen != approved.keys():
+              raise SystemExit('Approved artifact is incomplete.')
+          print(f'{len(seen)} files; {sum(approved.values())} bytes; largest {max(approved.values())} bytes')
+          PY
+          node scripts/public-content-check.mjs --source-export
+          node scripts/public-content-check.mjs --dist
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          const { distribution } = JSON.parse(readFileSync('public-safe-manifest.json', 'utf8'));
+          if (distribution.some(({ path }) => path.startsWith('assets/') && !/^assets\/[^/]+-[\w-]{8,}\.(js|css)$/.test(path)))
+            throw new Error('Only content-hashed JavaScript and CSS may receive immutable caching.');
+          JS
+          # Cloudflare consumes this file as configuration, outside the application inventory.
+          cat > dist/_headers <<'HEADERS'
+          /*
+            X-Content-Type-Options: nosniff
+            X-Frame-Options: DENY
+            Referrer-Policy: no-referrer
+            Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+          /
+            Cache-Control: no-cache
+          /index.html
+            Cache-Control: no-cache
+          /assets/*
+            Cache-Control: public, max-age=31536000, immutable
+          HEADERS
+          cat > "$RUNNER_TEMP/tarasuf-wrangler.json" <<'JSON'
+          {"name":"tarasuf","compatibility_date":"2026-12-06","workers_dev":false,"preview_urls":false,"observability":{"enabled":false}}
+          JSON
+      - name: Install pinned Wrangler outside the application checkout
+        run: npm install --prefix "$RUNNER_TEMP/tarasuf-deployer" --no-audit --no-fund wrangler@4.171.0
+      - name: Confirm the verified commit still heads main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$current" == "$APPROVED_SHA" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Superseded by a newer main commit. No production change.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Deploy the approved artifact to the existing Worker
+        if: steps.head.outputs.current == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Configure the production account variable}"
+          : "${CLOUDFLARE_API_TOKEN:?Configure the Worker-scoped production secret}"
+          "$RUNNER_TEMP/tarasuf-deployer/node_modules/.bin/wrangler" deploy \
+            --config "$RUNNER_TEMP/tarasuf-wrangler.json" --assets "$GITHUB_WORKSPACE/dist" \
+            --message "GitHub Actions $APPROVED_RUN / $APPROVED_SHA"
+          printf 'Published approved GitHub Actions run %s, commit `%s`.\n' "$APPROVED_RUN" "$APPROVED_SHA" >> "$GITHUB_STEP_SUMMARY"
