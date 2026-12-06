@@ -1,5 +1,9 @@
 name: Deploy approved Tarasuf assets to Cloudflare
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/cloudflare.yml'
+      - '.github/cloudflare-deployer/**'
   workflow_run:
     workflows: [Test and deploy Tarasuf Pages]
     branches: [main]
@@ -8,11 +12,30 @@ permissions:
   actions: read
   contents: read
 concurrency:
-  group: tarasuf-cloudflare-production
+  group: ${{ github.event_name == 'workflow_run' && 'tarasuf-cloudflare-production' || format('tarasuf-cloudflare-review-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
 jobs:
+  audit-deployer:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Audit locked Wrangler dependencies
+        working-directory: .github/cloudflare-deployer
+        run: |
+          npm audit --package-lock-only --omit=dev --audit-level=moderate
+          npm ci --dry-run --ignore-scripts --omit=dev --no-fund
   deploy:
     if: >-
+      github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == 'main' &&
@@ -100,8 +123,14 @@ jobs:
           cat > "$RUNNER_TEMP/tarasuf-wrangler.json" <<'JSON'
           {"name":"tarasuf","compatibility_date":"2026-12-06","workers_dev":false,"preview_urls":false,"observability":{"enabled":false}}
           JSON
-      - name: Install pinned Wrangler outside the application checkout
-        run: npm install --prefix "$RUNNER_TEMP/tarasuf-deployer" --no-audit --no-fund wrangler@4.171.0
+      - name: Audit and install locked Wrangler outside the application checkout
+        run: |
+          deployer="$RUNNER_TEMP/tarasuf-deployer"
+          mkdir -p "$deployer"
+          cp .github/cloudflare-deployer/package.json .github/cloudflare-deployer/package-lock.json "$deployer/"
+          cd "$deployer"
+          npm audit --package-lock-only --omit=dev --audit-level=moderate
+          npm ci --omit=dev --no-fund
       - name: Confirm the verified commit still heads main
         id: head
         env:

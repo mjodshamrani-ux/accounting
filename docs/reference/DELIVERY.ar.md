@@ -85,6 +85,8 @@ node scripts/public-content-check.mjs --dist
 
 يستمع [سير نشر Cloudflare](../../.github/workflows/cloudflare.yml) إلى نجاح تشغيل `Test and deploy Tarasuf Pages` على `main` في هذا المستودع. ينزّل حزمة التشغيل نفسها ويقارنها بالبيان المعتمد لذلك الالتزام قبل نشرها. يُلغى نشر الالتزام إن سبقه تحديث إلى `main`. يخدم Cloudflare أصولًا ثابتة فقط. تُطبّق رؤوس الأمان، ويُعاد التحقق من HTML، ويطول تخزين ملفات JavaScript وCSS التي تحمل بصمات في أسمائها.
 
+لتبعيات أداة النشر [قفل مستقل لـ Wrangler](../../.github/cloudflare-deployer/package-lock.json). يفحصه CI عند تعديل سير النشر أو قفل الأداة في طلب سحب، ويعيد سير النشر فحصه عند مستوى `moderate` قبل التثبيت من القفل في مجلد مؤقت. تبقى بوابة `pnpm audit` الخاصة بالتطبيق شرطًا مستقلًا لنجاح سير Pages.
+
 يُربط `tarasuf.app` من تبويب **Domains & Routes** في العامل `tarasuf`. في بيئة GitHub المسماة `cloudflare-production`، قصر فروع النشر على `main`، وأضف متغير `CLOUDFLARE_ACCOUNT_ID` وسر `CLOUDFLARE_API_TOKEN` بصلاحية **Editor** للعامل المحدد. عالج ربط النطاق من لوحة Cloudflare. أوقف Rocket Loader وEmail Address Obfuscation وCloudflare Web Analytics وأي حقن للسكربتات قبل التحقق في المتصفح.
 
 تحمل نسخة العامل معرّف تشغيل GitHub والالتزام في رسالة النشر. للتراجع اختر آخر نسخة مؤكدة في **Deployments** وأعد التحقق من تحميل الأصول وتشغيل التطبيق على النطاق. راجع حدود الاحتفاظ في Cloudflare قبل الاعتماد على نسخة قديمة؛ يمكن إعادة نشر حزمة مؤرشفة سبق التحقق منها وإعادتها إلى بيانها الأصلي عند الحاجة.

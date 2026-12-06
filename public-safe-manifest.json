@@ -8,9 +8,21 @@
       "kind": "text"
     },
     {
+      "path": ".github/cloudflare-deployer/package-lock.json",
+      "bytes": 66540,
+      "sha256": "abc964ad71e4715f9cd5d847b849e873ff27c781cccea8cefc83e2da777fba5e",
+      "kind": "text"
+    },
+    {
+      "path": ".github/cloudflare-deployer/package.json",
+      "bytes": 110,
+      "sha256": "3a36c9201937b1e3d63adab7079deeb6cee1e31d5498a15d5bcb1be48d5db945",
+      "kind": "text"
+    },
+    {
       "path": ".github/workflows/cloudflare.yml",
-      "bytes": 6223,
-      "sha256": "ddaae80ded2c5335165619eea7d92b0bdd822b27f3f1868d5c400e6c7c1c560c",
+      "bytes": 7419,
+      "sha256": "51693d4683b90420783d610c8af1e18c3b282ee5082f7dc79a227ea3ed17e9c6",
       "kind": "text"
     },
     {
@@ -36145,8 +36157,8 @@
     },
     {
       "path": "docs/reference/DELIVERY.ar.md",
-      "bytes": 9979,
-      "sha256": "57d37a29903ce09e3297a86cccdcd772ab98fd070f987377efc9400f0cf48222",
+      "bytes": 10442,
+      "sha256": "37bf21b09097c7f0a15579b18e980dd476595c888ff8344af4d04c12be13f262",
       "kind": "text"
     },
     {
@@ -37431,14 +37443,14 @@
     },
     {
       "path": "pnpm-lock.yaml",
-      "bytes": 120879,
-      "sha256": "11ba3fd8053f68e94ebc0cb66d7bf2c26495be62067c945f57574b2bf49bdaad",
+      "bytes": 119235,
+      "sha256": "a0f4e1fb7d84978cc1ac9fa17fcaefb075530daa874cce086e073f7075e9d3d8",
       "kind": "text"
     },
     {
       "path": "pnpm-workspace.yaml",
-      "bytes": 795,
-      "sha256": "7b8b71e8aaedbeb921c4a686db194b516cce4df5b00aa8c6a1c32f23c66e1842",
+      "bytes": 860,
+      "sha256": "38e934d822d14204ca8755b1be91cfd357fd6cc55d43c2dddfa9108c8b20a252",
       "kind": "text"
     },
     {
