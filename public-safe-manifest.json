@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "bytes": 126091,
-      "sha256": "cfaac206c8079f03f2264ec415ececef8a1aebc6f04577c39d4103946625fdd2",
+      "bytes": 126338,
+      "sha256": "94f1773265f06a950da13b7c09afc6896c7277df306bacc3e6d46be5ef929fdc",
       "kind": "text"
     },
     {
@@ -74295,8 +74295,8 @@
     },
     {
       "path": "docs/audits/UX-R1-LANDING.ar.md",
-      "bytes": 29952,
-      "sha256": "8eea9f87ba5ce4a419233692d5869f24c67827d7ae7c69afff4b598d8aeb1423",
+      "bytes": 31360,
+      "sha256": "d1f49f729a54c427052864385f59752d1dd3be990a0b95994b1f54196d14acf9",
       "kind": "text"
     },
     {
