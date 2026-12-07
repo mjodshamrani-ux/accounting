@@ -842,8 +842,8 @@ export const en: Messages = {
   brand: {
     name: 'Tarasuf',
     headings: {
-      heroLine1: 'Between the records,',
-      heroLine2: 'we find clarity',
+      heroLine1: 'Your reconciliations',
+      heroLine2: 'in one place',
       upload: 'Start with the two files',
       confirm: 'Check the data before comparing',
       review: 'Review the differences between the two records',
@@ -1237,17 +1237,11 @@ export const en: Messages = {
     pause: 'Pause animation',
   },
   landing: {
-    eyebrow: 'Local accounting reconciliation',
-    descriptionLine1: 'Your reconciliations in one place',
-    descriptionLine2:
-      'Add your files, compare records, and understand differences with the source of each result',
+    description:
+      'Compare your accounting records and review the differences and their sources.',
     start: 'Choose a reconciliation type',
     howItWorks: 'How to use Tarasuf',
-    privacyNote: 'Processing happens on your device. No account needed.',
-    bottomline: [
-      'From data to clarity',
-      'Designed to make accountants’ work easier',
-    ],
+    privacyNote: 'We process files on your device, with no account needed.',
     benefits: {
       kicker: 'What Tarasuf offers',
       title: 'Easier reconciliation, results you understand',
@@ -1481,7 +1475,7 @@ export const en: Messages = {
       skipLink: 'Skip to the workspace',
       brandHome: 'Tarasuf — accounting reconciliation workflows',
       mainNav: 'Main navigation',
-      navHow: 'How it works',
+      navHow: 'How Tarasuf works',
       navPrivacy: 'Privacy',
       localPill: 'Processed on your device',
       navStart: 'Choose type',

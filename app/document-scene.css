@@ -403,9 +403,9 @@
   display: grid;
   justify-items: center;
   gap: 2px;
-  color: #69768b;
+  color: var(--text-secondary, #637088);
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
@@ -485,8 +485,8 @@
 
 .document-scene__acts-mark {
   flex-basis: 100%;
-  color: #69768b;
-  font-size: 11px;
+  color: var(--text-secondary, #637088);
+  font-size: 13px;
   text-align: center;
 }
 
@@ -536,9 +536,55 @@
   outline-offset: 3px;
 }
 
+/* R1: the act's sentence is the example's detail, closed at first. The
+   summary is a quiet text control of full target size; opened, the sentence
+   keeps the cell where every act's sentence stands. */
+.document-scene__act-details {
+  flex-basis: 100%;
+  text-align: center;
+}
+.document-scene__act-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: #3d4c63;
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.document-scene__act-details > summary::-webkit-details-marker {
+  display: none;
+}
+.document-scene__act-details > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-block-end: 4px;
+  /* Physical sides, so the chevron points down in both directions. */
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.document-scene__act-details[open] > summary::after {
+  margin-block: 4px 0;
+  transform: rotate(-135deg);
+}
+.document-scene__act-details > summary:hover {
+  color: #0a1b2e;
+  background: #f0f2f8;
+}
+.document-scene__act-details > summary:focus-visible {
+  outline: 2px solid #2d8cff;
+  outline-offset: 3px;
+}
 .document-scene__act-lines {
   display: grid;
   flex-basis: 100%;
+  margin-block-start: 6px;
 }
 
 .document-scene__act-line {
@@ -647,7 +693,8 @@
     animation: none;
     transform: translateY(var(--ink-dy));
   }
-  .document-scene .document-scene__act-button {
+  .document-scene .document-scene__act-button,
+  .document-scene .document-scene__act-details > summary::after {
     transition: none;
   }
   .document-scene .document-scene__motion-toggle,

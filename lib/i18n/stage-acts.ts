@@ -9,6 +9,10 @@ import { typeStageRoles } from './type-stage.ts';
  * honesty test holds the words: no "automatic", no "confirmed", "for review"
  * on the two acts the engine leaves for review, and the sources named as the
  * supplier workspace names its inputs.
+ *
+ * R1: the heading, the data label and the details' summary are the product
+ * owner's approved words; the sentence of the act shown waits behind the
+ * details, closed at first.
  */
 export type StageActId = 'names' | 'lines' | 'payments';
 export type StageAct = {
@@ -42,8 +46,9 @@ const [enStatement, enReport] = typeStageRoles.en.supplier.map(
 
 export const stageActsCopy = {
   ar: {
-    title: 'ثلاثة عوائق من تسوية الموردين',
-    mark: 'سجلات اصطناعية',
+    title: 'أمثلة على تحديات التسوية',
+    mark: 'بيانات افتراضية للتوضيح',
+    details: 'تفاصيل المثال',
     group: 'عوائق تسوية الموردين',
     relation: 'المرجع',
     acts: [
@@ -69,8 +74,9 @@ export const stageActsCopy = {
     ] satisfies StageAct[],
   },
   en: {
-    title: 'Three obstacles in supplier reconciliation',
-    mark: 'Synthetic records',
+    title: 'Examples of reconciliation challenges',
+    mark: 'Illustrative sample data',
+    details: 'Example details',
     group: 'Obstacles in supplier reconciliation',
     relation: 'Reference',
     acts: [

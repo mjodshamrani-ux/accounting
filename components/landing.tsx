@@ -131,18 +131,11 @@ export function LandingIntro({
     <div className="landing-intro" id="top">
       <div className="hero-inner">
         <div className="hero-copy">
-          <div className="hero-eyebrow">
-            <span /> {l.eyebrow}
-          </div>
           <Heading className="hero-title">
             <DisplayHeading id="heroLine1" />
             <DisplayHeading id="heroLine2" />
           </Heading>
-          <p className="hero-description">
-            {l.descriptionLine1}
-            <br />
-            {l.descriptionLine2}
-          </p>
+          <p className="hero-description">{l.description}</p>
           <div className="hero-actions">
             <a
               href="#reconciliation-types"
@@ -151,8 +144,10 @@ export function LandingIntro({
             >
               {l.start} <ForwardArrow size={19} />
             </a>
+            {/* R1: the hero's link is navigation, so it carries the header's
+                approved how-it-works label; the section keeps its own. */}
             <a href="#how-it-works" className="quiet-link">
-              {l.howItWorks}
+              {t.app.shell.navHow}
             </a>
           </div>
           <p className="hero-privacy">
@@ -160,10 +155,6 @@ export function LandingIntro({
           </p>
         </div>
         <DocumentScene domain={domain} titles={typeTitles} />
-      </div>
-      <div className="hero-bottomline">
-        <span>{l.bottomline[0]}</span>
-        <span>{l.bottomline[1]}</span>
       </div>
     </div>
   );

@@ -4,7 +4,6 @@ import { ar } from '../lib/i18n/locales/ar.ts';
 import { en } from '../lib/i18n/locales/en.ts';
 import { stageActNames, stageActsCopy } from '../lib/i18n/stage-acts.ts';
 import { typeStageRoles } from '../lib/i18n/type-stage.ts';
-import { reconciliationDirectoryCopy } from '../lib/i18n/reconciliation-directory.ts';
 import {
   inferMapping,
   normalizeReference,
@@ -26,8 +25,18 @@ const forbidden = {
   ],
 };
 const required = {
-  ar: { mark: 'رسم توضيحي', synthetic: 'اصطناعية', review: 'للمراجعة' },
-  en: { mark: 'Illustration', synthetic: 'Synthetic', review: 'for review' },
+  ar: { mark: 'رسم توضيحي', synthetic: 'افتراضية', review: 'للمراجعة' },
+  en: { mark: 'Illustration', synthetic: 'Illustrative', review: 'for review' },
+};
+// R1: the heading and the details' summary are the product owner's approved
+// words (the heading replaces the rule that it named the supplier type), and
+// the data label says «افتراضية» where it said «اصطناعية».
+const approvedWords = {
+  ar: { title: 'أمثلة على تحديات التسوية', details: 'تفاصيل المثال' },
+  en: {
+    title: 'Examples of reconciliation challenges',
+    details: 'Example details',
+  },
 };
 // Words that would name a source the supplier workspace does not name.
 const otherSources = {
@@ -40,6 +49,7 @@ const texts = (lang: 'ar' | 'en') => {
   return [
     copy.title,
     copy.mark,
+    copy.details,
     copy.group,
     copy.relation,
     ...copy.acts.flatMap((act) => [
@@ -58,11 +68,11 @@ void test('no act claims more than the engine does', () => {
         assert.doesNotMatch(text, word, `${lang}: «${text}»`);
 });
 
-void test('the acts are marked as an illustration of supplier reconciliation, two of them for review', () => {
+void test('the acts are marked as an illustration with illustrative data, under the approved heading, two of them for review', () => {
   for (const lang of ['ar', 'en'] as const) {
     const copy = stageActsCopy[lang];
     // The caption under every type says it is an illustration; the acts add
-    // that their records are synthetic.
+    // that their data is illustrative, not real.
     assert.equal(
       (lang === 'ar' ? ar : en).scene.illustration,
       required[lang].mark,
@@ -70,15 +80,17 @@ void test('the acts are marked as an illustration of supplier reconciliation, tw
     );
     assert.ok(
       copy.mark.includes(required[lang].synthetic),
-      `${lang}: the acts' records are marked synthetic`,
+      `${lang}: the acts' data is marked illustrative`,
     );
-    assert.ok(
-      copy.title
-        .toLowerCase()
-        .includes(
-          reconciliationDirectoryCopy[lang].supplierTitle.toLowerCase(),
-        ),
-      `${lang}: the title names the type as the type list does`,
+    assert.equal(
+      copy.title,
+      approvedWords[lang].title,
+      `${lang}: the heading is the approved one`,
+    );
+    assert.equal(
+      copy.details,
+      approvedWords[lang].details,
+      `${lang}: the details' summary is the approved one`,
     );
     assert.deepEqual(
       copy.acts.map((act) => act.id),
