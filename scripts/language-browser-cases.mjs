@@ -49,7 +49,8 @@ const allowedLatin = new Set(
 );
 // FIFO is the approved accounting acronym in this exact inventory limitation,
 // not a general exception for English anywhere in the Arabic interface.
-const stockNotice = 'لا احتساب FIFO أو تكلفة، ولا إثبات ملكية المخزون.';
+const stockNotice =
+  'لا يحسب تراصف تكلفة المخزون أو يطبق طريقة الوارد أولًا صادر أولًا، ولا يثبت ملكية المخزون.';
 const stockNoticeSelector = '.directory-selected-scope > div > p:first-of-type';
 
 async function visibleText(page, approvedStockNotice) {
@@ -268,7 +269,7 @@ export async function verifyLanguages(page, url) {
 
   // Reach the review workspace in Arabic, with an assistant answer on screen.
   await page.getByRole('button', { name: 'جرّب المثال', exact: true }).click();
-  await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+  await page.getByRole('button', { name: 'قارن السجلين', exact: true }).click();
   await page.getByRole('heading', { name: 'مساحة المراجعة' }).waitFor();
   await page
     .getByRole('button', { name: 'مساعد فهم النتيجة', exact: true })
@@ -291,7 +292,7 @@ export async function verifyLanguages(page, url) {
     { lang: english.lang, dir: english.dir, stored: english.stored },
     { lang: 'en', dir: 'ltr', stored: 'en' },
   );
-  assert.equal(english.title, 'Tarasuf — Local Accounting Reconciliation');
+  assert.equal(english.title, 'Tarasuf | Accounting reconciliation');
   await page.getByRole('heading', { name: 'Review workspace' }).waitFor();
   // The English display headings of the shared first page, in the Latin
   // display face at its one weight, unclipped at 320, 390 and 1440 (UX-8).

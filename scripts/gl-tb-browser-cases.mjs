@@ -10,7 +10,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
   await openDomainWorkspace(page, 'gl-tb');
   await page
-    .getByRole('heading', { name: 'اتساق الأستاذ وميزان المراجعة', exact: true })
+    .getByRole('heading', { name: 'الأستاذ وميزان المراجعة', exact: true })
     .waitFor();
   await page
     .getByRole('button', {
@@ -80,7 +80,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
       }
     await page.getByLabel(confirmLabel, { exact: false }).check();
     await page
-      .getByRole('button', { name: 'Verify GL/TB consistency', exact: true })
+      .getByRole('button', { name: 'Check GL and TB consistency', exact: true })
       .click();
     await page.getByTestId('gl-tb-result').waitFor();
     // The run puts the files back on the screen; what was typed stays.
@@ -204,7 +204,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
   );
   assert.equal(
     await page
-      .getByRole('button', { name: 'Verify GL/TB consistency', exact: true })
+      .getByRole('button', { name: 'Check GL and TB consistency', exact: true })
       .isDisabled(),
     true,
   );
@@ -242,7 +242,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
     .waitFor();
   const arabic = page.waitForEvent('download');
   await page
-    .getByRole('button', { name: 'نزّل ورقة عمل الأستاذ والميزان', exact: true })
+    .getByRole('button', { name: 'صدّر إلى Excel', exact: true })
     .click();
   await (await arabic).saveAs(`${out}/gl-tb-direct-ar.xlsx`);
   await sheetSaysScreen(page, {
@@ -299,7 +299,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
   }
   await page.getByLabel(confirmLabel, { exact: false }).check();
   await page
-    .getByRole('button', { name: 'Verify GL/TB consistency', exact: true })
+    .getByRole('button', { name: 'Check GL and TB consistency', exact: true })
     .click();
   await page.getByTestId('gl-tb-result').waitFor();
   assert.equal(
@@ -464,7 +464,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
   await page.getByLabel(confirmLabel, { exact: false }).check();
   assert.equal(
     await page
-      .getByRole('button', { name: 'Verify GL/TB consistency', exact: true })
+      .getByRole('button', { name: 'Check GL and TB consistency', exact: true })
       .isEnabled(),
     true,
   );
@@ -481,7 +481,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
   );
   assert.equal(
     await page
-      .getByRole('button', { name: 'Verify GL/TB consistency', exact: true })
+      .getByRole('button', { name: 'Check GL and TB consistency', exact: true })
       .isDisabled(),
     true,
   );

@@ -12,7 +12,7 @@ export async function verifyClearing(page, url, out = 'work/qa') {
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
   await openDomainWorkspace(page, 'clearing');
   await page
-    .getByRole('heading', { name: 'مقاصة داخل حساب واحد', exact: true })
+    .getByRole('heading', { name: 'المقاصة داخل حساب واحد', exact: true })
     .waitFor();
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   await page
@@ -331,7 +331,7 @@ export async function verifyClearing(page, url, out = 'work/qa') {
     .waitFor();
   assert.deepEqual(await metric(), ['9', '4', '0', '10.00']);
   // In Arabic the same workpaper opens on the sheet in Arabic.
-  await save('نزّل ورقة عمل المقاصة', `${out}/clearing-reopened-ar.xlsx`);
+  await save('صدّر إلى Excel', `${out}/clearing-reopened-ar.xlsx`);
   await clearingSheetSaysScreen(page, {
     file: `${out}/clearing-reopened-ar.xlsx`,
     lang: 'ar',

@@ -930,7 +930,7 @@ await stock
   )
   .check();
 await stock
-  .getByRole('button', { name: 'Check inventory / GL', exact: true })
+  .getByRole('button', { name: 'Compare inventory and GL', exact: true })
   .click();
 await stockIdle();
 let stockRows = 0;
@@ -1102,7 +1102,7 @@ await page
   })
   .check();
 await page
-  .getByRole('button', { name: 'Verify GL/TB consistency', exact: true })
+  .getByRole('button', { name: 'Check GL and TB consistency', exact: true })
   .click();
 await page.getByTestId('gl-tb-result').waitFor();
 let glTbRows = 0;
@@ -2855,7 +2855,7 @@ const supWords = {
     side: ['المورد', 'الدفتر'],
     tabs: ['دون مقابل', 'المطابقات', /^يحتاج مراجعة \(\d+\)$/u],
     example: 'جرّب المثال',
-    run: 'تحقق وقارن',
+    run: 'قارن السجلين',
     next: 'الصفحة التالية',
     search: 'البحث في النتائج',
   },

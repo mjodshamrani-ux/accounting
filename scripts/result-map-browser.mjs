@@ -431,7 +431,7 @@ const INDEX_WORDS = {
 const RUN = {
   supplier: async (panel, language) => {
     const run = panel.getByRole('button', {
-      name: language === 'ar' ? /تحقق وقارن/u : /Check and compare/u,
+      name: language === 'ar' ? /قارن السجلين/u : /Check and compare/u,
     });
     await run.waitFor({ timeout: 60000 });
     await run.click();

@@ -32,8 +32,8 @@ export const en: Messages = {
       Withdrawal: 'Withdrawal',
       Deposit: 'Deposit',
     },
-    entry: 'Bank movements',
-    title: 'Bank and cashbook movements',
+    entry: 'Bank reconciliation',
+    title: 'Bank reconciliation',
     back: 'Supplier reconciliation',
     intro:
       'Compare one bank account in one currency and period with the owner’s cashbook.',
@@ -334,8 +334,8 @@ export const en: Messages = {
   glTb: {
     functionalLabel: 'Functional',
     postedLabel: 'Posted',
-    entry: 'GL / Trial balance',
-    title: 'GL and trial balance consistency',
+    entry: 'GL and trial balance',
+    title: 'GL and trial balance',
     back: 'Supplier reconciliation',
     intro:
       'Verify one account in a declared scope.',
@@ -399,7 +399,7 @@ export const en: Messages = {
       end,
       '. Balance roles, complete dimensions, posted scope, posting layer and functional currency are explicit, and blank amounts are not zeros.',
     ],
-    compare: 'Verify GL/TB consistency',
+    compare: 'Check GL and TB consistency',
     result: 'GL/TB result',
     save: 'Save GL/TB session',
     restore: 'Restore GL/TB session',
@@ -469,8 +469,8 @@ export const en: Messages = {
     error: 'Reason',
   },
   arDocuments: {
-    title: 'Customer AR documents',
-    entry: 'Customer AR reconciliation',
+    title: 'Customer reconciliation',
+    entry: 'Customer reconciliation',
     back: 'Supplier reconciliation',
     intro:
       'Compare a company AR ledger with its company-issued customer statement.',
@@ -832,9 +832,9 @@ export const en: Messages = {
       'Could not continue effort measurement. Do not rely on this measurement. Source review remains available.',
   },
   document: {
-    title: 'Tarasuf — Local Accounting Reconciliation',
+    title: 'Tarasuf | Accounting reconciliation',
     description:
-      'Choose an accounting reconciliation workflow and review its sources and limits before comparing. Tarasuf processes files in your browser and preserves result and export evidence.',
+      'Tarasuf is a tool for accounting reconciliations and for reviewing differences and their sources. It processes your files on your device, with no account needed.',
   },
   language: {
     group: 'Interface language',
@@ -1473,7 +1473,7 @@ export const en: Messages = {
     },
     shell: {
       skipLink: 'Skip to the workspace',
-      brandHome: 'Tarasuf — accounting reconciliation workflows',
+      brandHome: 'Tarasuf, home page',
       mainNav: 'Main navigation',
       navHow: 'How Tarasuf works',
       navPrivacy: 'Privacy',
@@ -1485,7 +1485,7 @@ export const en: Messages = {
       resetCancel: 'Continue session',
       resetConfirm: 'Clear session and start over',
       privacyTitle: 'Privacy limits',
-      privacyClose: 'Close privacy limits',
+      privacyClose: 'Close the privacy panel',
       privacyProcessing:
         'Your files are read, their transactions compared, and the results exported in your browser. We do not send the files, their names, or their data to a processing server, and we do not use tracking tools in the app. The hosting company may log visits to the site under its own policy. Protecting your device and your browser extensions is outside the app’s scope.',
       privacyStorage:
@@ -1519,8 +1519,7 @@ export const en: Messages = {
       footnote:
         'The results support your review and are not an accounting approval. Save the session or download the workpaper before closing if you want to keep them.',
       footnotePrivacy: 'Privacy and version limits',
-      tagline: 'Clarity that supports your review',
-      footerPrivacy: 'Privacy limits',
+      footerPrivacy: 'Privacy',
     },
     importStop: {
       at: (page: number, total: number) =>

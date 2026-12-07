@@ -356,7 +356,7 @@ export async function verifyVisualReader(page, baseUrl) {
     // A fresh session must also remove a completed image draft even though
     // that draft was never part of the accounting files or comparison result.
     await page
-      .getByRole('button', { name: 'تسوية جديدة', exact: true })
+      .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
       .click();
     await page
       .getByRole('button', { name: 'امسح الجلسة وابدأ من جديد', exact: true })

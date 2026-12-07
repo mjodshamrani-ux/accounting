@@ -77,7 +77,10 @@ const visible = async (locator) =>
 /** Reads the hint under the compare button: the app's own statement of what is
  * still missing. An empty hint means nothing is blocking. */
 async function blockingHint(page) {
-  const button = page.getByRole('button', { name: 'تحقق وقارن', exact: true });
+  const button = page.getByRole('button', {
+    name: 'قارن السجلين',
+    exact: true,
+  });
   if (!(await button.count())) return 'compare step not reached';
   const disabled = await button.isDisabled();
   const hint = (
@@ -219,7 +222,7 @@ for (const entry of await acceptanceCases()) {
         record.stage = 'readiness';
       } else {
         await page
-          .getByRole('button', { name: 'تحقق وقارن', exact: true })
+          .getByRole('button', { name: 'قارن السجلين', exact: true })
           .click();
         await settled(page);
         const compareError = page.locator('.notice.error');
@@ -240,7 +243,7 @@ for (const entry of await acceptanceCases()) {
           await settled(page);
           const download = page.waitForEvent('download');
           await page
-            .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+            .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
             .click();
           const saved = await (await download).path();
           const bytes = await readFile(saved);

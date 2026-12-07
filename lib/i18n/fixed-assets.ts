@@ -22,7 +22,7 @@ const controls = (c: typeof stockCopy.en) => ({
 const en = {
   ...controls(stockCopy.en),
   scopePrefix: 'Asset scope ',
-  title: 'Posted fixed assets / GL component evidence',
+  title: 'Fixed asset reconciliation',
   intro:
     'Compare supplied cost, accumulated depreciation, impairment and net.',
   introDetail: 'Each evidenced component/account is checked independently; matching net values cannot hide component differences.',
@@ -242,7 +242,7 @@ const en = {
 const ar: typeof en = {
   ...controls(stockCopy.ar),
   scopePrefix: 'نطاق الأصول: ',
-  title: 'الأصول الثابتة المرحلة وأدلة مكونات الأستاذ',
+  title: 'تسوية الأصول الثابتة',
   intro:
     'قارن الكلفة والاستهلاك المتراكم والانخفاض والصافي المقدمة.',
   introDetail: 'يفحص كل مكون وحساب ودليله مستقلًا؛ لا يخفي تطابق الصافي فرق المكونات.',
@@ -277,10 +277,10 @@ const ar: typeof en = {
   emptyCell: 'موجودة بنص فارغ',
   syntheticRef: 'SYN-COMPLETE',
   syntheticNote: 'تصريح اصطناعي لحسابات الأصول المحددة',
-  restore: 'استعد جلسة الأصول',
-  save: 'احفظ جلسة الأصول',
-  export: 'صدّر أدلة الأصول',
-  compare: 'افحص مكونات الأصول والأستاذ',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
+  compare: 'افحص مكونات الأصول',
   cancel: 'ألغ معالجة الأصول',
   roles: [
     'سجل مكونات الأصول المرحل',

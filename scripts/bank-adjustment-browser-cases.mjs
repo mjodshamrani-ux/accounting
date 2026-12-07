@@ -220,7 +220,10 @@ export async function verifyBankAdjustments(
     )
     .check();
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate the reconciliation',
+      exact: true,
+    })
     .click();
   await wait();
   await section.getByRole('alert').waitFor();
@@ -254,7 +257,7 @@ export async function verifyBankAdjustments(
       .check();
     await section
       .getByRole('button', {
-        name: 'Reconcile balances and items',
+        name: 'Calculate the reconciliation',
         exact: true,
       })
       .click();
@@ -289,7 +292,10 @@ export async function verifyBankAdjustments(
     )
     .check();
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate the reconciliation',
+      exact: true,
+    })
     .click();
   await wait();
   assert.equal(
@@ -359,7 +365,10 @@ export async function verifyBankAdjustments(
     };
   });
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate the reconciliation',
+      exact: true,
+    })
     .click();
   await section
     .getByRole('button', { name: 'Cancel balance processing', exact: true })
@@ -395,7 +404,10 @@ export async function verifyBankAdjustments(
     'Reconciled within confirmed evidence',
   );
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate the reconciliation',
+      exact: true,
+    })
     .click();
   await wait();
   assert.equal(

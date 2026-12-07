@@ -18,7 +18,7 @@ export async function verifyAllocation(page, url, out = 'work/qa') {
     .getByRole('button', { name: 'افتح مثال تخصيص اصطناعيًا', exact: true })
     .click();
   await page.getByTestId('allocation-result').waitFor();
-  await download('نزّل ورقة التخصيص', 'allocation-example-ar.xlsx', 'ar');
+  await download('صدّر إلى Excel', 'allocation-example-ar.xlsx', 'ar');
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   const sides = ['Available payments', 'Open invoices', 'Proposed remittance'],
     truth = JSON.parse(

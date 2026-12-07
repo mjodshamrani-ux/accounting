@@ -148,7 +148,7 @@ export async function verifyVisualAccounting(page, baseUrl) {
       0,
       'source meaning is read-only in accounting configuration',
     );
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+    await page.getByRole('button', { name: 'قارن السجلين', exact: true }).click();
     await page
       .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
       .waitFor();
@@ -167,9 +167,9 @@ export async function verifyVisualAccounting(page, baseUrl) {
       return bytes;
     }
     await page.getByRole('button', {name:'أعدّ ورقة العمل',exact:true}).click();
-    await download('نزّل ورقة عمل جزئية', 'work/qa/p6-accounting-ar.xlsx');
+    await download('صدّر ورقة العمل الجزئية', 'work/qa/p6-accounting-ar.xlsx');
     const session = await download(
-      'احفظ الجلسة للمتابعة لاحقًا',
+      'احفظ الجلسة',
       'work/qa/p6-accounting-session.json',
     );
     const wire = JSON.parse(session.toString('utf8'));
@@ -195,13 +195,13 @@ export async function verifyVisualAccounting(page, baseUrl) {
     await download('Download partial workpaper', 'work/qa/p6-accounting-en.xlsx');
     await page.getByRole('button', { name: /^AR\b/ }).click();
     await page
-      .getByRole('button', { name: 'تسوية جديدة', exact: true })
+      .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
       .click();
     await page
       .getByRole('button', { name: 'امسح الجلسة وابدأ من جديد', exact: true })
       .click();
     await page
-      .getByLabel('استأنف جلسة محلية', { exact: true })
+      .getByLabel('استعد جلسة محفوظة على جهازك', { exact: true })
       .setInputFiles({
         name: 'reviewed-session.json',
         mimeType: 'application/json',
@@ -215,7 +215,7 @@ export async function verifyVisualAccounting(page, baseUrl) {
       '1',
     );
     await page.getByRole('button', {name:'أعدّ ورقة العمل',exact:true}).click();
-    await download('نزّل ورقة عمل جزئية', 'work/qa/p6-accounting-restored.xlsx');
+    await download('صدّر ورقة العمل الجزئية', 'work/qa/p6-accounting-restored.xlsx');
     assert.deepEqual(violations, []);
     assert.deepEqual(errors, []);
     const report = {

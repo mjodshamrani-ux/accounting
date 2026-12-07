@@ -116,7 +116,13 @@ const browser = await chromium.launch({
 const external = [],
   errors = [];
 const words = {
-  ar: { language: 'AR العربية', example: /مثال/u, run: /تحقق وقارن/u },
+  // R2: the supplier's run action was renamed; a comparison across that
+  // change finds it by either name.
+  ar: {
+    language: 'AR العربية',
+    example: /مثال/u,
+    run: /تحقق وقارن|قارن السجلين/u,
+  },
   en: {
     language: 'EN English',
     example: /example|sample/iu,

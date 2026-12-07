@@ -8,7 +8,7 @@ export async function verifyBank(page, url, out = 'work/qa') {
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
   await openDomainWorkspace(page, 'bank');
   await page
-    .getByRole('heading', { name: 'حركات البنك ودفتر النقدية', exact: true })
+    .getByRole('heading', { name: 'التسوية البنكية', exact: true })
     .waitFor();
   await page
     .getByRole('button', { name: 'افتح مثال حركات بنك اصطناعيًا', exact: true })
@@ -482,7 +482,7 @@ export async function verifyBank(page, url, out = 'work/qa') {
   async function exportFile(file, lang = 'en') {
     await download(
       lang === 'ar'
-        ? 'نزّل ورقة عمل حركات البنك'
+        ? 'صدّر حركات البنك إلى Excel'
         : 'Download bank movement workpaper',
       file,
     );

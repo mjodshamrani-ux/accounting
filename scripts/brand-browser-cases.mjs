@@ -392,7 +392,7 @@ async function verifyPrivacyNavigation(page) {
   }
   const footerLink = page
     .locator('.site-footer')
-    .getByRole('link', { name: 'حدود الخصوصية', exact: true });
+    .getByRole('link', { name: 'الخصوصية', exact: true });
   assert.equal(await footerLink.getAttribute('href'), '#privacy-details');
   await footerLink.click();
   assert.equal(new URL(page.url()).hash, '#privacy-details');
@@ -408,7 +408,7 @@ async function verifyPrivacyNavigation(page) {
       document.getElementById('privacy-detail-title'),
   );
   await page
-    .getByRole('button', { name: 'أغلق حدود الخصوصية', exact: true })
+    .getByRole('button', { name: 'أغلق لوحة الخصوصية', exact: true })
     .click();
   await page.waitForFunction(
     () =>
@@ -1112,7 +1112,7 @@ export async function verifyBrandLanding(page) {
     /[\u0640\u064b-\u065f\u0670]/g,
     '',
   );
-  assert.equal(plainTitle, 'تراصف — تسويات محاسبية محلية');
+  assert.equal(plainTitle, 'تراصف | تسويات محاسبية');
   const domainIds = await page
     .locator('select[data-reconciliation-type-select] option')
     .evaluateAll((entries) =>

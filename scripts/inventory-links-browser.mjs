@@ -171,7 +171,7 @@ async function load(page, w, c, times) {
   await confirm.check();
   t = Date.now();
   await w
-    .getByRole('button', { name: 'Check inventory / GL', exact: true })
+    .getByRole('button', { name: 'Compare inventory and GL', exact: true })
     .click();
   await idle(page);
   times.check = Date.now() - t;

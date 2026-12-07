@@ -1700,10 +1700,6 @@ td {
 .footer-brand .brand-wordmark-arabic {
   font-size: 28px;
 }
-.site-footer p {
-  color: #68758a;
-  font-size: 11px;
-}
 .site-footer > span {
   margin-inline-start: auto;
   color: #7d8496;
@@ -2011,9 +2007,6 @@ td {
     padding: 24px 0 28px;
     gap: 20px;
     flex-wrap: wrap;
-  }
-  .site-footer p {
-    font-size: 10px;
   }
   .site-footer > span {
     flex: 1 1 100%;
@@ -2396,9 +2389,6 @@ td {
   }
   .demo-strip p {
     font-size: var(--type-xs);
-  }
-  .site-footer p {
-    font-size: 12px;
   }
   .site-footer {
     gap: 16px;

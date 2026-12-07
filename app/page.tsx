@@ -3574,7 +3574,6 @@ export default function App() {
             <BrandMark />
             <BrandWordmark />
           </a>
-          <p>{t.app.shell.tagline}</p>
           <a className="footer-privacy-link" href="#privacy-details">
             {t.app.shell.footerPrivacy}
           </a>

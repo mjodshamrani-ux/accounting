@@ -2,7 +2,7 @@ import { STOCK_COLUMN_CITATION_HEADERS } from '../reconciliation/inventory-colum
 import { STOCK_HIERARCHY_CITATION_HEADERS } from '../reconciliation/inventory-hierarchy-evidence.ts';
 const en = {
   scopePrefix: 'Inventory scope ',
-  title: 'Posted inventory register / GL evidence',
+  title: 'Inventory reconciliation',
   intro:
     'Compare supplied posted carrying values by evidenced account and complete dimensions.',
   introDetail: 'Quantities stay separate by item, unit and precision.',
@@ -69,7 +69,7 @@ const en = {
   restore: 'Restore inventory session',
   save: 'Save inventory session',
   export: 'Export inventory evidence',
-  compare: 'Check inventory / GL',
+  compare: 'Compare inventory and GL',
   cancel: 'Cancel inventory processing',
   roles: [
     'Posted inventory register',
@@ -393,7 +393,7 @@ const en = {
 };
 const ar: typeof en = {
   scopePrefix: 'نطاق المخزون: ',
-  title: 'سجل المخزون المرحل وأدلة الأستاذ',
+  title: 'تسوية المخزون',
   intro:
     'قارن القيم المرحلة المقدمة لكل حساب وأبعاده الكاملة بربط مثبت.',
   introDetail: 'تبقى الكميات منفصلة بحسب الصنف والوحدة والدقة.',
@@ -481,10 +481,10 @@ const ar: typeof en = {
   demo: 'افتح مثال مخزون اصطناعي',
   syntheticRef: 'جرد مخزون اصطناعي',
   syntheticNote: 'تصريح اختبار اصطناعي؛ ليس دليلًا ميدانيًا',
-  restore: 'استعد جلسة المخزون',
-  save: 'احفظ جلسة المخزون',
-  export: 'صدّر أدلة المخزون',
-  compare: 'افحص المخزون والأستاذ',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
+  compare: 'قارن المخزون بالأستاذ',
   cancel: 'ألغ معالجة المخزون',
   roles: [
     'سجل المخزون المرحل',

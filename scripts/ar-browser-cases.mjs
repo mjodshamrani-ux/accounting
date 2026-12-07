@@ -27,7 +27,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
   await openDomainWorkspace(page, 'ar');
   await page
-    .getByRole('heading', { name: 'مستندات ذمم العملاء', exact: true })
+    .getByRole('heading', { name: 'تسوية العملاء', exact: true })
     .waitFor();
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   await page
@@ -384,7 +384,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
     .waitFor();
   // In Arabic the same workpaper opens on the sheet in Arabic; the document
   // reopened is named as the page names it in Arabic.
-  await exportBook('ar-reopened-ar.xlsx', 'نزّل ورقة عمل ذمم العملاء');
+  await exportBook('ar-reopened-ar.xlsx', 'صدّر إلى Excel');
   await sheetSays('ar-reopened-ar.xlsx', 'ar', [
     ['فاتورة: I001', reopenNote, await reasonOn('فاتورة: I001')],
   ]);

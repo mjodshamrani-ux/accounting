@@ -221,7 +221,7 @@ export async function verifyGateway(
   await download('Export gateway evidence', 'ui-reject.xlsx');
   // The same result in Arabic: the language changes, the review stays.
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
-  await download('صدّر أدلة بوابة الدفع', 'ui-reject-ar.xlsx', 'ar');
+  await download('صدّر إلى Excel', 'ui-reject-ar.xlsx', 'ar');
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   assert.equal(await status.innerText(), 'Whole batch review required');
   await w

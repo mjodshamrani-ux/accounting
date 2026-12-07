@@ -28,7 +28,7 @@ const ar = {
   closingHint:
     'أدخله من كشف البنك المطبوع أو المعتمد، لا من هذا الملف. يثبت اكتمال الجدول إن ساوى رصيده الأخير.',
   closingInvalid: 'اكتب المبلغ بمنازل العملة العشرية كاملة، مثل 1250.00',
-  compare: 'طابق الكشف بالدفتر',
+  compare: 'قارن الكشف بالدفتر',
   claim:
     'مطابقة حركات الكشف بدفتر النقدية فقط. لا جسر أرصدة، ولا رسوم أو تحويل عملات مستنتج، ولا إثبات أصالة الكشف.',
   claimWithSheet:
@@ -241,8 +241,8 @@ const ar = {
   decisionTypes: { accept: 'قبول', reject: 'رفض', undo: 'تراجع' },
   pageCitation: (page: number, items: string) => `صفحة ${page}، عناصر ${items}`,
   rowCitation: (row: string) => `صف ${row}`,
-  save: 'احفظ جلسة الكشف',
-  export: 'نزّل ورقة عمل الكشف',
+  save: 'احفظ جلسة كشف البنك',
+  export: 'صدّر مراجعة الكشف إلى Excel',
   exportNote:
     'ملف Excel يتضمن الكشف والدفتر الأصليين وأدلة المراجعة كاملة، فشاركه بقدر ما تشارك الأصلين.',
   errors: {
@@ -340,7 +340,7 @@ const en: typeof ar = {
     'Enter it from the printed or authorised bank statement, not from this file. It proves the table complete when it equals the table’s last balance.',
   closingInvalid:
     'Write the amount with all of the currency’s decimals, such as 1250.00',
-  compare: 'Match the statement to the cashbook',
+  compare: 'Compare the statement with the cashbook',
   claim:
     'Statement-to-cashbook movement matching only. No balance bridge, no inferred fees or currency conversion, and no proof of statement authenticity.',
   claimWithSheet:

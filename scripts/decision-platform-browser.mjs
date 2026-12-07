@@ -89,7 +89,7 @@ const WAIT = {
       en: /^I reviewed every supplied employee/u,
     },
     run: {
-      ar: 'افحص مكونات الرواتب والأستاذ والبنك',
+      ar: 'افحص مكونات الرواتب',
       en: 'Check payroll components / GL / bank',
     },
   },

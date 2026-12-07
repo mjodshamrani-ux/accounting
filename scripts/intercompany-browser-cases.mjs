@@ -222,7 +222,7 @@ export async function verifyIntercompany(
   await download('Export intercompany evidence', 'ui-reject.xlsx');
   // The same result in Arabic: the language changes, the review stays.
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
-  await download('صدّر أدلة معاملات المنشآت', 'ui-reject-ar.xlsx', 'ar');
+  await download('صدّر إلى Excel', 'ui-reject-ar.xlsx', 'ar');
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   assert.equal(await status.innerText(), 'Whole pair review required');
   await w

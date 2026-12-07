@@ -50,7 +50,7 @@ const browser = await chromium.launch({
 const external = [],
   errors = [];
 const words = {
-  ar: { language: 'AR العربية', example: /مثال/u, run: /تحقق وقارن/u },
+  ar: { language: 'AR العربية', example: /مثال/u, run: /قارن السجلين/u },
   en: {
     language: 'EN English',
     example: /example|sample/iu,

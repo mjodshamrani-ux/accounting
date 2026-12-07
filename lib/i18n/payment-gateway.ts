@@ -1,5 +1,5 @@
 const en = {
-  title: 'Payment gateway batch evidence',
+  title: 'Payment gateway reconciliation',
   intro:
     'Review one settlement batch from sales and refunds to its bank credit.',
   introDetail: 'Independent fee detail and the gateway summary are read with it; every original record stays visible.',
@@ -191,7 +191,7 @@ const en = {
   },
 };
 const ar: typeof en = {
-  title: 'أدلة دفعة بوابة الدفع',
+  title: 'تسوية بوابات الدفع',
   intro:
     'راجع دفعة تسوية واحدة من المبيعات والمرتجعات إلى الإيداع في البنك.',
   introDetail: 'تُقرأ معها تفاصيل رسوم مستقلة وملخص البوابة، وتبقى جميع السجلات الأصلية ظاهرة.',
@@ -223,9 +223,9 @@ const ar: typeof en = {
     AMOUNT: 'المبلغ مفقود أو لا يستخدم الصيغة العددية المدعومة.',
     KIND: 'يجب أن يحدد الأصل بيعًا أو مرتجعًا صراحة.',
   },
-  restore: 'استعد جلسة بوابة الدفع',
-  save: 'احفظ جلسة بوابة الدفع',
-  export: 'صدّر أدلة بوابة الدفع',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
   compare: 'افحص دفعة بوابة الدفع',
   cancel: 'ألغ معالجة بوابة الدفع',
   failed:

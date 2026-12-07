@@ -1,8 +1,8 @@
 export const workspaceCopy = {
   ar: {
     sources: 'مصادر المقارنة',
-    scope: 'نطاق المقارنة',
-    chooseFile: 'اختر ملفًا',
+    scope: 'نطاق التسوية',
+    chooseFile: 'أضف الملف',
     supporting: 'مستندات الإثبات الداعمة',
     required: 'مطلوبة',
     supportingHint: 'يلزم رفع هذه المستندات وتأكيد قراءتها لإتمام المقارنة.',

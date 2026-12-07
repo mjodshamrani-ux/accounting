@@ -325,7 +325,7 @@ try {
     .click();
   await page.getByRole('checkbox', { name: /أريد تسوية الأرصدة/ }).check();
   await page.getByRole('checkbox', { name: /راجعت تغطية التقريرين/ }).check();
-  await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+  await page.getByRole('button', { name: 'قارن السجلين', exact: true }).click();
   await page
     .getByRole('heading', { name: 'مساحة المراجعة' })
     .waitFor({ timeout: 20000 });
@@ -377,7 +377,7 @@ try {
   await page
     .getByRole('textbox', { name: 'ملاحظات المراجعة', exact: true })
     .fill('bad\u0008text');
-  await page.getByRole('button', { name: 'نزّل مسودة Excel' }).click();
+  await page.getByRole('button', { name: 'صدّر مسودة Excel' }).click();
   await page.getByRole('alert').filter({ hasText: 'محارف تحكم' }).waitFor();
   assert.equal(
     await page.locator('.metric').nth(0).locator('strong').innerText(),
@@ -387,7 +387,7 @@ try {
     .getByRole('textbox', { name: 'ملاحظات المراجعة', exact: true })
     .fill('اختبار اصطناعي — Arabic / English');
   const downloadEvent = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'نزّل مسودة Excel' }).click();
+  await page.getByRole('button', { name: 'صدّر مسودة Excel' }).click();
   const download = await downloadEvent;
   const downloaded = await download.path();
   assert.ok(downloaded);
@@ -482,7 +482,7 @@ try {
     .getByLabel('تاريخ المقارنة', { exact: true })
     .fill('2026-08-31');
   await uploadPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await uploadPage.getByRole('heading', { name: 'مساحة المراجعة' }).waitFor();
   assert.equal(
@@ -495,7 +495,7 @@ try {
     'without a verified balance no balance figure may be presented',
   );
   await uploadPage
-    .getByRole('button', { name: 'تسوية جديدة', exact: true })
+    .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
     .click();
   await uploadPage.getByRole('alertdialog').waitFor();
   await uploadPage
@@ -503,7 +503,7 @@ try {
     .click();
   await uploadPage.getByRole('heading', { name: 'مساحة المراجعة' }).waitFor();
   await uploadPage
-    .getByRole('button', { name: 'تسوية جديدة', exact: true })
+    .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
     .click();
   await uploadPage
     .getByRole('button', { name: 'امسح الجلسة وابدأ من جديد', exact: true })
@@ -573,7 +573,7 @@ try {
     .getByLabel('تاريخ المقارنة', { exact: true })
     .fill('2026-08-31');
   await uploadPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await uploadPage.getByRole('heading', { name: 'مساحة المراجعة' }).waitFor();
   assert.equal(
@@ -652,7 +652,7 @@ try {
     .getByLabel('تاريخ المقارنة', { exact: true })
     .fill('2026-08-31');
   await workpaperPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await workpaperPage
     .getByRole('heading', { name: 'مساحة المراجعة' })
@@ -725,7 +725,7 @@ try {
     .getByRole('checkbox', { name: /راجعت الجدول في جميع الصفحات/ })
     .check();
   await pdfPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await pdfPage
     .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
@@ -739,7 +739,7 @@ try {
     .click();
   const pdfExport = pdfPage.waitForEvent('download');
   await pdfPage
-    .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+    .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
     .click();
   const pdfBook = new ExcelJS.Workbook();
   await pdfBook.xlsx.readFile(await (await pdfExport).path());
@@ -877,7 +877,7 @@ try {
     .getByRole('checkbox', { name: /راجعت الجدول في جميع الصفحات/ })
     .check();
   await recoveryPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await recoveryPage
     .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
@@ -891,7 +891,7 @@ try {
     .click();
   const recoveredExport = recoveryPage.waitForEvent('download');
   await recoveryPage
-    .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+    .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
     .click();
   const recoveredBook = new ExcelJS.Workbook();
   await recoveredBook.xlsx.readFile(await (await recoveredExport).path());
@@ -1034,7 +1034,7 @@ try {
       /Reference/,
     );
     const importAiCompare = importAiPage.getByRole('button', {
-      name: 'تحقق وقارن',
+      name: 'قارن السجلين',
       exact: true,
     });
     assert.equal(await importAiCompare.isDisabled(), true);
@@ -1110,7 +1110,7 @@ try {
     await importAiPage.waitForFunction(() =>
       [...document.querySelectorAll('button')].some(
         (button) =>
-          button.textContent?.trim() === 'تحقق وقارن' && !button.disabled,
+          button.textContent?.trim() === 'قارن السجلين' && !button.disabled,
       ),
     );
     assert.equal(await helperButton.count(), 0);
@@ -1203,7 +1203,7 @@ try {
   );
   assert.equal(
     await quickPage
-      .getByRole('button', { name: 'تحقق وقارن', exact: true })
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
       .isDisabled(),
     false,
     'with nothing missing, compare must be available immediately',
@@ -1255,7 +1255,7 @@ try {
     fullPage: true,
   });
   await quickPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await quickPage
     .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
@@ -1269,7 +1269,7 @@ try {
     .click();
   const quickDownload = quickPage.waitForEvent('download');
   await quickPage
-    .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+    .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
     .click();
   const quickExport = new ExcelJS.Workbook();
   await quickExport.xlsx.readFile(await (await quickDownload).path());
@@ -1325,7 +1325,7 @@ try {
   );
   assert.equal(
     await ambiguityPage
-      .getByRole('button', { name: 'تحقق وقارن', exact: true })
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
       .isDisabled(),
     true,
   );
@@ -1367,7 +1367,7 @@ try {
     );
   }
   await ambiguityPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await ambiguityPage
     .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
@@ -1409,7 +1409,7 @@ try {
     .fill('2026-06-30');
   assert.equal(
     await precisionPage
-      .getByRole('button', { name: 'تحقق وقارن', exact: true })
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
       .isDisabled(),
     true,
   );
@@ -1421,7 +1421,7 @@ try {
     .click();
   assert.equal(
     await precisionPage
-      .getByRole('button', { name: 'تحقق وقارن', exact: true })
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
       .isEnabled(),
     true,
   );
@@ -1492,7 +1492,7 @@ try {
   );
   assert.equal(
     await autoPdfPage
-      .getByRole('button', { name: 'تحقق وقارن', exact: true })
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
       .isDisabled(),
     true,
     'unapplied PDF edits must block comparison',
@@ -1511,12 +1511,12 @@ try {
   await autoPdfPage.getByLabel('العملة', { exact: true }).fill('SAR');
   assert.equal(
     await autoPdfPage
-      .getByRole('button', { name: 'تحقق وقارن', exact: true })
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
       .isDisabled(),
     false,
   );
   await autoPdfPage
-    .getByRole('button', { name: 'تحقق وقارن', exact: true })
+    .getByRole('button', { name: 'قارن السجلين', exact: true })
     .click();
   await autoPdfPage
     .getByRole('heading', { name: 'مساحة المراجعة' })
@@ -1582,7 +1582,7 @@ try {
       .getByRole('button', { name: 'أكّد البيانات', exact: true })
       .click();
     const directionCompare = directionPage.getByRole('button', {
-      name: 'تحقق وقارن',
+      name: 'قارن السجلين',
       exact: true,
     });
     assert.equal(
@@ -1775,7 +1775,7 @@ try {
       .click();
     const directionDownload = directionPage.waitForEvent('download');
     await directionPage
-      .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+      .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
       .click();
     const directionExport = new ExcelJS.Workbook();
     await directionExport.xlsx.readFile(await (await directionDownload).path());
@@ -1860,7 +1860,7 @@ try {
     name: /راجعت الجدول في جميع الصفحات/,
   });
   const bothCompare = bothPdfPage.getByRole('button', {
-    name: 'تحقق وقارن',
+    name: 'قارن السجلين',
     exact: true,
   });
   assert.equal(
@@ -2019,7 +2019,7 @@ try {
     `${origin}/mizan-test/`,
   );
   await verifyBank(
-    await activeScenarioPage(context, 'Bank movements'),
+    await activeScenarioPage(context, 'Bank reconciliation'),
     `${origin}/mizan-test/`,
   );
   await verifyBankAdjustments(
@@ -2035,32 +2035,23 @@ try {
     `${origin}/mizan-test/`,
   );
   await verifyIntercompany(
-    await activeScenarioPage(context, 'Intercompany transaction evidence'),
+    await activeScenarioPage(context, 'Intercompany transactions'),
     `${origin}/mizan-test/`,
   );
   await verifyGateway(
-    await activeScenarioPage(context, 'Payment gateway batch evidence'),
+    await activeScenarioPage(context, 'Payment gateway reconciliation'),
     `${origin}/mizan-test/`,
   );
   await verifyStock(
-    await activeScenarioPage(
-      context,
-      'Posted inventory register / GL evidence',
-    ),
+    await activeScenarioPage(context, 'Inventory reconciliation'),
     `${origin}/mizan-test/`,
   );
   await verifyAsset(
-    await activeScenarioPage(
-      context,
-      'Posted fixed assets / GL component evidence',
-    ),
+    await activeScenarioPage(context, 'Fixed asset reconciliation'),
     `${origin}/mizan-test/`,
   );
   await verifyPayroll(
-    await activeScenarioPage(
-      context,
-      'Posted payroll / GL and bank payout evidence',
-    ),
+    await activeScenarioPage(context, 'Payroll reconciliation'),
     `${origin}/mizan-test/`,
     'work/payroll/full-app-browser-payroll',
   );

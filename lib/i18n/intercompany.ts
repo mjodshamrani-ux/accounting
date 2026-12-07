@@ -1,5 +1,5 @@
 const en = {
-  title: 'Intercompany transaction evidence',
+  title: 'Intercompany transactions',
   intro:
     'Compare two separate entities by reciprocal IDs and independent relationship evidence.',
   introDetail: 'Review every supplied transaction, including zero amounts.',
@@ -166,7 +166,7 @@ const en = {
   },
 };
 const ar: typeof en = {
-  title: 'أدلة معاملات المنشآت المنفصلة',
+  title: 'المعاملات بين المنشآت',
   intro:
     'قارن دفترَي منشأتين منفصلتين بمعرفات معاملات متبادلة وأدلة علاقة مستقلة.',
   introDetail: 'راجع كل معاملة مورّدة، بما فيها المبالغ الصفرية.',
@@ -176,9 +176,9 @@ const ar: typeof en = {
     'أربعة أصول CSV/XLSX، جدول واحد لكل أصل، حساب وأبعاد كاملة لكل منشأة، وعملة وظيفية مشتركة دون تحويل. يتطلب XLSX نمط العرض البسيط المعلن ومنزلتين عشريتين.',
   back: 'عُد إلى مساحة المورد',
   demo: 'افتح مثالًا اصطناعيًا لمعاملات المنشآت',
-  restore: 'استعد جلسة معاملات المنشآت',
-  save: 'احفظ جلسة معاملات المنشآت',
-  export: 'صدّر أدلة معاملات المنشآت',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
   compare: 'افحص المعاملات المتبادلة',
   cancel: 'ألغ معالجة معاملات المنشآت',
   failed:

@@ -134,7 +134,9 @@ async function verifySplitCase(page, baseUrl, lang) {
       0,
       'source meaning is read-only in accounting configuration',
     );
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
+      .click();
     await page
       .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
       .waitFor();
@@ -158,9 +160,12 @@ async function verifySplitCase(page, baseUrl, lang) {
     await page
       .getByRole('button', { name: 'أعدّ ورقة العمل', exact: true })
       .click();
-    await download('نزّل ورقة عمل جزئية', `work/qa/p6-split-${lang}-ar.xlsx`);
+    await download(
+      'صدّر ورقة العمل الجزئية',
+      `work/qa/p6-split-${lang}-ar.xlsx`,
+    );
     const session = await download(
-      'احفظ الجلسة للمتابعة لاحقًا',
+      'احفظ الجلسة',
       `work/qa/p6-split-${lang}-session.json`,
     );
     const wire = JSON.parse(session.toString('utf8'));
@@ -189,16 +194,18 @@ async function verifySplitCase(page, baseUrl, lang) {
     );
     await page.getByRole('button', { name: /^AR\b/ }).click();
     await page
-      .getByRole('button', { name: 'تسوية جديدة', exact: true })
+      .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
       .click();
     await page
       .getByRole('button', { name: 'امسح الجلسة وابدأ من جديد', exact: true })
       .click();
-    await page.getByLabel('استأنف جلسة محلية', { exact: true }).setInputFiles({
-      name: 'reviewed-session.json',
-      mimeType: 'application/json',
-      buffer: session,
-    });
+    await page
+      .getByLabel('استعد جلسة محفوظة على جهازك', { exact: true })
+      .setInputFiles({
+        name: 'reviewed-session.json',
+        mimeType: 'application/json',
+        buffer: session,
+      });
     await page
       .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
       .waitFor();
@@ -210,7 +217,7 @@ async function verifySplitCase(page, baseUrl, lang) {
       .getByRole('button', { name: 'أعدّ ورقة العمل', exact: true })
       .click();
     await download(
-      'نزّل ورقة عمل جزئية',
+      'صدّر ورقة العمل الجزئية',
       `work/qa/p6-split-${lang}-restored.xlsx`,
     );
     assert.deepEqual(violations, []);

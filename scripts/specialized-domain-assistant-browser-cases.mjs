@@ -6,7 +6,7 @@ const cases = [
   {
     domain: 'inventory-register',
     key: 'stock',
-    entry: 'Posted inventory register / GL evidence',
+    entry: 'Inventory reconciliation',
     demo: 'Open a synthetic inventory example',
     cancel: 'Cancel inventory processing',
     scope: 'Inventory scope Map version',
@@ -19,7 +19,7 @@ const cases = [
   {
     domain: 'fixed-assets',
     key: 'asset',
-    entry: 'Posted fixed assets / GL component evidence',
+    entry: 'Fixed asset reconciliation',
     demo: 'Open a synthetic asset example',
     cancel: 'Cancel asset processing',
     scope: 'Asset scope Map version',
@@ -32,7 +32,7 @@ const cases = [
   {
     domain: 'payroll',
     key: 'payroll',
-    entry: 'Posted payroll / GL and bank payout evidence',
+    entry: 'Payroll reconciliation',
     demo: 'Open a synthetic payroll example',
     cancel: 'Cancel payroll processing',
     scope: 'Payroll scope Map version',

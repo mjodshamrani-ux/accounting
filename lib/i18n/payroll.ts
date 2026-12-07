@@ -22,7 +22,7 @@ const controls = (c: typeof stockCopy.en) => ({
 const en = {
   ...controls(stockCopy.en),
   scopePrefix: 'Payroll scope ',
-  title: 'Posted payroll / GL and bank payout evidence',
+  title: 'Payroll reconciliation',
   intro:
     'Check supplied gross, deductions, employer contributions and net.',
   introDetail: 'Seven expense, liability and disbursement components are compared separately; clearing a liability to zero cannot hide two wrong phases.',
@@ -265,7 +265,7 @@ const en = {
 const ar: typeof en = {
   ...controls(stockCopy.ar),
   scopePrefix: 'نطاق الرواتب: ',
-  title: 'الرواتب المرحلة وأدلة الأستاذ والصرف البنكي',
+  title: 'تسوية الرواتب',
   intro:
     'افحص الإجمالي والخصومات ومساهمة صاحب العمل والصافي المقدمة.',
   introDetail: 'تقارن سبعة مكونات للمصروف والالتزامات والصرف مستقلة؛ لا يخفي تصفير الالتزام خطأ مرحلتي الإثبات والصرف.',
@@ -276,10 +276,10 @@ const ar: typeof en = {
   demo: 'افتح مثال رواتب اصطناعي',
   syntheticRef: 'SYN-COMPLETE',
   syntheticNote: 'تصريح اصطناعي لحسابات الرواتب والصرف المحددة',
-  restore: 'استعد جلسة الرواتب',
-  save: 'احفظ جلسة الرواتب',
-  export: 'صدّر أدلة الرواتب',
-  compare: 'افحص مكونات الرواتب والأستاذ والبنك',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
+  compare: 'افحص مكونات الرواتب',
   cancel: 'ألغ معالجة الرواتب',
   roles: [
     'مسير الموظفين المرحل',
