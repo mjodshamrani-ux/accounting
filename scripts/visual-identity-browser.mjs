@@ -10,11 +10,12 @@
 // with itself, plants a faint outline, a faint line along the last row of the
 // page and a one-pixel padding into the candidate, and requires the
 // comparison to see each and to return to zero without it.
-// --declared=hero is for a change the owner declared to the hero and the
-// header only (R1): in both builds the hero is taken out of the page and the
-// header hidden in place, so everything else must still match to the pixel;
-// the hero and header of both builds are written beside the report for the
-// owner's review, not compared. With --self-test it also plants an outline in
+// --declared=hero is for a change the owner declared to the hero, the header
+// and the how-it-works heading only (R1): in both builds the hero is taken out
+// of the page and the header and that heading hidden in place, so everything
+// else, their room included, must still match to the pixel; the three regions
+// of both builds are written beside the report for the owner's review, not
+// compared. With --self-test it also plants an outline in
 // the hero and requires the comparison not to see it.
 //   BASELINE=work/dist-base node scripts/visual-identity-browser.mjs
 //   BASELINE=work/dist-base node scripts/visual-identity-browser.mjs --declared=hero
@@ -206,17 +207,22 @@ async function declare(page) {
   for (const [name, selector] of [
     ['hero', '.landing-intro'],
     ['header', '.topbar'],
+    // R1 closure: the how-it-works heading the owner renamed.
+    ['how-heading', '#how-it-works .tarasuf-section-kicker'],
   ]) {
     await page.evaluate(() => window.scrollTo(0, 0));
     regions[name] = await page
       .locator(selector)
       .screenshot({ animations: 'disabled', caret: 'hide' });
   }
+  // A region lower in the page leaves it scrolled to a place that differs
+  // between the builds; the whole page is captured from its top.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => {
     const style = document.createElement('style');
     style.id = 'visual-identity-declared';
     style.textContent =
-      '.landing-intro { display: none !important; } .topbar { visibility: hidden !important; }';
+      '.landing-intro { display: none !important; } .topbar, #how-it-works .tarasuf-section-kicker { visibility: hidden !important; }';
     document.head.append(style);
   });
   return regions;
@@ -381,7 +387,7 @@ const unplant = (s) => {
 let failure;
 const report = {
   mode: selfTest ? 'self-test' : 'comparison',
-  declared: declared ? ['hero', 'header'] : [],
+  declared: declared ? ['hero', 'header', 'how-heading'] : [],
   synthetic: true,
   chromium: browser.version(),
   builds: {

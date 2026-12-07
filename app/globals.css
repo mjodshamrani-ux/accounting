@@ -2477,6 +2477,14 @@ td {
     padding-inline: 0;
   }
 }
+/* R1 closure: the header's start action keeps the owner's words at their
+   size. On phones its arrow, which only decorates, gives way so the action
+   fits beside the brand; the hero's action just below keeps its arrow. */
+@media (max-width: 420px) {
+  .nav-start svg {
+    display: none;
+  }
+}
 /* Both language buttons remain visible after a switch, so the clicked button
    keeps keyboard focus. Compact spacing leaves room for the start action. */
 @media (max-width: 360px) {

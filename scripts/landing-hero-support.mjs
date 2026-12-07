@@ -19,6 +19,12 @@ export const approved = {
     stageTitle: 'أمثلة على تحديات التسوية',
     stageMark: 'بيانات افتراضية للتوضيح',
     details: 'تفاصيل المثال',
+    // R1 closure: the header action, the section heading, the scene's
+    // description and the example buttons' group name.
+    navStart: 'اختر نوع التسوية',
+    howSection: 'كيف يعمل تراصف؟',
+    illustration: 'مشهد توضيحي للتسوية',
+    group: 'أمثلة على تحديات التسوية',
   },
   en: {
     line1: 'Your reconciliations',
@@ -31,6 +37,12 @@ export const approved = {
     stageTitle: 'Examples of reconciliation challenges',
     stageMark: 'Illustrative sample data',
     details: 'Example details',
+    // The header's narrower room on phones: the hero action's words with
+    // "reconciliation" left to the hero, which shows it in full.
+    navStart: 'Choose a type',
+    howSection: 'How Tarasuf works',
+    illustration: 'Reconciliation illustration',
+    group: 'Examples of reconciliation challenges',
   },
 };
 
@@ -50,6 +62,8 @@ export const retired = {
     'كيف تعمل',
     'ثلاثة عوائق من تسوية الموردين',
     'سجلات اصطناعية',
+    'عوائق تسوية الموردين',
+    'رسم توضيحي',
   ],
   en: [
     'Between the records',
@@ -222,6 +236,29 @@ export function readHero(page) {
       bottomlines: hero.querySelectorAll('.hero-bottomline').length,
       navHow: text(nav.find((a) => a.getAttribute('href') === '#how-it-works')),
       navStartShown: shown(q('.nav-start')),
+      // The header's brand and actions inside its padding, measured as the
+      // domain navigation check measures them; anything more than 1 px over.
+      headerOver: (() => {
+        const b = header.getBoundingClientRect();
+        const s = getComputedStyle(header);
+        const left = b.left + parseFloat(s.paddingLeft);
+        const right = b.right - parseFloat(s.paddingRight);
+        return [
+          ...header.querySelectorAll(
+            ':scope > .brand, :scope > .topbar-actions',
+          ),
+        ]
+          .filter(shown)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            return {
+              group: el.className,
+              over:
+                Math.round(Math.max(left - r.left, r.right - right) * 10) / 10,
+            };
+          })
+          .filter((g) => g.over > 1);
+      })(),
       // Header items whose own words break onto a second line.
       headerWrapped: [
         ...document.querySelectorAll(
@@ -258,6 +295,33 @@ export function readHero(page) {
         ),
       },
       heroText: `${text(header)} ${text(hero)}`,
+      navStartText: text(q('.nav-start')),
+      howSection: text(q('#how-it-works .tarasuf-section-kicker')),
+      illustration: text(q('.document-scene__caption-text', hero)),
+      figureName: (() => {
+        const figure = q('.document-scene', hero);
+        const id = figure?.getAttribute('aria-labelledby');
+        return id ? text(document.getElementById(id)) : null;
+      })(),
+      group: text(q('.document-scene__act-buttons > legend', supplier)),
+      actNames: [
+        ...supplier.querySelectorAll('.document-scene__act-button'),
+      ].map((b) => b.getAttribute('aria-label') ?? text(b)),
+      // Every place the header's section links lead, and whether a visible,
+      // focusable link still leads there from anywhere on the page.
+      destinations: ['#how-it-works', '#privacy'].map((href) => ({
+        href,
+        inHeader: [
+          ...document.querySelectorAll(`.site-nav a[href="${href}"]`),
+        ].some(shown),
+        elsewhere: [...document.querySelectorAll(`a[href="${href}"]`)]
+          .filter((a) => !a.closest('.topbar'))
+          .some(
+            (a) =>
+              a.checkVisibility({ visibilityProperty: true }) &&
+              a.tabIndex >= 0,
+          ),
+      })),
       ownText: own,
       targets,
       visibleH1: [...document.querySelectorAll('h1')].filter(shown).length,
@@ -288,6 +352,31 @@ export function assertHero(hero, language, where) {
   assert.equal(hero.stageTitle, words.stageTitle, `${at}: example heading`);
   assert.equal(hero.stageMark, words.stageMark, `${at}: example data label`);
   assert.equal(hero.details?.summary, words.details, `${at}: example details`);
+  assert.equal(hero.navStartText, words.navStart, `${at}: header action words`);
+  assert.equal(
+    hero.howSection,
+    words.howSection,
+    `${at}: how-it-works section`,
+  );
+  assert.equal(
+    hero.illustration,
+    words.illustration,
+    `${at}: scene description`,
+  );
+  assert.equal(hero.figureName, words.illustration, `${at}: the scene's name`);
+  assert.equal(hero.group, words.group, `${at}: the example buttons' group`);
+  assert.equal(hero.actNames.length, 3, `${at}: three example buttons`);
+  assert.equal(
+    new Set(hero.actNames.filter(Boolean)).size,
+    3,
+    `${at}: each example button has its own name`,
+  );
+  // No section the header leads to is lost when its links give way.
+  for (const d of hero.destinations)
+    assert.ok(
+      d.inHeader || d.elsewhere,
+      `${at}: ${d.href} stays reachable (header ${d.inHeader}, elsewhere ${d.elsewhere})`,
+    );
   for (const old of retired[language])
     assert.ok(!hero.heroText.includes(old), `${at}: «${old}» is retired`);
   assert.equal(hero.eyebrows, 0, `${at}: no eyebrow above the headline`);
@@ -297,6 +386,11 @@ export function assertHero(hero, language, where) {
     hero.headerWrapped,
     [],
     `${at}: every header item on one line`,
+  );
+  assert.deepEqual(
+    hero.headerOver,
+    [],
+    `${at}: the header's brand and actions stay inside its padding`,
   );
   // The display faces as the identity names them, loaded, and the gradient
   // on the second line only.

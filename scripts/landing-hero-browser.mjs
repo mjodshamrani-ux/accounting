@@ -8,7 +8,8 @@
 // and beside the scene above 750 px; no sideways page. With motion on, the
 // scene still plays. From the keyboard: the order of the hero, a visible
 // focus on each of its controls, and the example details opened and closed.
-// The header's start action shows on the first page and not once any of the
+// Across 751 to 901 px the header keeps one line and every section it links
+// to stays reachable. The header's start action shows on the first page and not once any of the
 // twelve workspaces is open (D5), and comes back on the first page. A
 // workspace keeps its result when another is opened and it is opened again.
 // At 200% zoom (1280×1024 seen at 640×512) and at 400% (320×256), and with
@@ -163,6 +164,29 @@ try {
       });
       assertHero(hero, language, 'first page');
       assertLandingHeader(hero, `${language} ${width}x${height}`);
+      await context.close();
+    }
+
+    // The header's section links give way below 900 px (owner-approved):
+    // across the change, every header item keeps one line and each section
+    // stays reachable from a visible link.
+    for (const width of [751, 800, 850, 899, 900, 901]) {
+      const { context, page } = await open(language, width, 900);
+      const hero = await readHero(page);
+      assertHero(hero, language, 'header transition');
+      assert.equal(
+        hero.destinations.every((d) => d.inHeader),
+        width > 900,
+        `${language} ${width}: the section links show only above 900 px`,
+      );
+      await context.close();
+    }
+
+    // Phone widths: the approved header action keeps its words and the
+    // header's brand and actions stay inside its padding at every width.
+    for (const width of [320, 340, 360, 375, 390, 414, 430]) {
+      const { context, page } = await open(language, width, 800);
+      assertHero(await readHero(page), language, `header at ${width}`);
       await context.close();
     }
 

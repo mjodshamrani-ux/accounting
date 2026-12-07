@@ -1226,7 +1226,7 @@ export const en: Messages = {
       'The review record could not be opened or saved. No values were added to reconciliation.',
   },
   scene: {
-    illustration: 'Illustration',
+    illustration: 'Reconciliation illustration',
     sources: 'Sources for this type:',
     motionReducedLabel:
       'Animation is off because of your reduced-motion setting',
@@ -1240,7 +1240,7 @@ export const en: Messages = {
     description:
       'Compare your accounting records and review the differences and their sources.',
     start: 'Choose a reconciliation type',
-    howItWorks: 'How to use Tarasuf',
+    howItWorks: 'How Tarasuf works',
     privacyNote: 'We process files on your device, with no account needed.',
     benefits: {
       kicker: 'What Tarasuf offers',
@@ -1478,7 +1478,7 @@ export const en: Messages = {
       navHow: 'How Tarasuf works',
       navPrivacy: 'Privacy',
       localPill: 'Processed on your device',
-      navStart: 'Choose type',
+      navStart: 'Choose a type',
       resetTitle: 'Start a new reconciliation',
       resetDescription:
         'The current session’s work will be cleared from the browser. Download the workpaper before you start if you want to keep the results. Files you have already downloaded stay on your device.',

@@ -580,6 +580,9 @@ export function DocumentScene({
   return (
     <figure
       className="document-scene"
+      // R1: the figure is named by its caption's description alone, not by
+      // every control and sentence the caption also holds.
+      aria-labelledby={`${prefix}-caption`}
       ref={element}
       data-running={running ? 'true' : 'false'}
       data-stage-domain={shown}
@@ -883,7 +886,10 @@ export function DocumentScene({
       </div>
       <figcaption className="document-scene__caption" dir={dir}>
         <span className="document-scene__caption-line">
-          <span className="document-scene__caption-text">
+          <span
+            className="document-scene__caption-text"
+            id={`${prefix}-caption`}
+          >
             {t.scene.illustration}
           </span>
           <span

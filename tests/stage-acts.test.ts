@@ -25,8 +25,16 @@ const forbidden = {
   ],
 };
 const required = {
-  ar: { mark: 'رسم توضيحي', synthetic: 'افتراضية', review: 'للمراجعة' },
-  en: { mark: 'Illustration', synthetic: 'Illustrative', review: 'for review' },
+  ar: {
+    mark: 'مشهد توضيحي للتسوية',
+    synthetic: 'افتراضية',
+    review: 'للمراجعة',
+  },
+  en: {
+    mark: 'Reconciliation illustration',
+    synthetic: 'Illustrative',
+    review: 'for review',
+  },
 };
 // R1: the heading and the details' summary are the product owner's approved
 // words (the heading replaces the rule that it named the supplier type), and
@@ -91,6 +99,12 @@ void test('the acts are marked as an illustration with illustrative data, under 
       copy.details,
       approvedWords[lang].details,
       `${lang}: the details' summary is the approved one`,
+    );
+    // The buttons' group is read by its approved name, the heading's words.
+    assert.equal(
+      copy.group,
+      approvedWords[lang].title,
+      `${lang}: the group's accessible name is the approved one`,
     );
     assert.deepEqual(
       copy.acts.map((act) => act.id),

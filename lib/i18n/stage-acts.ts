@@ -49,7 +49,7 @@ export const stageActsCopy = {
     title: 'أمثلة على تحديات التسوية',
     mark: 'بيانات افتراضية للتوضيح',
     details: 'تفاصيل المثال',
-    group: 'عوائق تسوية الموردين',
+    group: 'أمثلة على تحديات التسوية',
     relation: 'المرجع',
     acts: [
       {
@@ -77,7 +77,7 @@ export const stageActsCopy = {
     title: 'Examples of reconciliation challenges',
     mark: 'Illustrative sample data',
     details: 'Example details',
-    group: 'Obstacles in supplier reconciliation',
+    group: 'Examples of reconciliation challenges',
     relation: 'Reference',
     acts: [
       {
