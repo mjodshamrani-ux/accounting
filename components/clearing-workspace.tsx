@@ -18,6 +18,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
@@ -252,6 +255,8 @@ export function ClearingWorkspace({
     install(v);
     reveal();
   };
+  // What the example loaded, so its result says its data is fictional.
+  const example = useExampleSources([file]);
   // An example that only loads sources takes the reader to what it loaded.
   const { heading: loadedHeading, reveal: revealLoaded } = useResultFocus();
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
@@ -413,8 +418,7 @@ export function ClearingWorkspace({
         <section className="surface pad stack workspace-preparation">
           <WorkspaceStart>
             <div className="clearing-actions workspace-toolbar">
-              <Button
-                variant="outline"
+              <WorkspaceExampleButton
                 disabled={busy || !!file}
                 aria-describedby={exampleWhy}
                 onClick={() =>
@@ -430,6 +434,7 @@ export function ClearingWorkspace({
                     if (signal.aborted) return;
                     invalidate();
                     setFile(f);
+                    example.mark([f]);
                     setReading({ ...clearingDemoReading });
                     card.install(
                       { ...clearingDemoScope },
@@ -443,7 +448,7 @@ export function ClearingWorkspace({
                 }
               >
                 {t.sample}
-              </Button>
+              </WorkspaceExampleButton>
               <label>
                 {t.restore}
                 <input
@@ -706,6 +711,7 @@ export function ClearingWorkspace({
             >
               {t.results}
             </h2>
+            <WorkspaceExampleResult shown={example.active} />
             <AlignmentStrip
               strip={clearingStrip(result)}
               sides={[t.upload]}

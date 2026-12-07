@@ -16,6 +16,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
@@ -264,6 +267,12 @@ export function AllocationWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
+  };
   const statusId = useId();
   const unknown = scopeCardCopy[lang].unknown;
   // A value inside a sentence, isolated so mixed scripts keep their order;
@@ -406,7 +415,7 @@ export function AllocationWorkspace({
         },
         signal,
       );
-    }, shown);
+    }, showExample);
   }
   function restoreSession(f: File) {
     invalidate();
@@ -536,9 +545,9 @@ export function AllocationWorkspace({
       <fieldset disabled={busy}>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button variant="outline" onClick={() => void openDemo()}>
+            <WorkspaceExampleButton variant="outline" onClick={() => void openDemo()}>
               {t.openSyntheticAllocationExample}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.restoreAllocationSession}
               <input
@@ -705,6 +714,7 @@ export function AllocationWorkspace({
           >
             {t.valueLedger}
           </h2>
+          <WorkspaceExampleResult shown={example.active} />
           <AlignmentStrip
             strip={allocationStrip(result)}
             sides={[t.sides[0], t.sides[1]]}

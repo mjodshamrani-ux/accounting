@@ -404,8 +404,8 @@ const reject = {
   },
 };
 const balanceExample = {
-  ar: 'افتح مثال تسوية أرصدة اصطناعيًا',
-  en: 'Open a synthetic balance reconciliation example',
+  ar: 'جرّب مثال تسوية الأرصدة',
+  en: 'Try the balance reconciliation example',
 };
 async function readByField(domain, language) {
   const label = `${domain}/${language}/390`;

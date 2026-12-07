@@ -14,7 +14,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
     .waitFor();
   await page
     .getByRole('button', {
-      name: 'افتح مثالًا اصطناعيًا للأستاذ والميزان',
+      name: 'جرّب مثال الأستاذ والميزان',
       exact: true,
     })
     .click();
@@ -317,7 +317,7 @@ export async function verifyGlTb(page, url, out = 'work/qa') {
     .selectOption('supplier');
   await openDomainWorkspace(page, 'ar');
   await page
-    .getByRole('button', { name: 'Open synthetic AR example', exact: true })
+    .getByRole('button', { name: 'Try the receivables example', exact: true })
     .click();
   await page.getByTestId('ar-metrics').waitFor();
   await page

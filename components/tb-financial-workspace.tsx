@@ -22,6 +22,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { workerTask } from '@/lib/reconciliation/client';
@@ -240,6 +243,12 @@ export function FinancialWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
+  };
   async function perform<T>(
     work: (signal: AbortSignal) => Promise<T>,
     apply: (v: T) => void,
@@ -357,7 +366,7 @@ export function FinancialWorkspace({
         s,
         signal,
       );
-    }, shown);
+    }, showExample);
   }
   // The decision platform (UX-3): after a decision on a statement line the
   // focus returns to that line's heading, which holds its state, on the page
@@ -446,13 +455,9 @@ export function FinancialWorkspace({
         </WorkspaceIntro>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => void demo()}
-            >
+            <WorkspaceExampleButton disabled={busy} onClick={() => void demo()}>
               {t.financial.syntheticExample}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.financial.restoreSession}
               <input
@@ -710,6 +715,7 @@ export function FinancialWorkspace({
             >
               {status(result.status)}
             </h2>
+            <WorkspaceExampleResult shown={example.active} />
             <AlignmentStrip
               strip={financialStrip(result)}
               sides={[t.financial.roles[0], t.financial.roles[3]]}

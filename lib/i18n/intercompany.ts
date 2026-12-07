@@ -8,7 +8,7 @@ const en = {
   family:
     'Four CSV/XLSX originals, one table per original, one account and complete dimensions per entity, the same functional currency, no conversion. Native XLSX uses the declared simple display profile and two decimal places.',
   back: 'Back to supplier workspace',
-  demo: 'Open a synthetic intercompany example',
+  demo: 'Try the example',
   restore: 'Restore intercompany session',
   save: 'Save intercompany session',
   export: 'Export intercompany evidence',
@@ -175,7 +175,7 @@ const ar: typeof en = {
   family:
     'أربعة أصول CSV/XLSX، جدول واحد لكل أصل، حساب وأبعاد كاملة لكل منشأة، وعملة وظيفية مشتركة دون تحويل. يتطلب XLSX نمط العرض البسيط المعلن ومنزلتين عشريتين.',
   back: 'عُد إلى مساحة المورد',
-  demo: 'افتح مثالًا اصطناعيًا لمعاملات المنشآت',
+  demo: 'جرّب المثال',
   restore: 'استعد جلسة محفوظة',
   save: 'احفظ الجلسة',
   export: 'صدّر إلى Excel',

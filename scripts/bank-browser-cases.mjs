@@ -11,7 +11,7 @@ export async function verifyBank(page, url, out = 'work/qa') {
     .getByRole('heading', { name: 'التسوية البنكية', exact: true })
     .waitFor();
   await page
-    .getByRole('button', { name: 'افتح مثال حركات بنك اصطناعيًا', exact: true })
+    .getByRole('button', { name: 'جرّب مثال الحركات البنكية', exact: true })
     .click();
   await page.getByTestId('bank-result').waitFor();
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
@@ -803,7 +803,7 @@ export async function verifyBank(page, url, out = 'work/qa') {
   assert.equal(await runButton().isEnabled(), true);
   await page
     .getByRole('button', {
-      name: 'Open synthetic bank movement example',
+      name: 'Try the bank movements example',
       exact: true,
     })
     .click();

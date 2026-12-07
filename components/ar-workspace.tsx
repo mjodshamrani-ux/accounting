@@ -14,6 +14,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
@@ -291,6 +294,12 @@ export function ArWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
+  };
   // An example that only loads sources takes the reader to what it loaded.
   const { heading: loadedHeading, reveal: revealLoaded } = useResultFocus();
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
@@ -462,13 +471,13 @@ export function ArWorkspace({
       <fieldset disabled={busy}>
         <WorkspaceStart>
           <div className="clearing-actions workspace-toolbar">
-            <Button variant="outline"
+            <WorkspaceExampleButton variant="outline"
               onClick={() =>
                 perform(async (signal) => {
                   const source: SourceFile[] = [];
                   for (const demo of arDemo())
                     source.push(await workerTask('read', demo, signal));
-                  shown(
+                  showExample(
                     await workerTask(
                       'ar-reconcile',
                       {
@@ -484,9 +493,8 @@ export function ArWorkspace({
               }
             >
               {t.sample}
-            </Button>
-            <Button
-              variant="outline"
+            </WorkspaceExampleButton>
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const sources: SourceFile[] = [];
@@ -497,6 +505,7 @@ export function ArWorkspace({
                     suggestArScopeReading(sources[1], 1),
                   ];
                   setFiles(sources as ArInput['files']);
+                  example.mark(sources);
                   setReadings(loaded);
                   card.install(
                     { ...arScopeDemoScope },
@@ -511,7 +520,7 @@ export function ArWorkspace({
               }
             >
               {t.scopeSample}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.restore}
               <input
@@ -833,6 +842,7 @@ export function ArWorkspace({
       {result && (
         <section>
           <h2 {...resultParts.anchor('summary')} ref={resultHeading} tabIndex={-1} data-result-heading="result">{t.results}</h2>
+          <WorkspaceExampleResult shown={example.active} />
           <AlignmentStrip
             strip={arStrip(result)}
             sides={[t.sides[0], t.sides[1]]}

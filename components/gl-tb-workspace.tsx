@@ -11,6 +11,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
@@ -199,6 +202,12 @@ export function GlTbWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
+  };
   const statusId = useId();
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
     const id = ++serial.current,
@@ -287,14 +296,13 @@ export function GlTbWorkspace({
       <fieldset disabled={busy}>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button
-              variant="outline"
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const source: SourceFile[] = [];
                   for (const demo of glTbDemo())
                     source.push(await workerTask('read', demo, signal));
-                  shown(
+                  showExample(
                     await workerTask(
                       'gl-tb-reconcile',
                       {
@@ -309,15 +317,14 @@ export function GlTbWorkspace({
               }
             >
               {t.sample}
-            </Button>
-            <Button
-              variant="outline"
+            </WorkspaceExampleButton>
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const source: SourceFile[] = [];
                   for (const demo of glTbDemo(true))
                     source.push(await workerTask('read', demo, signal));
-                  shown(
+                  showExample(
                     await workerTask(
                       'gl-tb-reconcile',
                       {
@@ -332,7 +339,7 @@ export function GlTbWorkspace({
               }
             >
               {t.sampleVertical}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.restore}
               <input
@@ -567,6 +574,7 @@ export function GlTbWorkspace({
           >
             {t.result}
           </h2>
+          <WorkspaceExampleResult shown={example.active} />
           <AlignmentStrip
             strip={glTbStrip(result)}
             sides={[t.sides[0], t.sides[1]]}

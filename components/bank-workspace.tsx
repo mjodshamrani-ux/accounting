@@ -30,6 +30,9 @@ import {
   WorkspaceFileInput,
   WorkspaceSources,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { bankStatementCopy } from '@/lib/i18n/bank-statement';
@@ -294,6 +297,12 @@ export function BankWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
+  };
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
     const id = ++serial.current,
       control = new AbortController();
@@ -496,17 +505,16 @@ export function BankWorkspace({
             <p>{t.claim}</p>
           </WorkspaceIntro>
           <fieldset disabled={locked}>
-            <WorkspaceStart>
+            <WorkspaceStart examples={mode === 'movements'}>
               <div className="gl-tb-actions workspace-toolbar">
-                <Button
-                  variant="outline"
+                <WorkspaceExampleButton
                   hidden={mode !== 'movements'}
                   onClick={() =>
                     perform(async (signal) => {
                       const sources: SourceFile[] = [];
                       for (const demo of bankDemo())
                         sources.push(await workerTask('read', demo, signal));
-                      shown(
+                      showExample(
                         await workerTask(
                           'bank-reconcile',
                           {
@@ -522,7 +530,7 @@ export function BankWorkspace({
                   }
                 >
                   {t.sample}
-                </Button>
+                </WorkspaceExampleButton>
                 <label>
                   {t.restore}
                   <input
@@ -789,6 +797,7 @@ export function BankWorkspace({
               >
                 {t.status[result.status]}
               </h2>
+              <WorkspaceExampleResult shown={example.active} />
               <AlignmentStrip
                 strip={bankStrip(result)}
                 sides={[t.sides[0], t.sides[1]]}

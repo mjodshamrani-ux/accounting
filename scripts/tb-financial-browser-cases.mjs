@@ -177,7 +177,7 @@ export async function verifyFinancial(
         })),
       });
   };
-  await button('Open a synthetic example').click();
+  await button('Try the example').click();
   await status.waitFor();
   await wait();
   await shows('needs-review');

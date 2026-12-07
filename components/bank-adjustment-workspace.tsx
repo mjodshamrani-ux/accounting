@@ -4,6 +4,9 @@ import {
   WorkspaceFileInput,
   WorkspaceSources,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -194,6 +197,21 @@ export function BankAdjustmentWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional: the
+  // bank movements the result rests on count with the balance and item
+  // files, so real movements under the example's balances end the mark.
+  const example = useExampleSources([
+    ...(bank?.files ?? [null, null]),
+    ...files,
+  ]);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark([
+      ...v.state.balance.bank.files,
+      ...v.state.balance.files,
+      ...v.state.files,
+    ]);
+  };
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
     const id = ++serial.current,
       control = new AbortController();
@@ -358,8 +376,7 @@ export function BankAdjustmentWorkspace({
       <fieldset disabled={locked}>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button
-              variant="outline"
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const f: SourceFile[] = [];
@@ -417,12 +434,12 @@ export function BankAdjustmentWorkspace({
                     state: BankAdjustmentInput;
                     result: BankAdjustmentResult;
                   }>('bank-adjustment-reconcile', state, signal);
-                  if (!signal.aborted) shown(v);
+                  if (!signal.aborted) showExample(v);
                 })
               }
             >
               {t.demo}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.restore}
               <input
@@ -645,6 +662,7 @@ export function BankAdjustmentWorkspace({
           >
             {t.status[result.status]}
           </h3>
+          <WorkspaceExampleResult shown={example.active} />
           <DomainEvidenceAssistant
             result={result}
             snapshot={() => ({

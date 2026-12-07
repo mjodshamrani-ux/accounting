@@ -392,7 +392,7 @@ async function verifyPrivacyNavigation(page) {
   }
   const footerLink = page
     .locator('.site-footer')
-    .getByRole('link', { name: 'الخصوصية', exact: true });
+    .getByRole('link', { name: 'الخصوصية وحدود النسخة', exact: true });
   assert.equal(await footerLink.getAttribute('href'), '#privacy-details');
   await footerLink.click();
   assert.equal(new URL(page.url()).hash, '#privacy-details');

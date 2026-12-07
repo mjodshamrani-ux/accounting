@@ -36,6 +36,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { workerTask } from '@/lib/reconciliation/client';
@@ -261,6 +264,12 @@ export function AssetWorkspace({
     install(v);
     reveal();
   };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
+  };
   async function perform<T>(
     work: (signal: AbortSignal) => Promise<T>,
     apply: (v: T) => void,
@@ -365,7 +374,7 @@ export function AssetWorkspace({
         state: AssetInput;
         result: AssetResult;
       }>('asset-reconcile', s, signal);
-    }, shown);
+    }, showExample);
   }
   // The decision platform (UX-3): after a decision the focus returns to the
   // line that holds the state, not to the page.
@@ -486,13 +495,9 @@ export function AssetWorkspace({
         </WorkspaceIntro>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => void demo()}
-            >
+            <WorkspaceExampleButton disabled={busy} onClick={() => void demo()}>
               {copy.demo}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {copy.restore}
               <input
@@ -781,6 +786,7 @@ export function AssetWorkspace({
             >
               {status(result.status)}
             </h2>
+            <WorkspaceExampleResult shown={example.active} />
             <AlignmentStrip
               strip={assetStrip(result)}
               sides={[copy.roles[0], copy.roles[3]]}

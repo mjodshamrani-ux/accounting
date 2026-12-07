@@ -42,7 +42,7 @@ export const en: Messages = {
       'This compares movements only. Opening and closing balances, a balance bridge, source authenticity and period completeness remain separate. Matching a movement keeps its outside-period value-date item.',
     limits:
       'CSV/XLSX with an amount and explicit direction, or withdrawal and deposit columns, and the specified English role headers. Inflow and outflow use the company’s cash perspective on both sides. Bank rows are booked; cashbook rows are posted. No inferred fees or tax rates, currency conversion, partial reversal or subset of a source settlement.',
-    sample: 'Open synthetic bank movement example',
+    sample: 'Try the bank movements example',
     restore: 'Restore bank movement session',
     save: 'Save bank movement session',
     export: 'Download bank movement workpaper',
@@ -265,7 +265,7 @@ export const en: Messages = {
     introDetail: 'Allocated + remaining = available for each side.',
     limits:
       'Use a snapshot before the proposed allocations; exclude advice already applied to these capacities. No accounting-system posting. Changing a source or scope clears this session’s decisions.',
-    openSyntheticAllocationExample: 'Open synthetic allocation example',
+    openSyntheticAllocationExample: 'Try the example',
     restoreAllocationSession: 'Restore allocation session',
     sheet: 'Sheet',
     // Sentences in parts, so the screen can isolate each value (UX-5(d)).
@@ -344,8 +344,8 @@ export const en: Messages = {
       'CSV/XLSX with exact English role headers. GL has opening, movement and closing records. Choose the TB layout: six balance columns, or three opening, period and closing rows with one snapshot ID and explicit debit and credit in each row. First row is the header. ISO dates, explicit nonnegative decimals, written zeros, functional currency and posted records only. No unknown columns, net-only amounts or balances borrowed from the other source.',
     claim:
       'This verifies internal consistency of the supplied details and summary. It does not establish source authenticity, period completeness or fair presentation of financial statements.',
-    sample: 'Open synthetic GL/TB example',
-    sampleVertical: 'Open three-row TB example',
+    sample: 'Try the GL and TB example',
+    sampleVertical: 'Try the three-row TB example',
     family: 'Trial balance layout',
     horizontalFamily: 'Horizontal · six balance columns',
     verticalFamily: 'Vertical · opening, period and closing',
@@ -480,7 +480,7 @@ export const en: Messages = {
     family: 'Source structure',
     rowFamily: 'Scope repeated on each movement',
     scopeFamily: 'Scope header with linked details',
-    scopeSample: 'Open scope header and details example',
+    scopeSample: 'Try the scope and details example',
     scopeReading:
       'Review the original scope header and each detail’s parent before confirming the reading.',
     scopeHeader: 'Scope header from the original source',
@@ -496,7 +496,7 @@ export const en: Messages = {
       'Source errors block automatic matching. Review the inventory and originals before continuing.',
     sourceStatus: 'Source status',
     sides: ['Company AR ledger', 'Company-issued customer statement'],
-    sample: 'Open synthetic AR example',
+    sample: 'Try the receivables example',
     restore: 'Restore AR session',
     sheet: 'Sheet',
     column: 'Choose a column',
@@ -572,7 +572,7 @@ export const en: Messages = {
     ],
     start: 'Period start',
     end: 'Period end',
-    run: 'Compare AR documents',
+    run: 'Compare the AR ledger with the statement',
     cancel: 'Cancel processing',
     working: 'Verifying locally',
     results: 'AR document comparison result',
@@ -676,7 +676,7 @@ export const en: Messages = {
     limits:
       'One CSV or XLSX movement table. ISO dates and plain decimal amounts without thousands separators. Unique posting IDs and an account and currency on every row. This checks movements; it does not prove period completeness.',
     upload: 'Clearing movements file',
-    sample: 'Open synthetic clearing example',
+    sample: 'Try the example',
     restore: 'Restore clearing session',
     sheet: 'Sheet',
     header: 'Header row',
@@ -1518,8 +1518,8 @@ export const en: Messages = {
       workspaceReload: 'Reload the page',
       footnote:
         'The results support your review and are not an accounting approval. Save the session or download the workpaper before closing if you want to keep them.',
-      footnotePrivacy: 'Privacy and version limits',
-      footerPrivacy: 'Privacy',
+      footnotePrivacy: 'Show privacy and version limits',
+      footerPrivacy: 'Privacy and version limits',
     },
     importStop: {
       at: (page: number, total: number) =>
@@ -1826,7 +1826,7 @@ export const en: Messages = {
       'The result is consistency with supplied presentation evidence only; it does not establish source authenticity, ledger completeness, fair presentation or accounting standards compliance.',
     currentFamilyWholePostClosingTrialBalanceOne:
       'Current family: whole post-closing trial balance, one functional currency, one sheet per original, with no reclassification. Up to 8 MB per original and 20,000 rows total. Native Excel monetary cells require the two-decimal format.',
-    syntheticExample: 'Open a synthetic example',
+    syntheticExample: 'Try the example',
     restoreSession: 'Restore session',
     cancelOperation: 'Cancel operation',
     noOriginalUploaded: 'No original uploaded',

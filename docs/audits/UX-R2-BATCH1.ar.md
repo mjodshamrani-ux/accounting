@@ -1,8 +1,124 @@
 # R2، الدفعة 1: نصوص صاحب المشروع وتنفيذها
 
-**الحالة:** منفذ على فرع `claude/ux-r2-batch1` فوق `claude/ux-r2-copy-discovery` (المبني على R1 في `ada365d`، ثم دُمج فيه R1 في `4389c81`)، وينتظر المراجعة. لم يُدمج ولم يُنشر. العربية كلها بكلمات صاحب المشروع كما وردت؛ لم أكتب نصًا عربيًا. والإنجليزية مراجعة معادلة، والقيود والأسباب بالإنجليزية حتى لا تُقرأ نصًا عربيًا مقترحًا.
+**الحالة:** منفذ على فرع `claude/ux-r2-batch1` فوق `claude/ux-r2-copy-discovery` (المبني على R1 في `ada365d`، ثم دُمج فيه R1 في `4389c81`)، ثم أُغلق بقرارات صاحب المشروع في [إغلاق الدفعة 1](#إغلاق-الدفعة-1)، وينتظر المراجعة. لم يُدمج ولم يُنشر. العربية كلها بكلمات صاحب المشروع كما وردت؛ لم أكتب نصًا عربيًا. والإنجليزية مراجعة معادلة، والقيود والأسباب بالإنجليزية حتى لا تُقرأ نصًا عربيًا مقترحًا.
 
 **CI البعيد:** نجح على `350088a` في التشغيل [47818924838](https://github.com/mjodshamrani-ux/accounting/actions/runs/47818924838) (طلب الدمج المسودة [#45](https://github.com/mjodshamrani-ux/accounting/pull/45)): 62 مهمة ناجحة، والنشر متخطى لأنه طلب دمج. وR1 المدمج فيه (`4389c81`) نجح كذلك في التشغيل [47803982940](https://github.com/mjodshamrani-ux/accounting/actions/runs/47803982940). هذا السطر وحده تغير بعدهما، فيُشغَّل CI مجددًا على الإيداع الذي يحمله. التحقق المحلي في قسم «التحقق».
+
+## إغلاق الدفعة 1
+
+قرارات صاحب المشروع بعد مراجعة التقرير، مطبقة على الفرع نفسه. العربية بنصه حرفًا؛ لم أكتب نصًا عربيًا.
+
+### الإفصاح عن بيانات المثال
+
+- **قبل فتح مثال:** جملة واحدة مشتركة في صف البدء القائم لكل مساحة («ابدأ بمثال أو بجلسة محفوظة»)، تحت أزرار المثال: «الأمثلة تستخدم بيانات افتراضية.» / “Examples use fictional data.”. بالخط الثانوي للمساحة (`--type-xs` و`--text-secondary`) وعلى فجوة الصف نفسها (16 بكسل)، بلا بطاقة ولا شارة ولا شريط تحذير. تُرى قبل أي تحميل، وتصف كل زر مثال عبر `aria-describedby` (ومعها سبب الإغلاق في المقاصة)، ولا تصف حقل استعادة الجلسة. وفي البنك تُخفى مع زر المثال في وضع الكشف المطبوع، ولتدفق الأرصدة والبنود صف بدئه وجملته داخل إفصاحه المطوي.
+- **مع النتيجة:** «بيانات افتراضية من المثال» / “Fictional example data” تحت عنوان النتيجة، حين تكون مصادر المساحة هي ما حمّله المثال. **كيف يُعرف ذلك:** زر المثال وحده يسجل بصمات (sha256) الملفات التي حمّلها في أماكنها؛ وتظهر العبارة ما دامت مصادر المساحة هي الملفات نفسها في الأماكن نفسها. استبدال ملف أو حذفه أو إضافته، أو استعادة جلسة بملفات أخرى، يُنهيها. ولا يُستدل باسم ملف أو بقيمة مالية، ولا يُحفظ شيء في الجلسة، فعقد الجلسة كما هو. وفي تدفق الأرصدة والبنود تدخل حركات البنك التي تقوم عليها النتيجة في البصمات، فحركات أخرى تحت أرصدة المثال تُنهيها (ملاحظة المراجعة المستقلة، أدناه).
+- **ما لا يقوله، عمدًا:** (1) جلسة حُفظت من مثال ثم استُعيدت في صفحة لم يُفتح فيها المثال لا تحمل العبارة، لأن معرفة ذلك تحتاج تغيير عقد الجلسة؛ تبقى الجملة قبل الفتح. (2) حركات البنك التي يضعها مثال الأرصدة في قسم الحركات لا تحمل العبارة هناك؛ يحملها مثال الحركات وحده. (3) المقاصة ومثال «النطاق والتفاصيل» في العملاء يحمّلان المصادر فقط، فتظهر العبارة مع النتيجة بعد التشغيل. كلها تقصر عن قول «مثال» ولا تقوله لبيانات حقيقية.
+- **الموردون:** لم يتغيروا. إفصاحهم بعد التحميل («أنت تستخدم مثالًا للتجربة، وليس بيانات شركة أو معاملات حقيقية.») باقٍ كما هو، ولا تدخل جملة صف البدء المشتركة صفحتهم (خطواتهم في R6). نص ما قبل التحميل عندهم («تعرّف على الخطوات باستخدام فواتير ومدفوعات وفروق جاهزة للمراجعة.») لا يقول إن البيانات افتراضية؛ يُعرض على صاحب المشروع.
+
+### النصوص المطبقة بالمعرف
+
+| المعرف | الموضع | المفتاح | العربي قبل | العربي بعد (نص صاحب المشروع) | English before | English after |
+|---|---|---|---|---|---|---|
+| CP-44AAB484 | assets | `fixed-assets#assetCopy.*.demo` | افتح مثال أصول اصطناعي | جرّب المثال | Open a synthetic asset example | Try the example |
+| CP-621BAA49 | intercompany | `intercompany#intercompanyCopy.*.demo` | افتح مثالًا اصطناعيًا لمعاملات المنشآت | جرّب المثال | Open a synthetic intercompany example | Try the example |
+| CP-1AF63298 | stock | `inventory-register#stockCopy.*.demo` | افتح مثال مخزون اصطناعي | جرّب المثال | Open a synthetic inventory example | Try the example |
+| CP-AE2AE2F0 | allocation | `locales#*.allocation.openSyntheticAllocationExample` | افتح مثال تخصيص اصطناعيًا | جرّب المثال | Open synthetic allocation example | Try the example |
+| CP-CE879B2E | clearing | `locales#*.clearing.sample` | افتح مثال مقاصة اصطناعيًا | جرّب المثال | Open synthetic clearing example | Try the example |
+| CP-C28A9DA6 | tb-financial | `locales#*.financial.syntheticExample` | افتح مثالًا اصطناعيًا | جرّب المثال | Open a synthetic example | Try the example |
+| CP-0FB0A766 | payroll | `payroll#payrollCopy.*.demo` | افتح مثال رواتب اصطناعي | جرّب المثال | Open a synthetic payroll example | Try the example |
+| CP-AD14669F | ar | `locales#*.arDocuments.sample` | افتح مثالًا اصطناعيًا لذمم العملاء | جرّب مثال الذمم | Open synthetic AR example | Try the receivables example |
+| CP-C5014931 | ar | `locales#*.arDocuments.scopeSample` | افتح مثال رأس نطاق وتفاصيل | جرّب مثال النطاق والتفاصيل | Open scope header and details example | Try the scope and details example |
+| CP-DACA7551 | bank | `locales#*.bank.sample` | افتح مثال حركات بنك اصطناعيًا | جرّب مثال الحركات البنكية | Open synthetic bank movement example | Try the bank movements example |
+| CP-C6349F5F | bank (balances and items) | `bank-adjustment#bankAdjustmentCopy.*.demo` | افتح مثال تسوية أرصدة اصطناعيًا | جرّب مثال تسوية الأرصدة | Open a synthetic balance reconciliation example | Try the balance reconciliation example |
+| CP-B00530DB | gateway | `payment-gateway#gatewayCopy.*.demo` | افتح مثالًا اصطناعيًا لبوابة الدفع | جرّب مثال الدفعة | Open a synthetic gateway example | Try the settlement batch example |
+| CP-1DC98852 | gateway | `payment-gateway#gatewayCopy.*.signedDemo` | افتح مثالًا اصطناعيًا لمبلغ موقّع | جرّب مثال المبالغ بإشاراتها | Open a synthetic signed amount example | Try the signed amounts example |
+| CP-D3F146C7 | gl-tb | `locales#*.glTb.sample` | افتح مثالًا اصطناعيًا للأستاذ والميزان | جرّب مثال الأستاذ والميزان | Open synthetic GL/TB example | Try the GL and TB example |
+| CP-A5EA41AE | gl-tb | `locales#*.glTb.sampleVertical` | افتح مثال الميزان بثلاثة صفوف | جرّب مثال الميزان بثلاثة صفوف | Open three-row TB example | Try the three-row TB example |
+| CP-318C468B | supplier footer | `locales#*.app.shell.footnotePrivacy` | الخصوصية وحدود النسخة | اعرض الخصوصية وحدود النسخة | Privacy and version limits | Show privacy and version limits |
+| CP-6721DAAD | site footer | `locales#*.app.shell.footerPrivacy` | الخصوصية | الخصوصية وحدود النسخة | Privacy | Privacy and version limits |
+| CP-584E895E | bank (balances and items) | `bank-adjustment#bankAdjustmentCopy.*.restore` | استعد جلسة تسوية البنك | استعد جلسة تسوية الأرصدة والبنود | Restore full bank reconciliation session | Restore the balances and items reconciliation session |
+| CP-2B46692E | bank (balances and items) | `bank-adjustment#bankAdjustmentCopy.*.save` | احفظ جلسة تسوية البنك | احفظ جلسة تسوية الأرصدة والبنود | Save full bank reconciliation session | Save the balances and items reconciliation session |
+| CP-674F7CE9 | bank (balances and items) | `bank-adjustment#bankAdjustmentCopy.*.export` | صدّر تسوية البنك إلى Excel | صدّر تسوية الأرصدة والبنود إلى Excel | Download full bank reconciliation workpaper | Export the balances and items reconciliation to Excel |
+| CP-8A00C8D2 | bank (balances and items) | `bank-adjustment#bankAdjustmentCopy.*.compare` | احسب تسوية الأرصدة | احسب تسوية الأرصدة والبنود | Calculate the reconciliation | Calculate the balances and items reconciliation |
+| CP-BAE46618 | ar | `locales#*.arDocuments.run` | قارن سجلات العملاء | قارن سجل الذمم بالكشف | Compare AR documents | Compare the AR ledger with the statement |
+| CP-1B319FEF | shared start row | `workspace#workspaceCopy.*.exampleNote` | — | الأمثلة تستخدم بيانات افتراضية. | — | Examples use fictional data. |
+| CP-FEFFBD4D | shared result | `workspace#workspaceCopy.*.exampleResult` | — | بيانات افتراضية من المثال | — | Fictional example data |
+
+العربية في العمود الخامس هي نص صاحب المشروع حرفًا. والمعرفان الأخيران جديدان بصيغة معرفات الاكتشاف (`sha1(module#key)`)، وأُضيفا إلى [الجرد](ux-r2/copy-inventory.csv) بتصرف «Added with supplied owner wording». و[decision-platform](../../lib/i18n/decision-platform.ts) يقتبس اسم زر المثال من النص نفسه، فيتبعه دون تعديل؛ ولا تعليمة أخرى تقتبس اسم زر مثال قديم.
+
+### الخصوصية
+
+- زر التذييل في بطاقة الموردين، وهو يفتح اللوحة: «اعرض الخصوصية وحدود النسخة» (CP-318C468B).
+- رابط تذييل الموقع إلى `#privacy-details` (الحدود المفصلة): «الخصوصية وحدود النسخة» (CP-6721DAAD).
+- رابط الرأس إلى `#privacy` (قسم الخصوصية العام): «الخصوصية»، كما هو. وزر الرأس «المعالجة على جهازك» كما هو، والحدود كلها كما هي.
+
+### المصطلحات المحاسبية
+
+- **«التسوية البنكية»** باقٍ اسمًا للمساحة (قرار صاحب المشروع: اسم مجال، لا إعلان إتمام).
+- **تدفق الأرصدة والبنود:** أسماء الاستعادة والحفظ والتصدير والحساب صارت تسميه «تسوية الأرصدة والبنود»، فلا تُقرأ المساحة كلها. وبقيت أسماء الحركات والكشف المطبوع مستقلة.
+- **«قارن سجل الذمم بالكشف»:** قوبل بدوري المصدرين الفعليين في الواجهة والعامل (`arDocuments.sides`: «سجل ذمم العملاء» و«كشف العميل الصادر عن الشركة»)، فهو يقارن الدورين الموجودين لا سجلات العملاء أنفسهم. والإنجليزية “Compare the AR ledger with the statement”.
+- **المسرد:** الإهلاك «الإهلاك»، ومجمع الإهلاك «مجمع الإهلاك»، ومصروف الإهلاك «مصروف الإهلاك». قرار مسجل يُطبق في الدفعات التحريرية اللاحقة مع تحقق محاسبي؛ لم يُستبدل شيء في هذا الإغلاق.
+
+### قائمة الأنواع على الشاشة الضيقة
+
+حتى 480 بكسلًا يأخذ عنصر `select` الأصلي عرض البطاقة كله: الأيقونة والتسمية في السطر الأول، والقائمة في الثاني، بحجم الخط نفسه (13 بكسلًا)، ومسافة السهم 34 بدل 42. لا قائمة مخصصة، ولا تغيير فوق 480. قيس الاسم المعروض بخط القائمة المحسوب مقابل عرضها الداخلي، لكل خيار من الاثني عشر، بالعربية والإنجليزية، عند 320 و390 و768 و1024 و1440:
+
+- **قبل:** لا تتسع تسعة: بالعربية «ميزان المراجعة والمركز المالي» عند 320 (159 من 150)، وبالإنجليزية عند 320 Customer reconciliation 154، وIntercompany transactions 174، وPayment gateway reconciliation 207، وSingle-account clearing 150 من 150، وTrial balance and financial position 224، وInventory reconciliation 154، وFixed asset reconciliation 162، وعند 390 Trial balance and financial position 224 من 220.
+- **بعد:** يتسع كل اسم بالعربية عند كل عرض، وكل اسم بالإنجليزية إلا **Trial balance and financial position عند 320: 224 من 208**؛ يظهر «Trial balance and financial pos…». أطول الأسماء لا يتسع إلا بتصغير الخط أو حشو البطاقة، وكلاهما خارج القرار؛ يُعرض الحد بصورته قبل أي تغيير بنيوي آخر.
+
+### نص المشاركة
+
+`og:title` و`twitter:title`: «تراصف | تسوياتك في مكان واحد»، و`og:description` و`twitter:description`: «قارن سجلاتك المحاسبية وراجع الفروق ومصادرها. نعالج الملفات على جهازك، دون الحاجة إلى حساب.». الصورة لم تتغير، ونصها البديل يصفها كما هي (فيها «وضوح أكثر في تسوياتك»)، فبقي.
+
+**مسألة بيانات النشر، منفصلة:** `canonical` و`og:url` و`og:image` و`twitter:image` في `index.html` تشير إلى `https://mjodshamrani-ux.github.io/accounting/`. لم أتحقق هنا من نطاق الإنتاج ولا من توفر الصورة عليه، ولم يُغير شيء في إعداد النشر. ونقلها يحتاج التحقق من النطاق والأصول أولًا.
+
+### مراجعة المعادلة الإنجليزية في الإغلاق
+
+| English | Why |
+|---|---|
+| Try the example (seven workspaces) | Follows «جرّب المثال»; “synthetic” left the label because the shared note now says the data is fictional |
+| Try the receivables / scope and details / bank movements / balance reconciliation / settlement batch / signed amounts / GL and TB / three-row TB example | Follows each owner name; “settlement batch” names the gateway's batch («الدفعة» in its intro «دفعة تسوية واحدة») |
+| Show privacy and version limits; Privacy and version limits | An action that opens the panel; the detailed destination |
+| Restore / Save the balances and items reconciliation session; Export the balances and items reconciliation to Excel; Calculate the balances and items reconciliation | Follows the owner's names; none promises a reconciled result |
+| Compare the AR ledger with the statement | Follows «قارن سجل الذمم بالكشف» and the two source roles |
+| Examples use fictional data. / Fictional example data | The owner's English |
+
+انكسر سطرين عند 320 بالإنجليزية فقط: «Compare the AR ledger with the statement» (258 بكسلًا) و«Calculate the balances and items reconciliation» (232 عند 320، و302 عند 390)؛ بلا قص ولا فيضان. وكانت أزرار مثال قديمة كثيرة تنكسر قبل الإغلاق ولم تعد. ولا انكسار جديد بالعربية.
+
+### التحقق في الإغلاق
+
+على البناء النهائي (بعد إصلاح ملاحظة المراجعة)، محليًا، Chromium 158:
+
+| الفحص | النتيجة |
+|---|---|
+| كل مثال من الخمسة عشر بالعربية والإنجليزية (30 حالة) | الجملة ظاهرة قبل الفتح بنصها، تصف الزر ولا تصف حقل الجلسة، ولا عبارة قبل النتيجة؛ العبارة بعد النتيجة (26 مباشرة، و4 للمقاصة و«النطاق والتفاصيل» بعد التشغيل)؛ وبعد استبدال مصدر بملف آخر لا عبارة، ولا بعد إعادة التشغيل |
+| الانتقال بين المساحات | العبارة تبقى مع مساحتها (الرواتب) ولا تظهر في البنك؛ وإفصاح الموردين بعد التحميل باقٍ ولا جملة مشتركة عندهم |
+| الجلسات (فحص الرواتب) | بعد قرار تبقى؛ جلسة المثال المستعادة حيث فُتح المثال تحملها؛ والجلسة نفسها في صفحة جديدة لا تحملها؛ واستبدال ملف واحد ثم التشغيل ينهيها |
+| حركات أخرى تحت أرصدة المثال (فحص الأرصدة والبنود) | فشل على البناء قبل الإصلاح (1 لا 0)، ونجح بعده |
+| صف البدء في كل مساحة، باللغتين، بأربعة عروض (unified-workspace) | نجح: جملة واحدة، ظاهرة، تصف كل مثال لا الجلسة، وأسماء الأمثلة مميزة في المساحة الواحدة |
+| قائمة الأنواع، 120 حالة | لا فيضان؛ الاسم الوحيد الذي لا يتسع: Trial balance and financial position عند 320 (224 من 208) |
+| تعداد الواجهة | كل الفئات صفر، والألوان كما هي (text 7، surface 7، border 8) |
+| تعداد المدخلات قبل التشغيل | الأعداد كما في الدفعة 1 لكل مساحة؛ تغيرت الأزمنة فقط |
+| browser-test، landing-hero، الدخول، الجاهزية، التنقل، الخيط الدليلي، جدول السجلات، تركيز النتيجة، منصة القرار، المساعدان | نجحت |
+| طفرات النصوص والواجهة (نصوص stage-acts 13، وواجهة stage-acts 18، وواجهة type-stage 20) | قُتلت كلها، 0 باقية (على البناء قبل إصلاح البنك، والإصلاح لا يمس ما تطفّره) |
+| الوحدات 3270/3270، lint، typecheck، ربط CI، وزن البدء | نجحت |
+
+**ما فشل ثم نجح:** الخيط الدليلي (`evidence-thread`) توقف مرة على البناء النهائي في الأصول بالعربية عند 1024 بكسلًا («Stalled; the page then: no answer in 5 s»، ثم مهلة نقر). أُعيد مرتين على البناء نفسه فنجح، ونجح قبله على بناء لا يختلف في الأصول. السبب لم يُعرف؛ يبقى مسجلًا ولا يُعد عابرًا بلا دليل.
+
+**ما لم ينجح بطبيعته:** مقارنة الهوية البصرية ببناء الدفعة 1 (`7081a4e`) تختلف في الحالات الاثنتين والخمسين. قيست الارتفاعات: صف البدء يزيد 41 بكسلًا (الجملة وفجوة الصف)، وعبارة النتيجة تزيد مثلها حين يحمّل المقارن المثال؛ فتزيد صفحات المساحات بين 42 (المقاصة، الجملة وحدها) و143 (البنك، صفا بدء وعبارة). وعند 390 تزيد المقدمة والموردون 18 و19 بكسلًا لأن القائمة صارت في سطرها. وعند 1440 لم يتغير ارتفاع المقدمة ولا الموردين.
+
+### المراجعة المستقلة في الإغلاق وما صُحح
+
+| الملاحظة | الحكم | ما فُعل |
+|---|---|---|
+| تدفق الأرصدة والبنود: البصمات تشمل ملفات الأرصدة والبنود لا حركات البنك، فحركات حقيقية تحت أرصدة المثال ثم إعادة الحساب تُبقي «بيانات افتراضية من المثال» | حاجبة | أُدخلت حركات البنك في البصمات على الجانبين؛ وأُضيف إلى فحص الأرصدة والبنود ما يكرر الحالة؛ فشل قبل الإصلاح ونجح بعده |
+| في صفحة البنك جملتان حين يُفتح تدفق الأرصدة | ملاحظة | لكل صف بدء مثاله؛ الثانية داخل الإفصاح المطوي |
+| زر «اعرض الخصوصية وحدود النسخة» يبقى بنصه وهو مفتوح (`aria-expanded`) | ملاحظة | نص صاحب المشروع؛ تحمل الحالةَ `aria-expanded` |
+| لا انتهاك لقواعد الخطافات، ولا معرف مكرر، والدمج مع سبب الإغلاق في المقاصة صحيح، ولا عنوان ورقة أو رسالة محرك أو معرف بروتوكول تغير، ولا فحص أُضعف | — | — |
+
+### العقود التي لم تتغير في الإغلاق
+
+`git diff 7081a4e` فارغ في `lib/reconciliation` و`lib/i18n/reconciliation-sheet.ts` و`audit/*/frozen` و`.github` و`public`. وأسماء الأزرار الثلاثة المتغيرة في تدفق الأرصدة تسميات واجهة فقط، لا أسماء ملفات ولا عناوين أوراق. ولا شيء من المثال يُحفظ في الجلسة.
 
 ## القرارات المطبقة
 
@@ -144,16 +260,20 @@
 
 | التصرف | العدد |
 |---|---|
-| Replace with supplied owner wording | 101 |
+| Replace with supplied owner wording | 117 |
 | Retain unchanged | 59 |
 | Unrendered / deferred cleanup | 23 |
-| Requires owner wording | 16 |
 | Locked from R1 | 14 |
+| Requires owner wording | 0 |
 | المجموع | 213 |
+
+بعد [الإغلاق](#إغلاق-الدفعة-1). كانت قبله: 101 و59 و23 و14، و16 تحتاج نص صاحب المشروع؛ وصلت السادسة عشرة كلها. وأُضيف نصان مشتركان جديدان خارج السجلات المئتين والثلاثة عشر.
 
 العمود `disposition` و`owner_ar` في [copy-inventory.csv](ux-r2/copy-inventory.csv) يحملانه لكل صف.
 
-### ما يحتاج نص صاحب المشروع (16)
+### ما احتاج نص صاحب المشروع (16): وصل وطُبق في الإغلاق
+
+الجدول كما كان قبل الإغلاق، للتاريخ.
 
 | المعرف | المفتاح | العربي الحالي | English | السبب |
 |---|---|---|---|---|
@@ -327,7 +447,7 @@
 
 | ما بقي | السبب |
 |---|---|
-| Example buttons ("Open a synthetic … example") | Equivalent, and "synthetic" is the fictional-data signal in English |
+| Example buttons ("Open a synthetic … example") — until the closure | Equivalent, and "synthetic" was the fictional-data signal in English; the closure replaced both with the shared note |
 | Restore, save and export buttons (e.g. "Restore AR session", "Download AR workpaper", "Export asset evidence") | Equivalent strength; more specific than the Arabic. The supplier labels are also clicked by CI audit runners |
 | Compare AR documents, Check asset components / GL, Check payroll components / GL / bank, Check and compare | Same verb class as the Arabic; none overstates |
 | Choose file, Comparison scope, New reconciliation, Cancel processing / operation, A ready-made sample heading | Equivalent; no overstatement |
@@ -382,6 +502,8 @@
 قبل وبعد من البناءين (R1 وهذه الدفعة)، أُرسلت مع التقرير ولم تُضف إلى المستودع (الصور الثنائية تحتاج موافقة النشر العام): بدايات المساحات الاثنتي عشرة بالعربية عند 1440، وقائمة النوع مع «حدود التسوية» باللغتين، وأزرار ما بعد النتيجة في الأستاذ والبنك، والتذييل، ومساحتان عند 390.
 
 ## الدفعة 2: جرد المراجعة التالي
+
+الدفعة الفرعية الأولى (مقدمات الأقسام والمساحات، مجمعة مع حدودها وأدوار مصادرها ومتى تظهر): [UX-R2-BATCH2-INTROS.ar.md](UX-R2-BATCH2-INTROS.ar.md).
 
 نصوص المصدر الحالية بعد الدفعة 1، كما هي في الشيفرة، دون نص بديل. 1,152 صفًا: مقدمات الأقسام التسعة (H) 47، ومقدمات المساحات (C) 49، والنطاق والمدخلات المطلوبة (F) 318، والرفع وتسميات المصادر (E) 738. والجرد كاملًا بالمفتاح والمكون والعلامات وعمود فارغ لنص صاحب المشروع في [batch2-review.csv](ux-r2/batch2-review.csv). و«نطاق التسوية» (`workspaceCopy.*.scope`، CP-CE2A01BA) طُبق في الدفعة 1 بنص صاحب المشروع وعليه علامة في الجرد.
 

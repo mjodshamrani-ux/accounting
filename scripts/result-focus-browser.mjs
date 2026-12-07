@@ -309,8 +309,8 @@ try {
         ar.getByRole('button', {
           name:
             language === 'en'
-              ? 'Open scope header and details example'
-              : 'افتح مثال رأس نطاق وتفاصيل',
+              ? 'Try the scope and details example'
+              : 'جرّب مثال النطاق والتفاصيل',
           exact: true,
         }),
       );
@@ -342,8 +342,8 @@ try {
         bank.locator('details[data-bank-balance-flow]').getByRole('button', {
           name:
             language === 'en'
-              ? 'Open a synthetic balance reconciliation example'
-              : 'افتح مثال تسوية أرصدة اصطناعيًا',
+              ? 'Try the balance reconciliation example'
+              : 'جرّب مثال تسوية الأرصدة',
           exact: true,
         }),
       );

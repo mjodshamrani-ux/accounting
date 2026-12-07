@@ -122,6 +122,22 @@
   border: 0;
   min-width: 0;
 }
+/* The note that examples use fictional data, under the row's examples at
+   the row's own gap, in the secondary text of the workspace, aligned with
+   the row's content. */
+.workspace-start__note {
+  margin: 0;
+  padding-inline: 20px;
+  color: var(--text-secondary);
+  font-size: var(--type-xs);
+  line-height: 1.9;
+}
+/* Under a result whose sources an example loaded. */
+.workspace-example-result {
+  color: var(--text-secondary);
+  font-size: var(--type-xs);
+  line-height: 1.9;
+}
 .workspace-source .workspace-advanced {
   width: 100%;
 }
@@ -889,6 +905,9 @@
   }
   .reconciliation-workspace .workspace-toolbar {
     padding: 14px;
+  }
+  .workspace-start__note {
+    padding-inline: 14px;
   }
   .reconciliation-workspace .workspace-run-actions {
     padding: 14px;

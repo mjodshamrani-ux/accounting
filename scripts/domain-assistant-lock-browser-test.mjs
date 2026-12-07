@@ -78,7 +78,7 @@ try {
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   await openDomainWorkspace(page, 'gateway');
   const demo = page.getByRole('button', {
-    name: 'Open a synthetic gateway example',
+    name: 'Try the settlement batch example',
     exact: true,
   });
   await demo.click();
@@ -132,7 +132,7 @@ try {
   await openDomainWorkspace(page, 'bank', { balanceFlow: true });
   await page
     .getByRole('button', {
-      name: 'Open synthetic bank movement example',
+      name: 'Try the bank movements example',
       exact: true,
     })
     .click();
@@ -142,7 +142,7 @@ try {
   await page.evaluate(() => (globalThis.reviewWorkerDelay = 600));
   await page
     .getByRole('button', {
-      name: 'Open a synthetic balance reconciliation example',
+      name: 'Try the balance reconciliation example',
       exact: true,
     })
     .click();
@@ -171,7 +171,7 @@ try {
   await page.evaluate(() => (globalThis.reviewWorkerDelay = 2000));
   await page
     .getByRole('button', {
-      name: 'Open a synthetic balance reconciliation example',
+      name: 'Try the balance reconciliation example',
       exact: true,
     })
     .click();

@@ -8,8 +8,8 @@ const en = {
   family:
     'Review four originals with the exact role headers shown in the examples. Choose the signed or unsigned transaction amount format explicitly. Each original contains one table, with one batch and one functional currency. CSV supports SAR, JPY and KWD; supported native XLSX uses SAR with two decimal places and plain visible cells. Taxes, chargebacks and currency conversion require a separate scope.',
   back: 'Back to supplier workspace',
-  demo: 'Open a synthetic gateway example',
-  signedDemo: 'Open a synthetic signed amount example',
+  demo: 'Try the settlement batch example',
+  signedDemo: 'Try the signed amounts example',
   amountFamily: 'Transaction amount format',
   unsignedFamily: 'Unsigned amount with an explicit type',
   signedFamily: 'Signed amount with an explicit type',
@@ -200,8 +200,8 @@ const ar: typeof en = {
   family:
     'راجع الأصول الأربعة بعناوين الأدوار الدقيقة الموضحة في الأمثلة، واختر صيغة مبلغ المعاملات الموقّعة أو غير الموقّعة صراحة. جدول لكل أصل ودفعة واحدة وعملة وظيفية واحدة. يدعم CSV العملات SAR وJPY وKWD؛ يستخدم Excel المدعوم عملة SAR بمنزلتين عشريتين وخلايا بسيطة ظاهرة. الضرائب وعمليات الاعتراض على الدفع وتحويل العملات تحتاج نطاقًا مستقلًا.',
   back: 'عُد إلى مساحة المورد',
-  demo: 'افتح مثالًا اصطناعيًا لبوابة الدفع',
-  signedDemo: 'افتح مثالًا اصطناعيًا لمبلغ موقّع',
+  demo: 'جرّب مثال الدفعة',
+  signedDemo: 'جرّب مثال المبالغ بإشاراتها',
   amountFamily: 'صيغة مبلغ المعاملات',
   unsignedFamily: 'مبلغ غير موقّع مع نوع صريح',
   signedFamily: 'مبلغ موقّع مع نوع صريح',

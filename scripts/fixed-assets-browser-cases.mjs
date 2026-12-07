@@ -39,7 +39,7 @@ export async function verifyAsset(
       });
   };
   const sample = async () => {
-    await button('Open a synthetic asset example').click();
+    await button('Try the example').click();
     await status.waitFor();
     await wait();
   };

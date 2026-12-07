@@ -8,43 +8,23 @@ export async function verifyDomainAssistant(
 ) {
   await mkdir(out, { recursive: true });
   const cases = [
-    [
-      'clearing',
-      'Single-account clearing',
-      'Open synthetic clearing example',
-      1,
-    ],
-    ['ar', 'Customer reconciliation', 'Open synthetic AR example', 2],
-    ['gl-tb', 'GL and trial balance', 'Open synthetic GL/TB example', 2],
-    [
-      'allocation',
-      'Payment allocation',
-      'Open synthetic allocation example',
-      3,
-    ],
-    ['bank', 'Bank reconciliation', 'Open synthetic bank movement example', 2],
+    ['clearing', 'Single-account clearing', 'Try the example', 1],
+    ['ar', 'Customer reconciliation', 'Try the receivables example', 2],
+    ['gl-tb', 'GL and trial balance', 'Try the GL and TB example', 2],
+    ['allocation', 'Payment allocation', 'Try the example', 3],
+    ['bank', 'Bank reconciliation', 'Try the bank movements example', 2],
     [
       'bank-adjustment',
       'Bank reconciliation',
-      'Open a synthetic balance reconciliation example',
+      'Try the balance reconciliation example',
       6,
     ],
-    [
-      'financial',
-      'Trial balance and financial position',
-      'Open a synthetic example',
-      4,
-    ],
-    [
-      'intercompany',
-      'Intercompany transactions',
-      'Open a synthetic intercompany example',
-      4,
-    ],
+    ['financial', 'Trial balance and financial position', 'Try the example', 4],
+    ['intercompany', 'Intercompany transactions', 'Try the example', 4],
     [
       'gateway',
       'Payment gateway reconciliation',
-      'Open a synthetic gateway example',
+      'Try the settlement batch example',
       4,
     ],
   ];
@@ -180,7 +160,7 @@ export async function verifyDomainAssistant(
   );
   await page
     .getByRole('button', {
-      name: 'Open a synthetic gateway example',
+      name: 'Try the settlement batch example',
       exact: true,
     })
     .click();

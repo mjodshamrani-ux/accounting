@@ -40,7 +40,7 @@ export async function verifyStock(
       });
   };
   const sample = async () => {
-    await button('Open a synthetic inventory example').click();
+    await button('Try the example').click();
     await status.waitFor();
     await wait();
   };

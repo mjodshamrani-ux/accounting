@@ -35,7 +35,7 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
       });
   };
   const sample = async () => {
-    await button('Open a synthetic payroll example').click();
+    await button('Try the example').click();
     await status.waitFor();
     await wait();
   };
@@ -170,7 +170,11 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
       const [value] = counts.keys(),
         shown = await cardField(key);
       if (expected)
-        assert.equal(value, expected[key], `${when}: ${key} as the oracle says`);
+        assert.equal(
+          value,
+          expected[key],
+          `${when}: ${key} as the oracle says`,
+        );
       assert.equal(shown.value, value, `${when}: ${key} from the files`);
       assert.equal(shown.origin, 'file', `${when}: ${key} as theirs`);
       assert.equal(
@@ -224,8 +228,45 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     }
     return paths;
   }
+  // Before an example opens, the start row says examples use fictional
+  // data, and that note describes the example, not the saved session.
+  const exampleNote = w.locator('[data-workspace-example-note]'),
+    exampleResult = w.locator('[data-workspace-example-result]');
+  assert.equal(await exampleNote.innerText(), 'Examples use fictional data.');
+  assert.equal(await exampleResult.count(), 0, 'no result, no example label');
+  const noteId = await exampleNote.getAttribute('id');
+  assert.deepEqual(
+    (await button('Try the example').getAttribute('aria-describedby'))?.split(
+      ' ',
+    ),
+    [noteId],
+    'the example is described by the note',
+  );
+  assert.equal(
+    await w
+      .getByLabel('Restore payroll session', { exact: true })
+      .evaluate((input) =>
+        [input, input.closest('label')].some((e) =>
+          (e?.getAttribute('aria-describedby') ?? '').includes(
+            input
+              .closest('[data-workspace-start]')
+              .querySelector('[data-workspace-example-note]').id,
+          ),
+        ),
+      ),
+    false,
+    'the saved session is not described by the example note',
+  );
+  const saysExample = async (expected, when) =>
+    assert.equal(
+      await exampleResult.count(),
+      expected ? 1 : 0,
+      `${when}: the result ${expected ? 'says' : 'does not say'} its data is the example's`,
+    );
   await sample();
   assert.equal(await status.innerText(), 'Whole payroll review required');
+  await saysExample(true, 'after the example');
+  assert.equal(await exampleResult.innerText(), 'Fictional example data');
   // The example's five files hold its scope, so the card shows every value
   // as theirs; the example confirmed.
   await cardSaysFiles(
@@ -244,6 +285,7 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     await status.innerText(),
     'Consistent within confirmed evidence',
   );
+  await saysExample(true, 'after a decision on the example');
   await download('Export payroll evidence', 'ui-accepted.xlsx');
   await download('Save payroll session', 'ui-session.json');
   const session = JSON.parse(await readFile(`${out}/ui-session.json`, 'utf8'));
@@ -271,7 +313,28 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     await status.innerText(),
     'Consistent within confirmed evidence',
   );
+  // The session restored holds the example's own files.
+  await saysExample(true, "after restoring the example's session");
   await download('Export payroll evidence', 'ui-restored.xlsx');
+  {
+    const fresh = await page.context().newPage();
+    await fresh.goto(url);
+    await fresh
+      .getByRole('button', { name: 'EN English', exact: true })
+      .click();
+    await openDomainWorkspace(fresh, 'payroll');
+    const f = fresh.locator('[data-payroll-workspace]');
+    await f
+      .getByLabel('Restore payroll session', { exact: true })
+      .setInputFiles(`${out}/ui-session.json`);
+    await f.locator('[data-payroll-status]').waitFor();
+    assert.equal(
+      await f.locator('[data-workspace-example-result]').count(),
+      0,
+      'a session restored where no example opened says nothing of an example',
+    );
+    await fresh.close();
+  }
   await writeFile(
     `${out}/bad-session.json`,
     JSON.stringify({
@@ -313,6 +376,8 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     await status.innerText(),
     'Source blocked; financial totals withheld',
   );
+  // One file replaced: the result is no longer the example's.
+  await saysExample(false, 'after one file was replaced');
   assert.equal(await button('Approve whole payroll scope').isEnabled(), false);
   await button('Reject whole payroll scope').click();
   await wait();
@@ -332,6 +397,7 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     await status.innerText(),
     'Payroll evidence or account coverage missing',
   );
+  await saysExample(false, 'after the example with one file replaced');
   assert.equal(await button('Approve whole payroll scope').isEnabled(), false);
   await download('Export payroll evidence', 'ui-unmapped-zero.xlsx');
   await sample();
@@ -370,7 +436,11 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     null,
     'with nothing to ask, the fields stay folded',
   );
-  assert.equal(await confirmBox().isChecked(), false, 'a suggestion never confirms');
+  assert.equal(
+    await confirmBox().isChecked(),
+    false,
+    'a suggestion never confirms',
+  );
   assert.equal(
     await runButton().isEnabled(),
     false,

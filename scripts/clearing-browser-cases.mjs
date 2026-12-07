@@ -98,7 +98,7 @@ export async function verifyClearing(page, url, out = 'work/qa') {
   // its entity, ledger and period are the example's, none from the file.
   await page
     .getByRole('button', {
-      name: 'Open synthetic clearing example',
+      name: 'Try the example',
       exact: true,
     })
     .click();

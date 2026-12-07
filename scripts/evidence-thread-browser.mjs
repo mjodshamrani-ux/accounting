@@ -535,8 +535,8 @@ const families = {
     sources: 4,
     party: 'Asset ID',
     example: {
-      en: 'Open a synthetic asset example',
-      ar: 'افتح مثال أصول اصطناعي',
+      en: 'Try the example',
+      ar: 'جرّب المثال',
     },
     roles: {
       en: [
@@ -564,8 +564,8 @@ const families = {
     sources: 5,
     party: 'Employee ID',
     example: {
-      en: 'Open a synthetic payroll example',
-      ar: 'افتح مثال رواتب اصطناعي',
+      en: 'Try the example',
+      ar: 'جرّب المثال',
     },
     roles: {
       en: [
@@ -1281,7 +1281,7 @@ await page.emulateMedia({ reducedMotion: null });
 watch.at('clearing: open the workspace');
 await openDomainWorkspace(page, 'clearing');
 await page
-  .getByRole('button', { name: 'Open synthetic clearing example', exact: true })
+  .getByRole('button', { name: 'Try the example', exact: true })
   .click();
 await page.getByRole('button', { name: 'Check clearing', exact: true }).click();
 await page.getByRole('heading', { name: 'Clearing result', exact: true }).waitFor();
@@ -1636,7 +1636,7 @@ await page.emulateMedia({ reducedMotion: null });
 watch.at('ar: open the workspace');
 await openDomainWorkspace(page, 'ar');
 await page
-  .getByRole('button', { name: 'Open synthetic AR example', exact: true })
+  .getByRole('button', { name: 'Try the receivables example', exact: true })
   .click();
 await page.getByTestId('ar-metrics').waitFor();
 await arIdle();
@@ -1743,7 +1743,7 @@ await arw
   )
   .click();
 await arw
-  .getByRole('button', { name: 'Compare AR documents', exact: true })
+  .getByRole('button', { name: 'Compare the AR ledger with the statement', exact: true })
   .click();
 await arIdle();
 const posting = a01Ledger[0].indexOf('Posting ID');
@@ -2027,7 +2027,7 @@ await page.emulateMedia({ reducedMotion: null });
 watch.at('tb-financial: open the workspace');
 await openDomainWorkspace(page, 'tb-financial');
 await fin
-  .getByRole('button', { name: 'Open a synthetic example', exact: true })
+  .getByRole('button', { name: 'Try the example', exact: true })
   .click();
 await fin.locator('[data-financial-status]').waitFor();
 await finIdle();
@@ -2319,7 +2319,7 @@ watch.at('intercompany: open the workspace');
 await openDomainWorkspace(page, 'intercompany');
 await icw
   .getByRole('button', {
-    name: 'Open a synthetic intercompany example',
+    name: 'Try the example',
     exact: true,
   })
   .click();
@@ -2673,7 +2673,7 @@ watch.at('gateway: open the workspace');
 await openDomainWorkspace(page, 'gateway');
 await pgw
   .getByRole('button', {
-    name: 'Open a synthetic gateway example',
+    name: 'Try the settlement batch example',
     exact: true,
   })
   .click();
@@ -2710,7 +2710,7 @@ const pgSigned = await Promise.all(
 );
 await pgw
   .getByRole('button', {
-    name: 'Open a synthetic signed amount example',
+    name: 'Try the signed amounts example',
     exact: true,
   })
   .click();

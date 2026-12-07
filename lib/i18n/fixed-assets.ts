@@ -30,7 +30,7 @@ const en = {
     'This checks supplied component consistency. It does not calculate depreciation, useful life or valuation, create postings, establish existence or ownership, authenticate sources or certify ERP completeness.',
   family:
     'Four comma UTF-8 CSV originals; ASCII decimals. SAR / JPY / KWD in the same functional currency at one Gregorian date (0001–9999). 8 MiB per original, 20,000 physical data rows total.',
-  demo: 'Open a synthetic asset example',
+  demo: 'Try the example',
   registerFormat: 'Register layout',
   horizontalFormat: 'One row per asset — supplied component columns',
   longFormat: 'Four rows per asset — one supplied component per row',
@@ -250,7 +250,7 @@ const ar: typeof en = {
     'هذا فحص اتساق المكونات المقدمة. لا يحتسب استهلاكًا أو عمرًا أو تقييمًا، ولا ينشئ قيودًا أو يثبت الوجود أو الملكية أو أصالة المصادر أو اكتمال نظام المنشأة.',
   family:
     'أربعة أصول CSV بفاصلة وUTF-8 وأعداد لاتينية عشرية. SAR / JPY / KWD بالعملة الوظيفية نفسها وتاريخ ميلادي واحد (0001–9999). 8 ميبيبايت لكل أصل و20ألف صف بيانات فيزيائي إجمالًا.',
-  demo: 'افتح مثال أصول اصطناعي',
+  demo: 'جرّب المثال',
   registerFormat: 'تنسيق سجل الأصول',
   horizontalFormat: 'صف لكل أصل — أعمدة المكونات المقدمة',
   longFormat: 'أربعة صفوف لكل أصل — مكون مقدم في كل صف',

@@ -183,7 +183,7 @@ export async function verifyGateway(
         })),
       });
   };
-  await button('Open a synthetic gateway example').click();
+  await button('Try the settlement batch example').click();
   await status.waitFor();
   await wait();
   assert.equal(await status.innerText(), 'Whole batch review required');
@@ -281,7 +281,7 @@ export async function verifyGateway(
   );
   assert.equal(physical.events[0].memberIds.length, 8);
   // A fee amount cannot be made true by a net difference or a missing detail file.
-  await button('Open a synthetic gateway example').click();
+  await button('Try the settlement batch example').click();
   await wait();
   await w
     .getByLabel('Independent fee evidence', { exact: true })
@@ -294,7 +294,7 @@ export async function verifyGateway(
   assert.equal(await status.innerText(), 'Required evidence is missing');
   assert.equal(await button('Approve whole batch').isEnabled(), false);
   await download('Export gateway evidence', 'ui-missing-fee.xlsx');
-  await button('Open a synthetic gateway example').click();
+  await button('Try the settlement batch example').click();
   await wait();
   await w
     .getByLabel('Gateway settlement summary', { exact: true })
@@ -311,7 +311,7 @@ export async function verifyGateway(
   await download('Export gateway evidence', 'ui-gross-cancel.xlsx');
   // The declared comma reader must inventory semicolon-containing malformed
   // one-field records rather than attempting delimiter inference first.
-  await button('Open a synthetic gateway example').click();
+  await button('Try the settlement batch example').click();
   await wait();
   const comma = [
     'audit/payment-gateway/comma-provenance/source-0.csv',
@@ -376,7 +376,7 @@ export async function verifyGateway(
     .getByLabel('Gateway scope Policy version', { exact: true })
     .fill('changed');
   assert.equal(await status.count(), 0);
-  await button('Open a synthetic gateway example').click();
+  await button('Try the settlement batch example').click();
   await wait();
   await status.waitFor();
   // UX-5(d): four new files fill the card; nothing is confirmed and the
