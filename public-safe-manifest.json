@@ -73505,8 +73505,8 @@
     },
     {
       "path": "docs/roadmap/ux.ar.md",
-      "bytes": 67140,
-      "sha256": "6b9496bb280482579b8ead91aa97444c0eabcd9883745a0e56e7838e73671d17",
+      "bytes": 67495,
+      "sha256": "47172175765e41922f68c7e239996c69806912aee369bd2a8203b9e9db53b039",
       "kind": "text"
     },
     {
@@ -74309,6 +74309,18 @@
       "path": "scripts/landing-hero-support.mjs",
       "bytes": 19547,
       "sha256": "327fde38a2083fffea186b7c72970214bd70c25e1448be16a899aa52223277ab",
+      "kind": "text"
+    },
+    {
+      "path": "docs/audits/UX-R2-COPY-DISCOVERY.ar.md",
+      "bytes": 126492,
+      "sha256": "1220f51aae1c21ba83fc66832ebb2c42129bfc072506fc6c46f2955e0b426169",
+      "kind": "text"
+    },
+    {
+      "path": "docs/audits/ux-r2/copy-inventory.csv",
+      "bytes": 1861133,
+      "sha256": "0a3b1a64b7a210ffa7505780504c255042f87227b498426242c409a85bd29e76",
       "kind": "text"
     }
   ],
