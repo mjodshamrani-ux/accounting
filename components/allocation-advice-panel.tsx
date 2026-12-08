@@ -17,6 +17,7 @@ import {
 import { allocationAdviceTone, toned } from '@/lib/status-tone';
 import { useResultFocus } from '@/components/result-focus';
 import { SectionResultHeading } from '@/components/section-result';
+import { WorkspaceSupportingDetail } from './workspace-chrome';
 
 /** allocation-advice-review-1 beside allocation-snapshot-1: review only. The
  * parent remounts this panel whenever its files, readings, scope or
@@ -93,6 +94,7 @@ export function AllocationAdvicePanel({
     >
       <h2>{copy.title}</h2>
       <p>{copy.intro}</p>
+      <WorkspaceSupportingDetail paragraphs={copy.detail} />
       <p>{copy.limits}</p>
       <Button disabled={disabled} onClick={() => void show()}>
         {copy.check}

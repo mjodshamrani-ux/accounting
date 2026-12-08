@@ -255,6 +255,28 @@ export function WorkspaceExampleResult({ shown }: { shown: boolean }) {
 }
 
 /**
+ * A review section's supporting detail: what the section reads and how it
+ * checks, under its short introduction and in the workspace's secondary
+ * text. It stays shown, not folded: some of it says when a check stops or
+ * what is never linked, and a reader must not have to open anything to
+ * learn that. The section's limitation follows it, shown as before.
+ */
+export function WorkspaceSupportingDetail({
+  paragraphs,
+}: {
+  paragraphs: readonly string[];
+}) {
+  if (!paragraphs.length) return null;
+  return (
+    <div className="workspace-supporting-detail" data-section-detail>
+      {paragraphs.map((text, index) => (
+        <p key={index}>{text}</p>
+      ))}
+    </div>
+  );
+}
+
+/**
  * A workspace's title and its intro of two lines at a phone's width (UX-5);
  * what else the reader may want first, `detail`, opens the scope details
  * with the workspace's own limits.

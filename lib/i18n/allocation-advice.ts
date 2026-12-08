@@ -1,9 +1,12 @@
 const en = {
-  title: 'Remittance advice review (ALL-1)',
+  title: 'Remittance advice line review',
   intro:
-    'Proposed review allocation-advice-review-1, beside the allocation above and not instead of it. The same three files, readings, scope and decisions. For every advice line: whether a decision already allocated it, whether it alone exceeds what is left on its payment or its invoice, whether the open lines on its payment or invoice together exceed what is left there and which lines it competes with, and which lines are its twins: the same payment, invoice and amount under another line ID.',
+    'Review the remittance advice lines and whether the amounts still available cover their allocation to invoices.',
+  detail: [
+    'The review uses the same files, scope and decisions as the allocation workflow. It shows the status of each line, whether what remains on its payment and invoice covers it, and whether open lines compete for the amounts available. It also shows lines that share a payment, invoice and amount but have different line numbers.',
+  ],
   limits:
-    'Review only. No line is chosen, dropped or merged, and no decision is taken here; the allocation above keeps its decisions, session and Excel. A line that fits can be approved without taking what another open line was advised to take. A source error anywhere refuses the review, as the allocation above refuses every decision.',
+    'This is a review only: it does not select, drop or merge advice lines, and it records no allocation decisions. Decisions, the session and the Excel export stay in the main allocation workflow. A line that fits can be approved without taking what another open line was advised to take. Any source error stops the review and blocks allocation decisions.',
   check: 'Review the advice lines',
   refused: 'Refused: nothing was reviewed',
   refusals: {
@@ -67,11 +70,13 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'مراجعة أسطر الحوالة (ALL-1)',
-  intro:
-    'مراجعة مقترحة allocation-advice-review-1، بجانب التخصيص أعلاه لا بدلًا منه، بالملفات الثلاثة وقراءاتها ونطاقها وقراراتها أنفسها. لكل سطر حوالة: هل خصصه قرار، وهل يتجاوز وحده ما بقي في دفعته أو فاتورته، وهل تتجاوز الأسطر المفتوحة على دفعته أو فاتورته معًا ما بقي فيها ومع أي أسطر يتنافس، وما توائمه: الدفعة والفاتورة والمبلغ أنفسها برقم سطر آخر.',
+  title: 'مراجعة أسطر الحوالة',
+  intro: 'راجع أسطر الحوالة ومدى كفاية المبالغ المتاحة لتخصيصها على الفواتير.',
+  detail: [
+    'تستخدم المراجعة الملفات والنطاق والقرارات نفسها في مسار التخصيص. وتوضح حالة كل سطر، ومدى كفاية المتبقي من الدفعة والفاتورة له، وما إذا كانت الأسطر المفتوحة تتنافس على المبالغ المتاحة. كما تعرض الأسطر التي تتطابق في الدفعة والفاتورة والمبلغ وتختلف في رقم السطر.',
+  ],
   limits:
-    'للمراجعة فقط. لا يُختار سطر ولا يُحذف ولا يُدمج، ولا يُتخذ هنا قرار؛ والتخصيص أعلاه يحتفظ بقراراته وجلسته وExcel. والسطر الذي يسع يُعتمد دون أن يأخذ ما نُصح به سطر مفتوح آخر. وخطأ مصدر في أي مكان يرفض المراجعة، كما يرفض التخصيص أعلاه كل قرار.',
+    'هذه مراجعة فقط؛ لا تختار أسطر الحوالة أو تحذفها أو تدمجها، ولا تسجل قرارات التخصيص. تبقى القرارات والجلسة وتصدير Excel في مسار التخصيص الرئيسي. والسطر الذي يسع يُعتمد دون أن يأخذ ما نُصح به سطر مفتوح آخر. ويوقف أي خطأ في المصادر المراجعة، كما يمنع اتخاذ قرارات التخصيص.',
   check: 'راجع أسطر الحوالة',
   refused: 'مرفوضة: لم يُراجع شيء',
   refusals: {

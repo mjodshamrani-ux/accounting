@@ -128,4 +128,4 @@
 
 **R1، الصفحة الأولى:** [سجل التنفيذ والقبول](../audits/UX-R1-LANDING.ar.md) على فرع `claude/ux-r1-landing`. مقبول مبدئيًا ومغلق بقرارات صاحب المشروع، وفي طلب دمج للمراجعة؛ لا يُدمج ولا يُنشر دون تفويض صريح.
 
-**R2، النصوص:** [الاكتشاف والجرد](../audits/UX-R2-COPY-DISCOVERY.ar.md) على `claude/ux-r2-copy-discovery`، و[الدفعة 1 بنص صاحب المشروع](../audits/UX-R2-BATCH1.ar.md) على `claude/ux-r2-batch1` مع إغلاقها، وجرد الدفعة 2 و[دفعتها الفرعية الأولى: المقدمات](../audits/UX-R2-BATCH2-INTROS.ar.md) للمراجعة. لم يُدمج شيء ولم يُنشر.
+**R2، النصوص:** [الاكتشاف والجرد](../audits/UX-R2-COPY-DISCOVERY.ar.md) على `claude/ux-r2-copy-discovery`، و[الدفعة 1 بنص صاحب المشروع](../audits/UX-R2-BATCH1.ar.md) على `claude/ux-r2-batch1` مع إغلاقها، وجرد الدفعة 2 و[دفعتها الفرعية الأولى: المقدمات](../audits/UX-R2-BATCH2-INTROS.ar.md)، و[الدفعة 2A بنص صاحب المشروع](../audits/UX-R2-BATCH2A.ar.md) على `claude/ux-r2-batch2a`. لم يُدمج شيء ولم يُنشر.

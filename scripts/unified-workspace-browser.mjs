@@ -742,6 +742,32 @@ try {
         2,
         'supplier entry keeps exactly two upload cards',
       );
+      // Before the example opens, the supplier says, as every start row
+      // does, that examples use fictional data, and its example is
+      // described by that note (Batch 2A).
+      const supplierNote = page.locator('#supplier-example-note');
+      assert.equal(
+        await supplierNote.innerText(),
+        language === 'ar'
+          ? 'الأمثلة تستخدم بيانات افتراضية.'
+          : 'Examples use fictional data.',
+        'the supplier says examples use fictional data',
+      );
+      assert.equal(
+        await supplierNote.evaluate((note) => note.checkVisibility()),
+        true,
+        'the supplier note is shown before the example opens',
+      );
+      assert.ok(
+        (
+          await page
+            .locator('.demo-strip button')
+            .getAttribute('aria-describedby')
+        )
+          ?.split(' ')
+          .includes('supplier-example-note'),
+        'the supplier example is described by the note',
+      );
       await assertMainLandmark(page, 'supplier', result.mainLandmarks);
       result.sharedPage = await sharedPageSnapshot(
         page,

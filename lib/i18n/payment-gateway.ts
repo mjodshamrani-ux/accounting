@@ -1,8 +1,8 @@
 const en = {
   title: 'Payment gateway reconciliation',
   intro:
-    'Review one settlement batch from sales and refunds to its bank credit.',
-  introDetail: 'Independent fee detail and the gateway summary are read with it; every original record stays visible.',
+    'Trace funds from gateway transactions to their deposit in the bank.',
+  introDetail: 'The comparison covers one settlement batch: its sales, refunds, fees, gateway summary and bank deposit. The original records stay available for review.',
   claim:
     'Consistency within supplied confirmed evidence only. No posting, revenue recognition, fee legitimacy, source authenticity or completeness opinion.',
   family:
@@ -193,8 +193,8 @@ const en = {
 const ar: typeof en = {
   title: 'تسوية بوابات الدفع',
   intro:
-    'راجع دفعة تسوية واحدة من المبيعات والمرتجعات إلى الإيداع في البنك.',
-  introDetail: 'تُقرأ معها تفاصيل رسوم مستقلة وملخص البوابة، وتبقى جميع السجلات الأصلية ظاهرة.',
+    'تتبّع حركة الأموال من معاملات البوابة حتى إيداعها في البنك.',
+  introDetail: 'تقتصر المقارنة على دفعة تسوية واحدة، وتشمل المبيعات والمرتجعات والرسوم وملخص البوابة والإيداع البنكي. تبقى السجلات الأصلية متاحة للمراجعة.',
   claim:
     'اتساق ضمن الأدلة المورّدة والمؤكدة فقط؛ لا قيد أو اعتراف بالإيراد أو إثبات مشروعية الرسم أو أصالة المصدر أو اكتماله.',
   family:

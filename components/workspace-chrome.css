@@ -238,6 +238,15 @@
   display: grid;
   gap: 8px;
 }
+/* A review section's supporting detail, shown under its introduction in the
+   secondary text of a workspace's scope details. */
+.workspace-supporting-detail {
+  display: grid;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: var(--type-xs);
+  line-height: 1.95;
+}
 .reconciliation-workspace .workspace-bank-balance-flow > summary {
   padding: 14px 18px;
   font-size: 14px;

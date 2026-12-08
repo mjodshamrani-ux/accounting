@@ -60,7 +60,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
       { exact: false },
     );
   const runButton = () =>
-    page.getByRole('button', { name: 'Compare the AR ledger with the statement', exact: true });
+    page.getByRole('button', { name: 'Compare AR ledger and statement', exact: true });
   async function openFields() {
     const fields = card.locator('details');
     if ((await fields.getAttribute('open')) === null)
@@ -440,7 +440,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
   await confirmBox().click();
   assert.equal(await confirmBox().isChecked(), true, 'confirmed again');
   await page
-    .getByRole('button', { name: 'Compare the AR ledger with the statement', exact: true })
+    .getByRole('button', { name: 'Compare AR ledger and statement', exact: true })
     .click();
   await page.getByTestId('ar-metrics').waitFor();
   assert.deepEqual(await metrics(), ['6', '3', '0', '35.00', '35.00']);
@@ -479,7 +479,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
     'the difference pair confirmed',
   );
   await page
-    .getByRole('button', { name: 'Compare the AR ledger with the statement', exact: true })
+    .getByRole('button', { name: 'Compare AR ledger and statement', exact: true })
     .click();
   await page.getByTestId('ar-metrics').waitFor();
   assert.deepEqual(await metrics(), ['2', '0', '0', '90.00', '91.00']);

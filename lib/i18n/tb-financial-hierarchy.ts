@@ -1,9 +1,13 @@
 const en = {
-  title: 'Hierarchical statement of financial position (FIN-1)',
+  title: 'Statement of financial position line review',
   intro:
-    'Proposed family tb-financial-hierarchy-1 on the FIN-1A contract. Four CSV files: the trial balance, the proposed mapping, the presentation evidence, and a statement whose every row names its parent (Node ID, Parent ID, Kind). A parent’s amount is a control over its own children, never a second contribution. Each leaf is computed from the TB accounts mapped to it, by the sign policy of its class.',
+    'Review the lines of the statement of financial position and their sub-lines, and check how they link to trial balance accounts.',
+  detail: [
+    'The review needs four CSV files: the trial balance, the proposed mapping, the presentation evidence, and the statement of financial position, which defines how main lines and sub-lines relate (Node ID, Parent ID, Kind).',
+    'A main line’s amount is used to check the sum of its direct sub-lines and is not counted again in totals. Amounts for lines with no sub-lines are calculated from the trial balance accounts linked to them, using the sign rule for each line’s class.',
+  ],
   limits:
-    'Review only. Decisions, sessions and Excel are not available for this family yet. CSV in UTF-8, two-decimal currencies only. Eligible means consistent with the supplied evidence under the contract, not a decision, completeness or an audit opinion.',
+    'This review accepts UTF-8 CSV files in two-decimal currencies only and does not support recording decisions, saving sessions or exporting to Excel. An eligible line agrees with the supplied evidence and the check rules; this does not prove that the data is complete and is not an approval or an audit opinion.',
   roles: [
     'Hierarchy: trial balance (CSV)',
     'Hierarchy: proposed mapping (CSV)',
@@ -136,11 +140,15 @@ const en = {
   } as Record<string, string>,
 };
 const ar: typeof en = {
-  title: 'قائمة المركز المالي الهرمية (FIN-1)',
+  title: 'مراجعة بنود قائمة المركز المالي',
   intro:
-    'عائلة مقترحة: tb-financial-hierarchy-1 على عقد FIN-1A. أربعة ملفات CSV: ميزان المراجعة، والخريطة المقترحة، ودليل العرض، وقائمة يسمّي كل صف فيها أباه (Node ID وParent ID وKind). مبلغ الأب ضابط على أبنائه المباشرين، لا مساهمة ثانية. وكل سطر طرفي يُحسب من حسابات الميزان المربوطة به بسياسة إشارة فئتها.',
+    'راجع بنود قائمة المركز المالي وتفرعاتها، وتحقق من ارتباطها بحسابات ميزان المراجعة.',
+  detail: [
+    'تتطلب المراجعة أربعة ملفات CSV: ميزان المراجعة، وخريطة الربط المقترحة، ودليل العرض، وقائمة المركز المالي التي تحدد العلاقة بين البنود الرئيسية والفرعية (Node ID وParent ID وKind).',
+    'يُستخدم مبلغ البند الرئيسي للتحقق من مجموع بنوده الفرعية المباشرة، دون احتسابه مرة أخرى ضمن الإجماليات. وتُحسب مبالغ البنود التي لا تتفرع منها بنود أخرى من حسابات ميزان المراجعة المرتبطة بها، بحسب قاعدة الإشارات الخاصة بفئة كل بند.',
+  ],
   limits:
-    'للمراجعة فقط. لا قرارات ولا جلسة ولا Excel لهذه العائلة بعد. CSV بترميز UTF-8، وعملات بمنزلتين وحدها. «مؤهلة» تعني اتساقًا مع الأدلة المقدمة وفق العقد، لا قرارًا ولا اكتمالًا ولا رأي تدقيق.',
+    'تقتصر هذه المراجعة على ملفات CSV بترميز UTF-8 والعملات ذات المنزلتين العشريتين. ولا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. وتعني أهلية البند توافقه مع الأدلة المقدمة وقواعد الفحص، ولا تثبت اكتمال البيانات أو تمثل اعتمادًا أو رأيًا تدقيقيًا.',
   roles: [
     'القائمة الهرمية: ميزان المراجعة (CSV)',
     'القائمة الهرمية: الخريطة المقترحة (CSV)',

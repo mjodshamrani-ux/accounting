@@ -19,7 +19,7 @@ export const bankAdjustmentCopy = {
       'I reviewed the supplied evidence inventory and both opening and closing reconciliation points.',
     coverageRef: 'Coverage evidence reference',
     coverageNote: 'Coverage review explanation',
-    compare: 'Calculate the balances and items reconciliation',
+    compare: 'Calculate balances and items',
     restore: 'Restore the balances and items reconciliation session',
     save: 'Save the balances and items reconciliation session',
     export: 'Export the balances and items reconciliation to Excel',

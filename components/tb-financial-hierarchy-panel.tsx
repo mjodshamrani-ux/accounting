@@ -1,7 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Amount } from '@/components/amount';
 import { Button } from '@/components/ui/button';
-import { WorkspaceFileInput, WorkspaceSourceHeading } from './workspace-chrome';
+import {
+  WorkspaceFileInput,
+  WorkspaceSourceHeading,
+  WorkspaceSupportingDetail,
+} from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { workerTask } from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES } from '@/lib/reconciliation/types';
@@ -213,6 +217,7 @@ export function TbFinancialHierarchyPanel() {
         aria-label={copy.title}
       >
         <p>{copy.intro}</p>
+        <WorkspaceSupportingDetail paragraphs={copy.detail} />
         <p>{copy.limits}</p>
         <div className="workspace-sources">
           {FINH_ROLES.map((_, i) => pick(i))}

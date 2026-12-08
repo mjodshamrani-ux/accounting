@@ -1,9 +1,13 @@
 const en = {
-  title: 'Long payroll register (PAY-1)',
+  title: 'Detailed payroll register review',
   intro:
-    'Proposed family payroll-long-register-1. One CSV of sections, each restating the run scope, with a line per employee, dimensions and component (earning, deduction, employer contribution or the printed net), each section’s totals and the run totals. Each employee is decided alone with every component: the net must equal earnings minus deductions, and the employer contribution never enters it. Every printed total is checked against its lines.',
+    'Review employees’ pay components and check net pay and the recorded totals.',
+  detail: [
+    'The review reads one CSV file in sections. Each section gives the payroll scope, the employees and their dimensions, their pay components and the section totals, plus the payroll run totals.',
+    'Each employee is checked separately. Net pay must equal earnings minus deductions, and the employer contribution is never included in an employee’s net pay. Each recorded total is compared with the sum of the lines it covers.',
+  ],
   limits:
-    'Review only. Decisions, sessions and Excel are not available for this family yet, and it is not joined to the GL and bank payout comparison above. CSV in UTF-8 only. Consistent means consistent with this register under the contract, not a payment proof, a decision or an audit opinion.',
+    'This review accepts UTF-8 CSV files only. It is separate from the main comparison of payroll accounts and payment evidence, and it does not support recording decisions, saving sessions or exporting to Excel. A consistent register does not prove that salaries were paid and is not an approval or an audit opinion.',
   role: 'Long register: payroll register (CSV)',
   confirm: 'I confirm this file is the long payroll register',
   empty: 'No file selected',
@@ -104,11 +108,14 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'مسير الرواتب الطويل (PAY-1)',
-  intro:
-    'العائلة المقترحة payroll-long-register-1. ملف CSV واحد من أقسام، يعيد كل منها نطاق المسير، وفيه سطر لكل موظف وأبعاده ومكون: استحقاق، أو استقطاع، أو مساهمة صاحب عمل، أو الصافي المطبوع؛ ثم مجاميع كل قسم ومجاميع التشغيل. كل موظف يُقرر وحده بمكوناته كلها: الصافي يجب أن يساوي الاستحقاق ناقص الاستقطاع، ومساهمة صاحب العمل لا تدخله. وكل مجموع مطبوع يُفحص بأسطره.',
+  title: 'مراجعة مسير الرواتب التفصيلي',
+  intro: 'راجع مكونات رواتب الموظفين، وتحقق من صافي الرواتب والمجاميع المسجلة.',
+  detail: [
+    'تقرأ المراجعة ملف CSV واحدًا مقسمًا إلى أقسام، يتضمن كل قسم نطاق المسير وبيانات الموظفين وأبعادهم ومكونات رواتبهم ومجاميع القسم، إضافة إلى مجاميع المسير.',
+    'يُفحص كل موظف بصورة مستقلة. ويجب أن يساوي صافي الراتب الاستحقاقات ناقص الاستقطاعات، دون إدخال مساهمة صاحب العمل في صافي راتب الموظف. كما يُقارن كل مجموع مسجل بمجموع الأسطر التي يشملها.',
+  ],
   limits:
-    'للمراجعة فقط. لا قرار ولا جلسة ولا Excel لهذه العائلة بعد، ولا تتصل بمقارنة GL ودليل الصرف أعلاه. CSV بترميز UTF-8 وحده. «متسق» معناه متسق مع هذا المسير بحسب العقد، لا إثبات دفع ولا قرار ولا رأي تدقيق.',
+    'تقتصر هذه المراجعة على ملفات CSV بترميز UTF-8. وهي مستقلة عن مقارنة حسابات الرواتب وأدلة الصرف في المسار الرئيسي، ولا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. اتساق المسير لا يثبت صرف الرواتب، ولا يمثل اعتمادًا أو رأيًا تدقيقيًا.',
   role: 'المسير الطويل: ملف المسير (CSV)',
   confirm: 'أؤكد أن هذا الملف هو المسير الطويل',
   empty: 'لم يُختر ملف',

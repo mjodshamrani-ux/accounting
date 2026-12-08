@@ -1743,7 +1743,7 @@ await arw
   )
   .click();
 await arw
-  .getByRole('button', { name: 'Compare the AR ledger with the statement', exact: true })
+  .getByRole('button', { name: 'Compare AR ledger and statement', exact: true })
   .click();
 await arIdle();
 const posting = a01Ledger[0].indexOf('Posting ID');

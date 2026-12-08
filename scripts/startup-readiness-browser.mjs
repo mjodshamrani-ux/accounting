@@ -10,6 +10,7 @@ import { gatewayCopy } from '../lib/i18n/payment-gateway.ts';
 import { reconciliationDirectoryCopy } from '../lib/i18n/reconciliation-directory.ts';
 import { ar } from '../lib/i18n/locales/ar.ts';
 import { en } from '../lib/i18n/locales/en.ts';
+import { workspaceCopy } from '../lib/i18n/workspace.ts';
 import { expect } from 'playwright/test';
 import { holdOriginalWorkerReplies } from './supplier-main-pending-browser.mjs';
 import { openDomainWorkspace } from './domain-navigation-support.mjs';
@@ -219,9 +220,13 @@ try {
       await expect(selector).toHaveAccessibleDescription(
         reconciliationDirectoryCopy[lang].waitingTools,
       );
+      // The closed example says first why it is closed, then, as every
+      // example does, that examples use fictional data (Batch 2A).
       await expect(
         page.locator('.demo-strip button').first(),
-      ).toHaveAccessibleDescription((lang === 'ar' ? ar : en).upload.preparing);
+      ).toHaveAccessibleDescription(
+        `${(lang === 'ar' ? ar : en).upload.preparing} ${workspaceCopy[lang].exampleNote}`,
+      );
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() =>

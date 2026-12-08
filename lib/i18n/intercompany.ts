@@ -1,8 +1,8 @@
 const en = {
   title: 'Intercompany transactions',
   intro:
-    'Compare two separate entities by reciprocal IDs and independent relationship evidence.',
-  introDetail: 'Review every supplied transaction, including zero amounts.',
+    'Compare reciprocal transactions between two entities using their supporting evidence.',
+  introDetail: 'The review covers every supplied transaction, including zero-value transactions.',
   claim:
     'Consistency within supplied confirmed evidence only. No posting, elimination, consolidation, source authenticity or ERP completeness opinion.',
   family:
@@ -168,8 +168,8 @@ const en = {
 const ar: typeof en = {
   title: 'المعاملات بين المنشآت',
   intro:
-    'قارن دفترَي منشأتين منفصلتين بمعرفات معاملات متبادلة وأدلة علاقة مستقلة.',
-  introDetail: 'راجع كل معاملة مورّدة، بما فيها المبالغ الصفرية.',
+    'قارن المعاملات المتبادلة بين منشأتين باستخدام الأدلة المؤيدة لها.',
+  introDetail: 'تشمل المراجعة جميع المعاملات المقدمة، بما فيها المعاملات ذات القيمة الصفرية.',
   claim:
     'النتيجة اتساق ضمن الأدلة المورّدة والمؤكدة فقط؛ لا ترحيل قيود ولا حذف ولا توحيد ولا رأي في أصالة المصدر أو اكتمال ERP.',
   family:

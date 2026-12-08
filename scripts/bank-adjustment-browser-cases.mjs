@@ -232,7 +232,7 @@ export async function verifyBankAdjustments(
     .check();
   await section
     .getByRole('button', {
-      name: 'Calculate the balances and items reconciliation',
+      name: 'Calculate balances and items',
       exact: true,
     })
     .click();
@@ -268,7 +268,7 @@ export async function verifyBankAdjustments(
       .check();
     await section
       .getByRole('button', {
-        name: 'Calculate the balances and items reconciliation',
+        name: 'Calculate balances and items',
         exact: true,
       })
       .click();
@@ -304,7 +304,7 @@ export async function verifyBankAdjustments(
     .check();
   await section
     .getByRole('button', {
-      name: 'Calculate the balances and items reconciliation',
+      name: 'Calculate balances and items',
       exact: true,
     })
     .click();
@@ -377,7 +377,7 @@ export async function verifyBankAdjustments(
   });
   await section
     .getByRole('button', {
-      name: 'Calculate the balances and items reconciliation',
+      name: 'Calculate balances and items',
       exact: true,
     })
     .click();
@@ -416,7 +416,7 @@ export async function verifyBankAdjustments(
   );
   await section
     .getByRole('button', {
-      name: 'Calculate the balances and items reconciliation',
+      name: 'Calculate balances and items',
       exact: true,
     })
     .click();
@@ -488,7 +488,7 @@ export async function verifyBankAdjustments(
   }
   await section
     .getByRole('button', {
-      name: 'Calculate the balances and items reconciliation',
+      name: 'Calculate balances and items',
       exact: true,
     })
     .click();

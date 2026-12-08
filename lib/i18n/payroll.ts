@@ -24,8 +24,8 @@ const en = {
   scopePrefix: 'Payroll scope ',
   title: 'Payroll reconciliation',
   intro:
-    'Check supplied gross, deductions, employer contributions and net.',
-  introDetail: 'Seven expense, liability and disbursement components are compared separately; clearing a liability to zero cannot hide two wrong phases.',
+    'Compare payroll components with recorded account amounts and payment evidence.',
+  introDetail: 'Earnings, deductions, employer contributions and net pay are checked across the seven accounting components covering expense, liabilities and payment. A liability cleared to zero does not prove that payroll was recorded and paid correctly.',
   claim:
     'This checks supplied payroll evidence. It does not calculate tax or contributions, create postings or payments, authenticate beneficiaries, prove each employee was paid or certify payroll completeness.',
   family:
@@ -267,8 +267,8 @@ const ar: typeof en = {
   scopePrefix: 'نطاق الرواتب: ',
   title: 'تسوية الرواتب',
   intro:
-    'افحص الإجمالي والخصومات ومساهمة صاحب العمل والصافي المقدمة.',
-  introDetail: 'تقارن سبعة مكونات للمصروف والالتزامات والصرف مستقلة؛ لا يخفي تصفير الالتزام خطأ مرحلتي الإثبات والصرف.',
+    'قارن مكونات الرواتب بالمبالغ المسجلة في الحسابات وأدلة الصرف.',
+  introDetail: 'تُفحص الاستحقاقات والاستقطاعات ومساهمات صاحب العمل وصافي الرواتب ضمن المكونات المحاسبية السبعة للمصروف والالتزامات والصرف. لا يعني تصفير الالتزام صحة إثبات الرواتب وصرفها.',
   claim:
     'هذا فحص أدلة الرواتب المقدمة. لا يحتسب ضريبة أو اشتراكًا ولا ينشئ قيدًا أو تحويلًا ولا يوثق المستفيدين أو يثبت قبض كل موظف أو يشهد باكتمال الرواتب.',
   family:

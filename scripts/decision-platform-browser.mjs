@@ -611,7 +611,7 @@ try {
     .check();
   await panel
     .getByRole('button', {
-      name: 'Compare the AR ledger with the statement',
+      name: 'Compare AR ledger and statement',
       exact: true,
     })
     .click();

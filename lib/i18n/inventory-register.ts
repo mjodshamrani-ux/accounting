@@ -4,8 +4,8 @@ const en = {
   scopePrefix: 'Inventory scope ',
   title: 'Inventory reconciliation',
   intro:
-    'Compare supplied posted carrying values by evidenced account and complete dimensions.',
-  introDetail: 'Quantities stay separate by item, unit and precision.',
+    'Compare recorded inventory values with the inventory balances in the general ledger.',
+  introDetail: 'Values are compared through a documented mapping of accounts and their dimensions. Quantities are reviewed separately by item, unit and measurement precision.',
   claim:
     'This does not calculate inventory cost, aggregate quantities, post entries or establish existence, ownership, source authenticity or ERP completeness.',
   family:
@@ -395,8 +395,8 @@ const ar: typeof en = {
   scopePrefix: 'نطاق المخزون: ',
   title: 'تسوية المخزون',
   intro:
-    'قارن القيم المرحلة المقدمة لكل حساب وأبعاده الكاملة بربط مثبت.',
-  introDetail: 'تبقى الكميات منفصلة بحسب الصنف والوحدة والدقة.',
+    'قارن القيم المسجلة للمخزون بأرصدة حساباته في الأستاذ العام.',
+  introDetail: 'تستند مقارنة القيم إلى ربط موثق بين الحسابات وأبعادها. وتُراجع الكميات بصورة مستقلة بحسب الصنف والوحدة ودقة القياس.',
   claim:
     'لا يحسب هذا المسار تكلفة المخزون أو يجمع الكميات أو ينشئ قيودًا، ولا يثبت الوجود أو الملكية أو أصالة الأصل أو اكتمال نظام المنشأة.',
   family:

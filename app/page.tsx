@@ -75,6 +75,7 @@ import type { AuditEvent } from '@/lib/reconciliation/types';
 import { AccountingAssistant } from '@/components/accounting-assistant';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ForwardArrow } from '@/components/direction';
+import { workspaceCopy } from '@/lib/i18n/workspace';
 import { useI18n } from '@/lib/i18n/context';
 import type { Messages } from '@/lib/i18n/messages';
 import {
@@ -2398,6 +2399,14 @@ export default function App() {
                       <div>
                         <strong>{t.app.upload.demoTitle}</strong>
                         <p>{t.app.upload.demoText}</p>
+                        {/* The note every start row gives before an example
+                            opens, described by the example as there. */}
+                        <p
+                          id="supplier-example-note"
+                          data-workspace-example-note
+                        >
+                          {workspaceCopy[lang].exampleNote}
+                        </p>
                       </div>
                     </div>
                     <Button
@@ -2405,7 +2414,9 @@ export default function App() {
                       onClick={loadDemo}
                       disabled={!!busy || !engineReady}
                       aria-describedby={
-                        busy || !engineReady ? 'source-state-0' : undefined
+                        busy || !engineReady
+                          ? 'source-state-0 supplier-example-note'
+                          : 'supplier-example-note'
                       }
                     >
                       {t.app.upload.demoButton}
@@ -3550,6 +3561,7 @@ export default function App() {
                 <button
                   onClick={togglePrivacy}
                   aria-expanded={privacy}
+                  aria-controls={privacy ? 'privacy-info' : undefined}
                   style={{ textDecoration: 'underline', marginTop: 8 }}
                 >
                   <CircleHelp

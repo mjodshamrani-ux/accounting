@@ -1,9 +1,14 @@
 const en = {
-  title: 'Asset register by section (FA-1)',
+  title: 'Sectioned asset register review',
   intro:
-    'Proposed family fixed-assets-sections-1, beside the reconciliation above and not instead of it. Three files: a register of sections, each with its entity, asset ledger, currency, as-of date, location and category, a column row and one row for each component of each asset (cost, depreciation, impairment, carrying), optional section totals and an end row; a category map placing each category and component on a GL account, valid between two dates; and the GL balances. Each account is compared with the components its category map places on it. No depreciation is computed and no missing component is derived.',
+    'Review asset value components by category and compare them with their general ledger balances.',
+  detail: [
+    'The review needs three files: the sectioned asset register; a map linking asset categories and value components to accounts for a stated period; and the general ledger balances.',
+    'Each register section gives the entity, asset ledger, currency, date, location and category, the column headings, the cost, depreciation, impairment and carrying amount rows, any totals, and the end of the section.',
+    'Value components are compared with the accounts they are linked to; depreciation is not calculated and missing components are not inferred.',
+  ],
   limits:
-    'Review only. No decision is taken here, and the reconciliation above keeps its own decisions, session and Excel. Consistent means consistent under this proposed contract on the files given, not an audit opinion. What cannot be placed holds every account it could reach, and only those.',
+    'For review only; no decisions are recorded. Decisions, the session and the Excel export stay in the main reconciliation workflow. Consistent means the supplied data meets the check rules; it is not an audit opinion. A component that cannot be mapped stops the check of the accounts it could affect, and only those.',
   roles: ['Register by section', 'Category account map', 'GL balances'],
   headers: 'Headers',
   sectionHeaders:
@@ -79,7 +84,8 @@ const en = {
     COMPONENT_MISSING: 'A component has no row, and none is derived',
     COMPONENT_REPEATED: 'A component has more than one row',
     VALUATION: 'More than one valuation reference',
-    CARRYING: 'Cost less depreciation less impairment is not the carrying amount',
+    CARRYING:
+      'Cost less depreciation less impairment is not the carrying amount',
     ID_SECTIONS: 'The asset ID is in another section too',
     MAP_ABSENT: 'No map row for this category and component',
     MAP_EXPIRED: 'No map row valid at the as-of date',
@@ -143,11 +149,16 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'سجل الأصول بالأقسام (FA-1)',
+  title: 'مراجعة سجل الأصول المبوب',
   intro:
-    'عائلة مقترحة fixed-assets-sections-1، بجانب المطابقة أعلاه لا بدلًا منها. ثلاثة ملفات: سجل بأقسام، لكل قسم منشأته ودفتر أصوله وعملته وتاريخ «كما في» وموقعه وفئته، ثم صف أعمدته، ثم صف لكل مكون من مكونات كل أصل (التكلفة والاستهلاك والانخفاض والقيمة الدفترية)، ومجاميع اختيارية، ثم صف نهايته؛ وخريطة فئات تضع كل فئة ومكون على حساب في GL بين تاريخين؛ وأرصدة GL. ويُقارن كل حساب بالمكونات التي تضعها خريطة الفئات عليه. لا يُحسب استهلاك، ولا يُشتق مكون غائب.',
+    'راجع مكونات قيمة الأصول بحسب فئاتها، وقارنها بأرصدة حساباتها في الأستاذ العام.',
+  detail: [
+    'تتطلب المراجعة ثلاثة ملفات: سجل الأصول المبوب، وخريطة ربط فئات الأصول ومكونات قيمتها بالحسابات خلال فترة محددة، وأرصدة الأستاذ العام.',
+    'يتضمن كل قسم في السجل بيانات المنشأة ودفتر الأصول والعملة والتاريخ والموقع والفئة، وعناوين الأعمدة، وصفوف التكلفة والإهلاك والانخفاض والقيمة الدفترية، والمجاميع إن وجدت، ونهاية القسم.',
+    'تُقارن مكونات القيمة بالحسابات المرتبطة بها دون احتساب الإهلاك أو استنتاج مكونات غير متوفرة.',
+  ],
   limits:
-    'للقراءة والمراجعة فقط. لا قرار هنا، وللمطابقة أعلاه قراراتها وجلستها وExcel. ومتسق يعني متسقًا في هذا العقد المقترح على الملفات المعطاة، لا رأي مراجعة. وما لا يوضع يحجز كل حساب قد يصله، ولا يحجز غيره.',
+    'للمراجعة فقط، دون تسجيل قرارات. تبقى القرارات والجلسة وتصدير Excel في مسار المطابقة الرئيسي. ويعني الاتساق توافق البيانات المقدمة مع قواعد الفحص، ولا يمثل رأيًا تدقيقيًا. ويوقف تعذر ربط أحد المكونات فحص الحسابات التي قد تتأثر به دون غيرها.',
   roles: ['السجل بالأقسام', 'خريطة حسابات الفئات', 'أرصدة GL'],
   headers: 'العناوين',
   sectionHeaders:
@@ -177,7 +188,15 @@ const ar: typeof en = {
     COLUMNS: 'في الخريطة أو GL عنوان غائب أو مكرر أو غير معروف',
     TOTAL_LIMIT: 'مجموع أكبر من أن يُحمل بدقة',
   },
-  summary: (accounts, consistent, difference, missing, held, sections, assets) =>
+  summary: (
+    accounts,
+    consistent,
+    difference,
+    missing,
+    held,
+    sections,
+    assets,
+  ) =>
     `${accounts} حسابًا: ${consistent} متسقة، و${difference} بفرق، و${missing} ناقصة، و${held} محجوزة. ${sections} قسمًا، و${assets} أصلًا.`,
   runTitle: 'محجوز لكل الحسابات',
   status: {

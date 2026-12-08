@@ -36,7 +36,7 @@ export const en: Messages = {
     title: 'Bank reconciliation',
     back: 'Supplier reconciliation',
     intro:
-      'Compare one bank account in one currency and period with the owner’s cashbook.',
+      'Compare the bank statement with the account’s movements in your books.',
     introDetail: 'Local source identities and explicit financial roles are required.',
     claim:
       'This compares movements only. Opening and closing balances, a balance bridge, source authenticity and period completeness remain separate. Matching a movement keeps its outside-period value-date item.',
@@ -261,8 +261,8 @@ export const en: Messages = {
     backToSuppliers: 'Back to suppliers',
     paymentAllocation: 'Payment allocation',
     intro:
-      'Allocate available value to invoices with explicit evidence or human review.',
-    introDetail: 'Allocated + remaining = available for each side.',
+      'Review how payments are allocated to invoices and what remains.',
+    introDetail: 'Each allocation rests on evidence or a decision you document. For each side, the allocated and remaining amounts must add up to the amount available.',
     limits:
       'Use a snapshot before the proposed allocations; exclude advice already applied to these capacities. No accounting-system posting. Changing a source or scope clears this session’s decisions.',
     openSyntheticAllocationExample: 'Try the example',
@@ -338,8 +338,8 @@ export const en: Messages = {
     title: 'GL and trial balance',
     back: 'Supplier reconciliation',
     intro:
-      'Verify one account in a declared scope.',
-    introDetail: 'Opening balances, period debit and credit, and closing balances remain separate in each source. Files stay local.',
+      'Compare an account’s movements and balance between the GL and the trial balance.',
+    introDetail: 'Opening and closing balances and period debits and credits are checked for each source separately. Files stay on your device.',
     limits:
       'CSV/XLSX with exact English role headers. GL has opening, movement and closing records. Choose the TB layout: six balance columns, or three opening, period and closing rows with one snapshot ID and explicit debit and credit in each row. First row is the header. ISO dates, explicit nonnegative decimals, written zeros, functional currency and posted records only. No unknown columns, net-only amounts or balances borrowed from the other source.',
     claim:
@@ -473,8 +473,8 @@ export const en: Messages = {
     entry: 'Customer reconciliation',
     back: 'Supplier reconciliation',
     intro:
-      'Compare a company AR ledger with its company-issued customer statement.',
-    introDetail: 'The comparison takes the seller receivable perspective. Files stay local; no postings or payment allocations are created.',
+      'Compare the customer AR ledger with the customer statement issued by your entity.',
+    introDetail: 'The comparison is made from the seller’s perspective; it creates no journal entries and does not allocate receipts to invoices. Files stay on your device.',
     limits:
       'Two CSV/XLSX tables with a header in the first row. Compare original signed movements, not open balances. Invoice is positive; receipt and credit note are negative. ISO dates and plain decimals without thousands separators. One entity, ledger, customer, account, currency and period. Buyer-side AP statements are outside this policy. This first source family requires one matching role header for each field shown below; a related invoice or generic reference is not an own document number.',
     family: 'Source structure',
@@ -572,7 +572,7 @@ export const en: Messages = {
     ],
     start: 'Period start',
     end: 'Period end',
-    run: 'Compare the AR ledger with the statement',
+    run: 'Compare AR ledger and statement',
     cancel: 'Cancel processing',
     working: 'Verifying locally',
     results: 'AR document comparison result',
@@ -671,8 +671,8 @@ export const en: Messages = {
     title: 'Single-account clearing',
     back: 'Supplier reconciliation',
     intro:
-      'Clear offsetting movements by an explicit clearing reference or a review decision.',
-    introDetail: 'Files stay local; no postings are created.',
+      'Review offsetting movements and identify which of them can be cleared.',
+    introDetail: 'Clearing rests on an explicit reference or a documented review decision. Files stay on your device, and no journal entries are created.',
     limits:
       'One CSV or XLSX movement table. ISO dates and plain decimal amounts without thousands separators. Unique posting IDs and an account and currency on every row. This checks movements; it does not prove period completeness.',
     upload: 'Clearing movements file',
@@ -1493,10 +1493,10 @@ export const en: Messages = {
       clearTemplates: 'Clear saved templates',
       eyebrow: 'Workspace / Supplier reconciliation',
       stepIntro: [
-        'Add the supplier statement and your AP report to compare transactions and review the differences.',
+        'Compare the supplier statement with your AP report and review the differences.',
         'Review the data extracted from both files and complete anything that needs your confirmation.',
-        'Review the transactions and their sources, and check the reason for each match.',
-        'Download an Excel file with the results, their sources, and the review notes.',
+        'Review the transactions, their sources and the reasons for each match.',
+        'Download an Excel file with the results, their sources and the review notes.',
       ],
       beta: 'Beta',
       newReconciliation: 'New reconciliation',
@@ -1518,7 +1518,7 @@ export const en: Messages = {
       workspaceReload: 'Reload the page',
       footnote:
         'The results support your review and are not an accounting approval. Save the session or download the workpaper before closing if you want to keep them.',
-      footnotePrivacy: 'Show privacy and version limits',
+      footnotePrivacy: 'Privacy and version limits',
       footerPrivacy: 'Privacy and version limits',
     },
     importStop: {
@@ -1821,7 +1821,7 @@ export const en: Messages = {
     trialBalanceAndFinancialPosition: 'Trial balance and financial position',
     reviewAccountsDimensionsMappingSignsPeriodAndCurrency:
       'Review accounts, dimensions, mapping, signs, period and currency in four separate originals.',
-    introDetail: 'Equal totals alone do not prove classification.',
+    introDetail: 'Equal totals alone do not prove that accounts are classified correctly.',
     theResultIsConsistencyWithSuppliedPresentationEvidence:
       'The result is consistency with supplied presentation evidence only; it does not establish source authenticity, ledger completeness, fair presentation or accounting standards compliance.',
     currentFamilyWholePostClosingTrialBalanceOne:

@@ -396,6 +396,16 @@ async function verifyPrivacyNavigation(page) {
   assert.equal(await footerLink.getAttribute('href'), '#privacy-details');
   await footerLink.click();
   assert.equal(new URL(page.url()).hash, '#privacy-details');
+  // The supplier's privacy control opens and closes the panel in place: its
+  // name stays «الخصوصية وحدود النسخة» and its state is aria-expanded.
+  const toggle = page
+    .locator('footer.footnote')
+    .getByRole('button', { name: 'الخصوصية وحدود النسخة', exact: true });
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
 
   // The existing compact panel remains available during an active session.
   const opener = page

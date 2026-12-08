@@ -1,9 +1,10 @@
 const en = {
-  title: 'Gateway batches and deposits (PG-1)',
+  title: 'Gateway batch and deposit review',
   intro:
     'Proposed family payment-gateway-batches-1, beside the single-batch reconciliation above and not instead of it. Five files: the gateway transactions and the fee evidence, each row naming its batch; one settlement row per batch; the gateway payout lines, saying which batch each payout pays and how much; and the bank credits, each naming its payout. A row belongs to the batch its Batch ID names. No batch, payout or credit is linked by amount or date.',
+  detail: [],
   limits:
-    'Review only. No decision is taken here, and the batch above keeps its own decisions, session and Excel. Consistent means consistent under this proposed contract on the files given, not an audit opinion. A row error in any file refuses the whole review.',
+    'For review only; no decisions are recorded. Decisions, the session and the Excel export stay in the single-batch reconciliation workflow. Consistent means the supplied data meets the check rules; it is not an audit opinion. An error in any file stops the whole review.',
   roles: [
     'Gateway transactions',
     'Fee evidence',
@@ -126,11 +127,12 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'دفعات البوابة وإيداعاتها (PG-1)',
+  title: 'مراجعة دفعات البوابة وإيداعاتها',
   intro:
     'عائلة مقترحة payment-gateway-batches-1، بجانب تسوية الدفعة الواحدة أعلاه لا بدلًا منها. خمسة ملفات: معاملات البوابة وأدلة الرسوم، وكل صف يسمي دفعته؛ وصف تسوية لكل دفعة؛ وأسطر إيداع البوابة التي تقول أي دفعة يسددها كل إيداع وبكم؛ وإيداعات البنك، وكل منها يسمي إيداعه. الصف من الدفعة التي يسميها رقم الدفعة المكتوب فيه، ولا تُربط دفعة ولا إيداع بمبلغ ولا تاريخ.',
+  detail: [],
   limits:
-    'للقراءة والمراجعة فقط. لا قرار هنا، وللدفعة أعلاه قراراتها وجلستها وExcel. ومتسقة تعني متسقة في هذا العقد المقترح على الملفات المعطاة، لا رأي مراجعة. وخطأ صف في أي ملف يرفض المراجعة كلها.',
+    'للمراجعة فقط، دون تسجيل قرارات. تبقى القرارات والجلسة وتصدير Excel في مسار تسوية الدفعة الواحدة. ويعني الاتساق توافق البيانات المقدمة مع قواعد الفحص، ولا يمثل رأيًا تدقيقيًا. ويوقف أي خطأ في أحد الملفات المراجعة بالكامل.',
   roles: [
     'معاملات البوابة',
     'أدلة الرسوم',

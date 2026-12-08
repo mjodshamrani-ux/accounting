@@ -101,7 +101,7 @@ export const START = {
         'I reviewed the company AR ledger and the company-issued customer statement',
       ],
     ],
-    run: 'Compare the AR ledger with the statement',
+    run: 'Compare AR ledger and statement',
   },
   'gl-tb': {
     sources: pair(
