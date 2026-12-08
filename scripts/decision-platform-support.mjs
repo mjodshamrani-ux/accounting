@@ -34,8 +34,10 @@ export const scrollRest = (page) =>
   });
 
 // Every closed button the reader sees in the region says what opens it: a
-// sentence it is described by, shown and not empty. Returns how many closed
-// buttons were seen.
+// sentence it is described by, shown and not empty. The start row's note that
+// examples use fictional data describes the examples too, but it says
+// nothing of what opens one, so it is not that sentence. Returns how many
+// closed buttons were seen.
 export async function closedSay(region, at) {
   const closed = await region.evaluate((root) => {
     const shown = (el) => {
@@ -49,7 +51,13 @@ export async function closedSay(region, at) {
         said: (b.getAttribute('aria-describedby') ?? '')
           .split(/\s+/u)
           .map((id) => id && document.getElementById(id))
-          .some((el) => el && shown(el) && el.textContent.trim()),
+          .some(
+            (el) =>
+              el &&
+              !el.hasAttribute('data-workspace-example-note') &&
+              shown(el) &&
+              el.textContent.trim(),
+          ),
       }));
   });
   for (const b of closed)

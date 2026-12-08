@@ -73397,8 +73397,8 @@
     },
     {
       "path": "scripts/ux-census-support.mjs",
-      "bytes": 32703,
-      "sha256": "423c988b91d4348858c50bac2e63335129e0d57383f9addade2e293ea4b7b6e0",
+      "bytes": 32948,
+      "sha256": "c58a646d86a772eac5535f5d284a09cac23edb3431ddeeb9f6dec6defc61b421",
       "kind": "text"
     },
     {
@@ -73607,8 +73607,8 @@
     },
     {
       "path": "scripts/decision-platform-support.mjs",
-      "bytes": 4411,
-      "sha256": "ac3f73d29e7b3e4dc38e979adfc6f4df4948142c157c1b1e82ec3c6822b78d39",
+      "bytes": 4698,
+      "sha256": "8a9062bab14c87d795293140b753193b096c6dae75cb8beba48fcf82cf48bde4",
       "kind": "text"
     },
     {
@@ -74325,8 +74325,8 @@
     },
     {
       "path": "docs/audits/UX-R2-BATCH1.ar.md",
-      "bytes": 148748,
-      "sha256": "6698d0ce71751f54c5e1111c5b328302c3e3aa9d9b963c52cd5f2feacdce4d3b",
+      "bytes": 150656,
+      "sha256": "75e8d4fb90e928e7a7bf7d1566cad663448c5280c4ae27932e5b050f0efd3d52",
       "kind": "text"
     },
     {
