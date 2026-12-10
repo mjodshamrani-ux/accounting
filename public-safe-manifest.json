@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "bytes": 126338,
-      "sha256": "94f1773265f06a950da13b7c09afc6896c7277df306bacc3e6d46be5ef929fdc",
+      "bytes": 126950,
+      "sha256": "c7edad6199e76d74349c052b1006552b79b5607f865ca9006543353969917260",
       "kind": "text"
     },
     {
@@ -87,8 +87,8 @@
     },
     {
       "path": "app/page.tsx",
-      "bytes": 161981,
-      "sha256": "b93938f5d57177016e59b776c2468b3f99e9b302bb6e63940f7b3a4c2cb70109",
+      "bytes": 162115,
+      "sha256": "23a98bb556532239bf6187fc7decd8518e8fc355c89e804e65417c311bb101ec",
       "kind": "text"
     },
     {
@@ -35259,8 +35259,8 @@
     },
     {
       "path": "components/allocation-workspace.tsx",
-      "bytes": 36973,
-      "sha256": "b06395e3ca1b5ee55316d2c59f60271be4c300c002b210f6a92d1ec12cafde21",
+      "bytes": 37082,
+      "sha256": "090b295839b380eeb65f3fc40269fe5cac635316ac20f31064bdfc938cd2697f",
       "kind": "text"
     },
     {
@@ -35271,8 +35271,8 @@
     },
     {
       "path": "components/ar-workspace.tsx",
-      "bytes": 45916,
-      "sha256": "ac3261fef36af2e44fd10eb4de5d655f71607b85f7bb6158ccf2a4decb13612e",
+      "bytes": 46020,
+      "sha256": "378864bf440c51201eda2ec1a19d05b400e857447257d173a68120a73b945f4e",
       "kind": "text"
     },
     {
@@ -35295,8 +35295,8 @@
     },
     {
       "path": "components/bank-workspace.tsx",
-      "bytes": 44160,
-      "sha256": "f951cfaf95d79ea0928a55a347aa4be0bb2ec77ce2b2f34ef01dc20af3df98a7",
+      "bytes": 45093,
+      "sha256": "afcfeb014ccadf1782dd374c71e62c62124b5097cd3c64ada921e14578f8162d",
       "kind": "text"
     },
     {
@@ -35313,8 +35313,8 @@
     },
     {
       "path": "components/clearing-workspace.tsx",
-      "bytes": 33648,
-      "sha256": "2b02f4e4f4cd271aa34c93e7f5bed2e8a745ecf0cd3cf28183342ae3c1520880",
+      "bytes": 33750,
+      "sha256": "1bd8899519c2d9bf52b0f9294800c44dd8e6296b1abf8a58703b2ae66511be32",
       "kind": "text"
     },
     {
@@ -35343,8 +35343,8 @@
     },
     {
       "path": "components/fixed-assets-workspace.tsx",
-      "bytes": 37402,
-      "sha256": "6e115b7aab112989ff9a16be49a544f8e0bd573572eff87c340999ae3064703b",
+      "bytes": 37762,
+      "sha256": "d93ceb4a531ef1a84bb9dcba030a30d4c3c07f61ec9921c9d9e2446ac2394ad3",
       "kind": "text"
     },
     {
@@ -35355,8 +35355,8 @@
     },
     {
       "path": "components/gl-tb-workspace.tsx",
-      "bytes": 27223,
-      "sha256": "485d5840be9c04efb8649bf898f670b9e7e4fc497c787558b7d240b5ab357f57",
+      "bytes": 27332,
+      "sha256": "ed789e915e0799171175b55f6c0daa8ed67d6079cc488f9aa55b6ddc5aadbc4c",
       "kind": "text"
     },
     {
@@ -35367,14 +35367,14 @@
     },
     {
       "path": "components/intercompany-workspace.tsx",
-      "bytes": 35929,
-      "sha256": "dcb8de14b751124b1956ddfe70f226efebe062d0d32cede329a765cc5dfc1c6f",
+      "bytes": 36386,
+      "sha256": "474b5ec37f2254bbe1a01ab7d71b0107d3057e9ae5ea18568ec9416cbdecb3a6",
       "kind": "text"
     },
     {
       "path": "components/inventory-register-workspace.tsx",
-      "bytes": 54901,
-      "sha256": "c1eb09599ec4906f3154e5d8704cf9d46fd8fcb8a02a69a518df880c7107f6b3",
+      "bytes": 55174,
+      "sha256": "f2411ff4bfb6853aeda88a25bc5c24976577c9cbcf2aaddac76936991e2eda66",
       "kind": "text"
     },
     {
@@ -35403,14 +35403,14 @@
     },
     {
       "path": "components/payment-gateway-workspace.tsx",
-      "bytes": 36551,
-      "sha256": "213a2a5984df538bc96d9589ed0faa1130a5cae6f50e70f7011d4f551f2cd864",
+      "bytes": 36911,
+      "sha256": "0e017c994fcfc5c88c4a41d48527cf95e30b9c89d947fef4d97239f1ab155b28",
       "kind": "text"
     },
     {
       "path": "components/payroll-workspace.tsx",
-      "bytes": 37871,
-      "sha256": "e717df7d970e24cc2d41e837893e29e4127d4bdabb264857e56c6f13e79b68c5",
+      "bytes": 38231,
+      "sha256": "61dd4ecf038c06a777cb5b23e7086f390189682e1ca2124e79ca99ca3f18b1e4",
       "kind": "text"
     },
     {
@@ -35475,8 +35475,8 @@
     },
     {
       "path": "components/tb-financial-workspace.tsx",
-      "bytes": 37905,
-      "sha256": "ce4fc391904cf1d11ed7acecad349600b3b15a15f4c5e47b9b948ce0dbfd1ae6",
+      "bytes": 38366,
+      "sha256": "9cef9b4bd3bd6ff28251e96697bd986419fe9f4c5674eb692ed86f9b86c36827",
       "kind": "text"
     },
     {
@@ -36169,8 +36169,8 @@
     },
     {
       "path": "docs/reference/DESIGN.ar.md",
-      "bytes": 55056,
-      "sha256": "11be35cd7323120c1225ea47f2141df4706e983adce1ca782616294231a4b1d5",
+      "bytes": 56577,
+      "sha256": "6db7140b2c03fe8a7bf1b107925b865a8d9c32fd8daac4225562a6c421c4e35a",
       "kind": "text"
     },
     {
@@ -36441,8 +36441,8 @@
     },
     {
       "path": "lib/i18n/invoice-overlap-review.ts",
-      "bytes": 15004,
-      "sha256": "6c87738ed6fb5684627c0588354db533fd93700ff62e65e69b54c6ddcf15da8e",
+      "bytes": 15009,
+      "sha256": "6e081371d8164854c0e591e037eb9bfa875a202fd3b3777545a0af4248fc655a",
       "kind": "text"
     },
     {
@@ -37443,8 +37443,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 65026,
-      "sha256": "1a72a66909c4e14d65b5265d78adac14effedda12a39edc0f8d79daff0081ad6",
+      "bytes": 65146,
+      "sha256": "1390394937246af82158d79653db5e8cfbdbd5964b6e002ecffc1fe9e563201c",
       "kind": "text"
     },
     {
@@ -37703,8 +37703,8 @@
     },
     {
       "path": "scripts/check-source-family-ci.mjs",
-      "bytes": 22626,
-      "sha256": "8cc88dd5f65d21f3e4fe704e8bbf8af9f3059cda01af9603e5ed261ef00dc6a3",
+      "bytes": 22727,
+      "sha256": "3acc5ee96567827b3accd83cb69bb8c4208895f3170c3c0c47139d5da7c0db5d",
       "kind": "text"
     },
     {
@@ -37763,8 +37763,8 @@
     },
     {
       "path": "scripts/fixed-assets-browser-cases.mjs",
-      "bytes": 20656,
-      "sha256": "617362134e125cb5c22f68ae5c108327cfce313c6f0f465fdf53f2e50b4de49b",
+      "bytes": 20903,
+      "sha256": "ece976bd6524413c5b41a474e9e7dc0a15c356d0f7690f581f62d0b590265879",
       "kind": "text"
     },
     {
@@ -37781,8 +37781,8 @@
     },
     {
       "path": "scripts/fixed-assets-long-browser.mjs",
-      "bytes": 27021,
-      "sha256": "f8e5e66010aae5aedc45c863b3868b547cc853a974060cdd9ca4bdf93bccfb5f",
+      "bytes": 27223,
+      "sha256": "cfe4cfa60e6bf6842d7708c9e388066caf1a218f9e65bc419989176fcb698981",
       "kind": "text"
     },
     {
@@ -37925,8 +37925,8 @@
     },
     {
       "path": "scripts/inventory-register-browser-cases.mjs",
-      "bytes": 20418,
-      "sha256": "6c2bf1dde5a256c070611a981c9ff0e328371a923607483f3bb0a7807c1e45f1",
+      "bytes": 20669,
+      "sha256": "58b19d78d6f4896fc8a92673fd55c432bf4ad70691d59a23d56b14b88439adaf",
       "kind": "text"
     },
     {
@@ -38069,8 +38069,8 @@
     },
     {
       "path": "scripts/payroll-browser-cases.mjs",
-      "bytes": 25109,
-      "sha256": "373d9bad368f87f24e0be4ac2f9416eedad506d398ab4a089335d9994f3ad7e5",
+      "bytes": 25358,
+      "sha256": "8b464454279cd72d52bd4bc5ca2c0ad31437a2d75ec580ac2b9dd752f391d4cc",
       "kind": "text"
     },
     {
@@ -51209,8 +51209,8 @@
     },
     {
       "path": "lib/i18n/bank-review.ts",
-      "bytes": 3570,
-      "sha256": "6ddbdcb3d88826d111591118836a64e544c708730f70a45d0c5d8c6c798338f5",
+      "bytes": 3743,
+      "sha256": "edb12f28fb3a81b51900273772610b1bf483bb13587b5b0a00bdbbf126211bca",
       "kind": "text"
     },
     {
@@ -60625,8 +60625,8 @@
     },
     {
       "path": "lib/i18n/payroll-long-register.ts",
-      "bytes": 10735,
-      "sha256": "665edd496eab259912e4fa5ed8a77fc31391753dd6df4fe6c07c20da8f443dde",
+      "bytes": 10733,
+      "sha256": "053a1f8867e66108f1103f82cf3c9ec63083345c1d65e19d91bfb6a65c6cd254",
       "kind": "text"
     },
     {
@@ -68719,14 +68719,14 @@
     },
     {
       "path": "lib/i18n/payment-gateway-batches.ts",
-      "bytes": 11822,
-      "sha256": "c365baa34e5e4210acd2a2cc84b969bc198cae4ee12f41eba31059a6e0afdc87",
+      "bytes": 11894,
+      "sha256": "f151f443984710130debe54723315c52d10d92e66946a4480d3a498d76a4f248",
       "kind": "text"
     },
     {
       "path": "scripts/payment-gateway-batches-browser.mjs",
-      "bytes": 21774,
-      "sha256": "6d0a993fdb1a946282eb3d2d9913cd51d17b44729f2f41a7e6957d8d105cf88e",
+      "bytes": 21812,
+      "sha256": "51a9a77ca39a39b3b2c4b2439a4d5dc48bc9f88e321acdcf8b2e9219041a23d6",
       "kind": "text"
     },
     {
@@ -71351,14 +71351,14 @@
     },
     {
       "path": "lib/i18n/fixed-assets-sections.ts",
-      "bytes": 14159,
-      "sha256": "af2a1033c0b6fff9369d4fb854810b09926e34239cde7dfec7d83bfa6398a50f",
+      "bytes": 14253,
+      "sha256": "ba6a1cb6b5ce5a5dc28dd2fa271c9b6ebc42e33c4034caca8f859f5453ecac12",
       "kind": "text"
     },
     {
       "path": "scripts/fixed-assets-sections-browser.mjs",
-      "bytes": 28551,
-      "sha256": "dcedbebb726f56c66900e7d9d668f7a138aa41cf27ecbdb8672d253e3e799cd6",
+      "bytes": 28647,
+      "sha256": "4028b9851b39469246cb6382c7ff4288023af048241f4bd05436c5fd5b8e57e8",
       "kind": "text"
     },
     {
@@ -73505,8 +73505,8 @@
     },
     {
       "path": "docs/roadmap/ux.ar.md",
-      "bytes": 68033,
-      "sha256": "a0582ab121e78aa87e4554241b09cb5457cce59611a8cd5c71f85b2031189cf0",
+      "bytes": 68755,
+      "sha256": "d6230692ecd7febfa021b65c5905d83b2b0168ed715b5ab4931c25d5f3866801",
       "kind": "text"
     },
     {
@@ -73733,8 +73733,8 @@
     },
     {
       "path": "scripts/result-map-browser.mjs",
-      "bytes": 40205,
-      "sha256": "79890ea89653628f629dad3fe46176c1cb219c05c8aa38081779d2c0bf618255",
+      "bytes": 40595,
+      "sha256": "477c05a21a647772787d50dac26c7f5d6bce8d47061ba3670a4bbee9f719c51b",
       "kind": "text"
     },
     {
@@ -73757,8 +73757,8 @@
     },
     {
       "path": "lib/i18n/result-index.ts",
-      "bytes": 1192,
-      "sha256": "01a1f7dafc5a55293da6aece8fba50c0bbff855a67970549d899ade8ead21737",
+      "bytes": 1268,
+      "sha256": "5bb96b4af100bc124847bf32da4af8e10fc41e898a77ca945bd7c28072f46125",
       "kind": "text"
     },
     {
@@ -74081,8 +74081,8 @@
     },
     {
       "path": "scripts/test-sheet-print-interface-mutations.mjs",
-      "bytes": 16225,
-      "sha256": "67f336465ab06ec59bc24aba14dedd6d831cd3f50e0a5dbd4012f1c545c16a27",
+      "bytes": 16522,
+      "sha256": "468ad9cee8ccf976941951a9f156e6ae91cafacbd78d706d3411b1a66e9f5b5c",
       "kind": "text"
     },
     {
@@ -74373,8 +74373,50 @@
     },
     {
       "path": "tests/ux-r2-batch2b-copy.test.ts",
-      "bytes": 11690,
-      "sha256": "fd608dfcae0ba38f915107a51d03d0e73045508908446dd9c2bb0eed9cfc5617",
+      "bytes": 11730,
+      "sha256": "8ad84e40944bcfdfc1d8fe3d19b767b8bb7088e8d7d53df186e9f8452824d3fa",
+      "kind": "text"
+    },
+    {
+      "path": "components/result-outputs.css",
+      "bytes": 832,
+      "sha256": "8faafa96af139b388c7d2f7e5438b25dc88fecf091b318405b1cce549bfecc9f",
+      "kind": "text"
+    },
+    {
+      "path": "components/result-outputs.tsx",
+      "bytes": 1110,
+      "sha256": "19cdfe783f9c8f5366d858aaa798f28654598e5993adb0fb745309d7eeeb958f",
+      "kind": "text"
+    },
+    {
+      "path": "docs/audits/UX-R3.ar.md",
+      "bytes": 35804,
+      "sha256": "b5bcdfcad6cc19abed0fbe0b69c455aa455e9ecb22f9e950b533ea8766854d3e",
+      "kind": "text"
+    },
+    {
+      "path": "docs/audits/ux-r3/measurements.csv",
+      "bytes": 17134,
+      "sha256": "b2e13df99fa46d673d3abcfd8189504eb7859f66afd52e15f0e120210961176f",
+      "kind": "text"
+    },
+    {
+      "path": "docs/audits/ux-r3/strings.csv",
+      "bytes": 8934,
+      "sha256": "b3532934045c15a995cca8c756c2e31141a909e39ce1adcaecfecf83d6b85fe7",
+      "kind": "text"
+    },
+    {
+      "path": "scripts/result-hierarchy-browser.mjs",
+      "bytes": 15319,
+      "sha256": "d7e96041d7d8ffef6e1b92d4d7499770e4d7f7b5450faaf1322738ededf8e22f",
+      "kind": "text"
+    },
+    {
+      "path": "tests/ux-r3-editorial-copy.test.ts",
+      "bytes": 4436,
+      "sha256": "9d8f7d4cc32297038b1716ad29a6bcab390c902731098acf9428b0bdd4c06786",
       "kind": "text"
     }
   ],
@@ -74386,21 +74428,21 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-io-Bp8HXTHX.js",
+      "path": "assets/ar-io-2WrYnE2B.js",
       "bytes": 12983,
-      "sha256": "c367a398e40db4d096ee74e0a5d0f0ff9e74b2d7e30e06b052df488ebfbabaa1",
+      "sha256": "32310460f974515b078d9d74cb59c90befea2e3056b7eb95ee95367ad9f55b05",
       "kind": "text"
     },
     {
-      "path": "assets/bank-adjustment-io-BaeLNf1B.js",
+      "path": "assets/bank-adjustment-io-rW1KCEFq.js",
       "bytes": 12126,
-      "sha256": "09f926ebad97570072f8ae669c6740de454b377c89b77002a86713967e348084",
+      "sha256": "d2f0ae204d6d68655d7409199abf6f4bad67c07aa718dba9d23842d4ff1ceca1",
       "kind": "text"
     },
     {
-      "path": "assets/bank-io-Cp8D5MPx.js",
+      "path": "assets/bank-io-Clo01MYB.js",
       "bytes": 6373,
-      "sha256": "a8f5f11c211e44baf6b89c213d6fc9ceebb7419d2c446d8438e2c6ade1d50938",
+      "sha256": "50a6fe50930cfaf54dd7b6fc2d72b5b0f3f91ac45eeefb327de3744a271c189d",
       "kind": "text"
     },
     {
@@ -74426,31 +74468,31 @@
       }
     },
     {
-      "path": "assets/fixed-assets-io-DxkpzjO0.js",
+      "path": "assets/fixed-assets-io-CEE0A1hC.js",
       "bytes": 10172,
-      "sha256": "94320c23e2bd34cd898599bd40141ad3d15370a54fc3c1aeda20de8d5fbb4125",
+      "sha256": "d6c006c615c976c9a8925c5775336506679a5ca23fde12175a10f669fa4caaac",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-io-B21Yb5JV.js",
+      "path": "assets/gl-tb-io-BzjEud-D.js",
       "bytes": 2214,
-      "sha256": "5bc085253f2b242fe3a4f0f9005894065b426f267af702e610bcf3b9435b32f0",
+      "sha256": "5fd3454680a17fea7a18e2152badf8a41502f5fc02c6c6f78c1bcc8d59e24bae",
       "kind": "text"
     },
     {
-      "path": "assets/index-BInxIqe2.css",
-      "bytes": 307840,
-      "sha256": "5a34c3af37b2780bd97019614af41a131f5c72d926cac092e4656826931dc0a6",
+      "path": "assets/index-CeCTbBj2.css",
+      "bytes": 308285,
+      "sha256": "8c8168c0f914b88bb900b06b56ee14e1e9039e06c5876cd7f00d4afc5bbe9d2b",
       "kind": "text"
     },
     {
-      "path": "assets/index-CaZ_znkw.js",
-      "bytes": 1306920,
-      "sha256": "855ddab61113db34bddd835f43b6d504d2f88a9f3d61a33f4e711474f8fca3c5",
+      "path": "assets/index-Ct9VAyzS.js",
+      "bytes": 1307308,
+      "sha256": "28e19997f7ee517519a058b3e02e995e801a05839b3b9a9c063017973eb62c0b",
       "kind": "approved-binary",
       "provenance": {
         "type": "public-design",
-        "description": "Local application asset compiled from candidate source with unchanged locked dependencies. Parser control literals require decoded privacy scans; exact source and build inventory require independent final-tree review before publication.; rebuilt from reviewed INV-1B section, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1C matrix, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1F-G3 opt-in glyph provenance and original-only accounting with unchanged locked dependencies and licensed local assets; synthetic proofs only; rebuilt from reviewed INV-1F-G4 original PDF Worker, versioned local sessions and request-bound decisions; fixed G3 accounting and locked dependencies, unchanged local fonts/artwork and no financial network processing; synthetic lifecycle proofs only; rebuilt from reviewed INV-1F-G5a original-bound PDF workbook transport and complete local evidence chunks; unchanged accounting policy, locked dependencies and local fonts/artwork; no PDF UI activation or financial network processing; rebuilt from reviewed INV-1F-G5b original-bound native PDF workspace, deterministic read-only evidence assistant and bilingual full-evidence workbook labels; unchanged financial policy, frozen source oracle, locked dependencies, licensed local fonts and original upload artwork; no new model, OCR approval or financial network processing; preserved legacy inventory export filename and verified native PDF language-specific download filenames, no accounting or privacy policy change; rebuilt from reviewed BNK-PDF-1 G1 glyph-ink clip test, proved word geometry and the bank statement reader (not wired into the interface) with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G3 bank statement session lifecycle and its four worker actions with main-thread recomputation (not wired into the interface), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G4 bank statement path in the bank workspace (explicit source-type choice, statement and cashbook upload, decisions, session and Excel through the existing worker actions), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G5 bank statement path without main-thread freezes (client verified reading kept once per bytes and scope, page-sized PDF turns on the main thread, tables built per shown page), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G6 native statement reader (amount headers aligned with their column's end, heading words read in order from joined runs), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G7 guarded PDF reader (right-to-left runs ordered by glyph so a ligature of several letters keeps its mapped order, and a DR balance printed as its own run read in right-to-left tables), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G8 guarded PDF reader and statement reader (drawings and rows judged by proved glyph ink, a DR run after its amount in either direction, Arabic-Indic dates as touching runs, typed cashbook amounts by value), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G10 guarded PDF reader (a rectangle traced back to its start read as closed, drawings and neighbouring rows judged by each proved glyph box where the replay reproduces the run), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G12 guarded PDF reader (white or coloured text judged visible by the ink its glyph outlines prove, as the clip test already was), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G15 workbook preparation (core properties ExcelJS would refuse only for their prefixes left out of the copy it reads), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G16 cashbook reading (a cashbook row whose six cells carry an issue the generic workbook reader recorded is refused), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G17 word reading (a space glyph the writer drew between two words is kept however tight the kerning sets them), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from the reviewed SUP-2 S1 supplier case builder (the parts of one payment without its explicit bank or receipt identity are one review candidate, never a match), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt again for the later reviewed source changes on this branch (UX-10: the evidence thread); rebuilt from reviewed R1 landing refinement (owner-approved hero copy, centred phone hero, split desktop hero, example details, header start action hidden in a workspace), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R1 closure (owner-approved header start action, how-it-works heading, example group and scene names; the header start arrow gives way on phones), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R2 Batch 1 interface copy (owner-approved Arabic for workspace names, descriptions, limits and common actions; footer tagline removed; static title and description), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 2B (owner-approved held-back strings, accounting terms, conditional introductions, actions, result phrases and display-only source labels), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only"
+        "description": "Local application asset compiled from candidate source with unchanged locked dependencies. Parser control literals require decoded privacy scans; exact source and build inventory require independent final-tree review before publication.; rebuilt from reviewed INV-1B section, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1C matrix, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1F-G3 opt-in glyph provenance and original-only accounting with unchanged locked dependencies and licensed local assets; synthetic proofs only; rebuilt from reviewed INV-1F-G4 original PDF Worker, versioned local sessions and request-bound decisions; fixed G3 accounting and locked dependencies, unchanged local fonts/artwork and no financial network processing; synthetic lifecycle proofs only; rebuilt from reviewed INV-1F-G5a original-bound PDF workbook transport and complete local evidence chunks; unchanged accounting policy, locked dependencies and local fonts/artwork; no PDF UI activation or financial network processing; rebuilt from reviewed INV-1F-G5b original-bound native PDF workspace, deterministic read-only evidence assistant and bilingual full-evidence workbook labels; unchanged financial policy, frozen source oracle, locked dependencies, licensed local fonts and original upload artwork; no new model, OCR approval or financial network processing; preserved legacy inventory export filename and verified native PDF language-specific download filenames, no accounting or privacy policy change; rebuilt from reviewed BNK-PDF-1 G1 glyph-ink clip test, proved word geometry and the bank statement reader (not wired into the interface) with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G3 bank statement session lifecycle and its four worker actions with main-thread recomputation (not wired into the interface), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G4 bank statement path in the bank workspace (explicit source-type choice, statement and cashbook upload, decisions, session and Excel through the existing worker actions), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G5 bank statement path without main-thread freezes (client verified reading kept once per bytes and scope, page-sized PDF turns on the main thread, tables built per shown page), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G6 native statement reader (amount headers aligned with their column's end, heading words read in order from joined runs), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G7 guarded PDF reader (right-to-left runs ordered by glyph so a ligature of several letters keeps its mapped order, and a DR balance printed as its own run read in right-to-left tables), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G8 guarded PDF reader and statement reader (drawings and rows judged by proved glyph ink, a DR run after its amount in either direction, Arabic-Indic dates as touching runs, typed cashbook amounts by value), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G10 guarded PDF reader (a rectangle traced back to its start read as closed, drawings and neighbouring rows judged by each proved glyph box where the replay reproduces the run), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G12 guarded PDF reader (white or coloured text judged visible by the ink its glyph outlines prove, as the clip test already was), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G15 workbook preparation (core properties ExcelJS would refuse only for their prefixes left out of the copy it reads), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G16 cashbook reading (a cashbook row whose six cells carry an issue the generic workbook reader recorded is refused), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G17 word reading (a space glyph the writer drew between two words is kept however tight the kerning sets them), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from the reviewed SUP-2 S1 supplier case builder (the parts of one payment without its explicit bank or receipt identity are one review candidate, never a match), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt again for the later reviewed source changes on this branch (UX-10: the evidence thread); rebuilt from reviewed R1 landing refinement (owner-approved hero copy, centred phone hero, split desktop hero, example details, header start action hidden in a workspace), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R1 closure (owner-approved header start action, how-it-works heading, example group and scene names; the header start arrow gives way on phones), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R2 Batch 1 interface copy (owner-approved Arabic for workspace names, descriptions, limits and common actions; footer tagline removed; static title and description), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 2B (owner-approved held-back strings, accounting terms, conditional introductions, actions, result phrases and display-only source labels), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only"
       }
     },
     {
@@ -74638,7 +74680,7 @@
     {
       "path": "index.html",
       "bytes": 4828,
-      "sha256": "9ffd6e2f02dcf5bbf24afb1c73b08f804fbb962e32cd1f1b6677e2932442962d",
+      "sha256": "a1ba829bf7c0596c74d333059408921794bed5863b626e6e27c0551d6584f392",
       "kind": "text"
     },
     {
@@ -74672,9 +74714,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/bank-statement-lifecycle-C4rHOgkA.js",
+      "path": "assets/bank-statement-lifecycle-CrSQqKzE.js",
       "bytes": 30571,
-      "sha256": "03be8fea6baec63c5ef2fd25b244cc1bf9c72de96f35199cacdf007cbfe582bb",
+      "sha256": "7f8b1519936fe7d4d7012593c77082357c28d5443067a77ded178381ecda4f72",
       "kind": "text"
     },
     {
@@ -74732,39 +74774,39 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-sheet-Fr9FO62_.js",
+      "path": "assets/ar-sheet-BmCgPWLS.js",
       "bytes": 2045,
-      "sha256": "c5b2818b79b7b27ee8bf00b737236030e3469635de42673a04169d86edae781b",
+      "sha256": "8f7d139cb1faf96322ce91a1de0e783c35e7f40eaa006ecf35cd99d093fe38ca",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-sheet-qK1uE2Ef.js",
+      "path": "assets/payment-gateway-sheet-DOD65taf.js",
       "bytes": 1723,
-      "sha256": "dd314c1cac109ff9d091b18dfb2bff4bf604873d0aaf14926ae1cf1bc294805c",
+      "sha256": "72114702f465505937ed42b35cb499baab69b34cb6638a9f66d0166d55c43c9a",
       "kind": "text"
     },
     {
-      "path": "assets/reconciliation-sheet-zrXXLyeq.js",
+      "path": "assets/reconciliation-sheet-vuc0rn-v.js",
       "bytes": 55268,
-      "sha256": "d4240a83968c72fe1c702ff514d8f58d25458ee472cba0776146b69760875556",
+      "sha256": "abbc2e2293093be7bc3e7ada9545ae02b6d992b17eca8b779dc99de175225cc9",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-sheet-DdDVP_z5.js",
+      "path": "assets/inventory-sheet-C0yDhJih.js",
       "bytes": 2842,
-      "sha256": "0d1807e5f56fe6f0746029fa8be45149824f0a060665abb6477c35da04bea116",
+      "sha256": "7d57af6a0acbbe1409193116396ed24f560ec168d785ed02fda054e8416b6e2d",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-sheet-D2ViOqfn.js",
-      "bytes": 2144,
-      "sha256": "145b25068e66a75cbf757e7ab8ec2db8234c5e1b79110cc01b39f668ac05e323",
+      "path": "assets/fixed-assets-sheet-wSK1M7Pb.js",
+      "bytes": 2149,
+      "sha256": "4f012a2100d38a67d398bafcd4ec4a7aaf4208d678498ab4110cd5ed2be5a177",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-sheet-DZA7HRnm.js",
+      "path": "assets/gl-tb-sheet-CHLiG3V6.js",
       "bytes": 1230,
-      "sha256": "326261c53b5ece26a3102b757e0f511f88f4a5b7b10984a99855d52e77113391",
+      "sha256": "e18cc4e388ec6548103226beb2a698a4bb8f6a5d6331af84a5ad05aa7c5eb321",
       "kind": "text"
     },
     {
@@ -74774,39 +74816,39 @@
       "kind": "text"
     },
     {
-      "path": "assets/allocation-sheet-B7bYVjys.js",
-      "bytes": 1682,
-      "sha256": "2ee65c114c11c314750ff73f60f5644c56e2131be4021a83b2f9dfdb8b3b0458",
+      "path": "assets/allocation-sheet-BOfsugn_.js",
+      "bytes": 1687,
+      "sha256": "0c0764cb053557c75f21ec98098dfedaa26dad9955f105815ce4a904345d1cbd",
       "kind": "text"
     },
     {
-      "path": "assets/bank-movements-sheet-C6moiPkq.js",
+      "path": "assets/bank-movements-sheet-CYoPs0mQ.js",
       "bytes": 1765,
-      "sha256": "c75cf5f606f7424d87f3ca507e0783c5abd3e1364723f6065554066fedcfe149",
+      "sha256": "ee71c900251e5156484f015afd15b699e7088a20dcde3575523c7bc1548cba14",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-sheet-rQQQF6PO.js",
+      "path": "assets/clearing-sheet-DRrGwSDT.js",
       "bytes": 1826,
-      "sha256": "47acb050884811ab8d4e2a54bcb8e9bcc81cda854f7afce789cce0fb0156f3f0",
+      "sha256": "406e0b1ee5a5150576612037b3603e71e97c2f05410d805deb510f623098b4ee",
       "kind": "text"
     },
     {
-      "path": "assets/supplier-sheet-BnxjHYyN.js",
+      "path": "assets/supplier-sheet-5bx4HGv-.js",
       "bytes": 3070,
-      "sha256": "0854dc90614d6ce5ac3cda19e34e713dc20cdb931aa98894ed0e1d63f717ef27",
+      "sha256": "6b296513bdf60e94ea281ac92cb2e81f4f7247f3c43303229060714ef8fd9f44",
       "kind": "text"
     },
     {
-      "path": "assets/financial-sheet-DnUod_Io.js",
+      "path": "assets/financial-sheet-DZIyteP_.js",
       "bytes": 2373,
-      "sha256": "b1384b8b1edb3a02f94b6c711472e46488eac89b1ae101b72b82b825cf95a295",
+      "sha256": "59925d7df2bda774f62fa745c147fa237b1c37e40a960a5da53742da98ec13d4",
       "kind": "text"
     },
     {
-      "path": "assets/intercompany-sheet-a8t9fBGG.js",
+      "path": "assets/intercompany-sheet--qsW-8D6.js",
       "bytes": 2126,
-      "sha256": "46ef28d026a150a7ee23248c88da44b154a4dfd410a8456acba22550f4417dd0",
+      "sha256": "d617458fe83022d38340617a271669ffe5f4ab12362ce339fa9608235abec289",
       "kind": "text"
     },
     {
@@ -74816,9 +74858,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/payroll-sheet-CixWTdWe.js",
+      "path": "assets/payroll-sheet-BLyxnETg.js",
       "bytes": 2191,
-      "sha256": "35a79e60846a5414a61555b636b376bbd4a36cd79f71c7ba2f6217a6930d065a",
+      "sha256": "43b72b85900a5933f4ce02fa381699548b15b4a75928fcdb243098002efd2c43",
       "kind": "text"
     },
     {
@@ -74860,9 +74902,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/allocation-workspace-C4nOIyqp.js",
-      "bytes": 26674,
-      "sha256": "05cc1557c2d825f1e69cc0a9d81a28cf990f039574a28f1a78b71ebfef59625f",
+      "path": "assets/allocation-workspace-BiLlwiC_.js",
+      "bytes": 26691,
+      "sha256": "3d6cbcda6bfe066b2b3cd627aad173876b0a2c940c6a65b779e7b950938e8b84",
       "kind": "text"
     },
     {
@@ -74872,15 +74914,15 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-worker-binding-Bo_t03XC.js",
+      "path": "assets/ar-worker-binding-a_xFkguH.js",
       "bytes": 9743,
-      "sha256": "ad3c7b41223d050d973427fd4647f2242f78587401317e3125288fef615718d6",
+      "sha256": "ec8cdd7825bc8b96d6941bb4f7248edaa7c3e70ee2ec60ec23d84d0f2e23d096",
       "kind": "text"
     },
     {
-      "path": "assets/ar-workspace-5GFQ4Ufd.js",
-      "bytes": 22373,
-      "sha256": "ad760c32c4eb743b4ca2f84f5bf908802a2781449ca9f66449162a6cf132206e",
+      "path": "assets/ar-workspace-CE2xdYSR.js",
+      "bytes": 22420,
+      "sha256": "ff16502aa8124ece22ba547a3359537e04a1a3a15a4576f8496f40d76547a751",
       "kind": "text"
     },
     {
@@ -74908,15 +74950,15 @@
       "kind": "text"
     },
     {
-      "path": "assets/bank-workspace-CaTS0aHw.js",
-      "bytes": 123747,
-      "sha256": "232064bad633071e0f4a9689e0ed7af4cf4b7e97ca1efb3c5fe9021e2de8486c",
+      "path": "assets/bank-workspace-C0aWowWm.js",
+      "bytes": 124335,
+      "sha256": "54c7e67df87381fcfbdc32872993834eea7ec783592f95824de44c1e9fe711b6",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-workspace-DbTZfWsy.js",
-      "bytes": 25836,
-      "sha256": "4350a8334491ccb1c093fe49c10b72029ec36b1b29ee31ee86c46dda831688b3",
+      "path": "assets/clearing-workspace-HiMk-M1f.js",
+      "bytes": 25843,
+      "sha256": "04eb037d3f2ee60c8b97c3543af5d02b78d8d7a76a9130750082ffaf90ecbff5",
       "kind": "text"
     },
     {
@@ -74926,27 +74968,27 @@
       "kind": "text"
     },
     {
-      "path": "assets/evidence-sections-CalNjwO_.js",
+      "path": "assets/evidence-sections-3mtNlYR3.js",
       "bytes": 923,
-      "sha256": "e9316d8e1fe56feda6ce924a9eddc92be9271ea6599373022a9d052036b7e0f8",
+      "sha256": "6d8798b1fd54e0d68d5936073afcbf3ecd31912974ab747a1a49979487246eb1",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-workspace-BFCf8OsB.js",
-      "bytes": 40593,
-      "sha256": "ddc65a43ea93f658c6e57f014a922444403e981a31bfcd3c962625ac8ee7651d",
+      "path": "assets/fixed-assets-workspace-Dz9MK8Nt.js",
+      "bytes": 40758,
+      "sha256": "2824f8513ce36c775f1ca8df80254f64ab0882e33385d36d939e4d5a2043b624",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-workspace-CpCN0iGA.js",
-      "bytes": 27826,
-      "sha256": "ff5bedbc3316dad61a1a680c88ac430e04e47564a4242239c8b58ec10c4b2065",
+      "path": "assets/gl-tb-workspace-BZ5-nBOd.js",
+      "bytes": 27847,
+      "sha256": "79fdbe3eb81045426a87350ecb2896100d62ef41da7cf21d9b0c2b888c031b51",
       "kind": "text"
     },
     {
-      "path": "assets/intercompany-workspace-BKFJvsre.js",
-      "bytes": 32119,
-      "sha256": "bc27da48de30545c7e1373ebcba179e4a8ca50a735afaab890ccd4990eb58a2a",
+      "path": "assets/intercompany-workspace-Df-43dzt.js",
+      "bytes": 32186,
+      "sha256": "8dce9d5990b6ccd521738931ade1bd855eefd2e79d8b5ea3e37143c3aee17ba3",
       "kind": "text"
     },
     {
@@ -74974,45 +75016,45 @@
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-worker-binding-Bt0aK0DT.js",
+      "path": "assets/inventory-register-worker-binding-7EbSjuie.js",
       "bytes": 8973,
-      "sha256": "679734c207e7502ff71cccf2f414d5e7cd8a377e67a213b12304e0b4d219d965",
+      "sha256": "e63abc745ab8fdc400b2b083034b6f93b441449043194355b324296440a1167a",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-workspace-Cyz9DtbM.js",
-      "bytes": 50811,
-      "sha256": "eca7fb76fc924c14b2e53f07204dc0c50fe575367033462dfd719e630dc6acfd",
+      "path": "assets/inventory-register-workspace-4fAAK-qy.js",
+      "bytes": 50827,
+      "sha256": "f9cfd71d9322de06ea54e5f820864896f4dc86b3304e828a8626e0092d38850b",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-worker-binding-DrdCgb5R.js",
+      "path": "assets/payment-gateway-worker-binding-DRW8siwp.js",
       "bytes": 6222,
-      "sha256": "cf6feba03fe4fcc0ade4a5b03522bd47177eb18726f2a594cef1255574f4b6c8",
+      "sha256": "a467e67ef2033eb7aed8ac72b476f17724981a935aeb187a8ff7433d42592e1d",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-workspace-BLzRbg2T.js",
-      "bytes": 38198,
-      "sha256": "56bdf095807e6628da683cd8425719ecee4a0b7ee701abd12b74a1fa997d291f",
+      "path": "assets/payment-gateway-workspace-Ph0xs1eP.js",
+      "bytes": 38334,
+      "sha256": "1a2a6a2ae2c1bb8de0d6b4d877a60d85ad94af5938f935a2948075674e8030ce",
       "kind": "text"
     },
     {
-      "path": "assets/payroll-workspace-CBi3Y2NT.js",
-      "bytes": 47727,
-      "sha256": "f78067a448f5e33eccecd73f9de3a0004066c7715c515729157a58849f7fb810",
+      "path": "assets/payroll-workspace-DOT7EyXP.js",
+      "bytes": 47799,
+      "sha256": "820f3faed2470f5b78126f87dbfa8dabd0a2b3d825219cb2f7ac364c2c96a65c",
       "kind": "text"
     },
     {
-      "path": "assets/tb-financial-workspace-DcEHI76G.js",
-      "bytes": 42703,
-      "sha256": "1d592f954cf2cda9f1e04262b5a0b633859ef9388f9cec0b4dc9e13a046637c1",
+      "path": "assets/tb-financial-workspace-B5-QKHNZ.js",
+      "bytes": 42775,
+      "sha256": "df293925c7676277909745fcd161e4d47f343fba0d60c31da0caacdd7c91d98f",
       "kind": "text"
     },
     {
-      "path": "assets/use-declared-scope-DTP19Pex.js",
+      "path": "assets/use-declared-scope-D80g8b7V.js",
       "bytes": 22704,
-      "sha256": "1152bc343dab3c18dcfee86d631c20a86a82d792a84aa7863e375659f9cad561",
+      "sha256": "b72162fd09a0752239762021fe5725964e29342dd3ce6d46ae0345ae30c3da68",
       "kind": "text"
     },
     {
