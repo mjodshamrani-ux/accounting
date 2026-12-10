@@ -15,6 +15,7 @@ import { payrollBankThread, payrollThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import {
   EvidenceSections,
   type EvidenceSection,
@@ -264,9 +265,10 @@ export function PayrollWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
     'decision',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
@@ -713,53 +715,6 @@ export function PayrollWorkspace({
           >
             {copy.compare}
           </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>('payroll-save', state(), signal),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-payrolls-session.json',
-                    'application/json',
-                  ),
-              )
-            }
-          >
-            {copy.save}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>(
-                    'payroll-export',
-                    { state: state(), result, lang },
-                    signal,
-                  ),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-payrolls-evidence.xlsx',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                  ),
-              )
-            }
-          >
-            {copy.export}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={paper.print}
-          >
-            {sheetPrintCopy[lang].print}
-          </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && <p role="alert">{copy.failed}</p>}
@@ -789,30 +744,6 @@ export function PayrollWorkspace({
               {copy.amountsIn} <bdi dir="ltr">{result.scope.currency}</bdi>.{' '}
               {copy.componentsNote}
             </p>
-            <DomainEvidenceAssistant
-              anchor={resultParts.anchor('explain')}
-              result={result}
-              snapshot={() => ({ domain: 'payroll', input: state(), result })}
-              busy={busy}
-              replay={async (captured) => {
-                if (captured.domain !== 'payroll') throw Error('DOMAIN');
-                const fresh = await perform(
-                  (signal) =>
-                    workerTask<{ state: PayrollInput; result: PayrollResult }>(
-                      'payroll-reconcile',
-                      captured.input,
-                      signal,
-                    ),
-                  () => {},
-                );
-                if (!fresh) throw Error('STALE_EVIDENCE_REPLY');
-                return {
-                  domain: 'payroll',
-                  input: fresh.state,
-                  result: fresh.result,
-                };
-              }}
-            />
             <RecordTable
               anchor={resultParts.anchor('figures')}
               label={copy.tableNames.totals}
@@ -969,6 +900,79 @@ export function PayrollWorkspace({
                 </>
               )}
             </fieldset>
+            <ResultOutputs anchor={resultParts.anchor('outputs')}>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>('payroll-save', state(), signal),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-payrolls-session.json',
+                        'application/json',
+                      ),
+                  )
+                }
+              >
+                {copy.save}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        'payroll-export',
+                        { state: state(), result, lang },
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-payrolls-evidence.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                      ),
+                  )
+                }
+              >
+                {copy.export}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={paper.print}
+              >
+                {sheetPrintCopy[lang].print}
+              </Button>
+            </ResultOutputs>
+            <DomainEvidenceAssistant
+              anchor={resultParts.anchor('explain')}
+              result={result}
+              snapshot={() => ({ domain: 'payroll', input: state(), result })}
+              busy={busy}
+              replay={async (captured) => {
+                if (captured.domain !== 'payroll') throw Error('DOMAIN');
+                const fresh = await perform(
+                  (signal) =>
+                    workerTask<{ state: PayrollInput; result: PayrollResult }>(
+                      'payroll-reconcile',
+                      captured.input,
+                      signal,
+                    ),
+                  () => {},
+                );
+                if (!fresh) throw Error('STALE_EVIDENCE_REPLY');
+                return {
+                  domain: 'payroll',
+                  input: fresh.state,
+                  result: fresh.result,
+                };
+              }}
+            />
             <EvidenceSections
               anchor={resultParts.anchor('evidence')}
               sections={[

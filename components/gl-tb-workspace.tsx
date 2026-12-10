@@ -25,6 +25,7 @@ import { glTbThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { glTbStrip } from '@/lib/alignment-strip';
 import {
   BALANCE_FIELDS,
@@ -194,8 +195,9 @@ export function GlTbWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
@@ -585,12 +587,6 @@ export function GlTbWorkspace({
             state={t.status[result.status]}
           />
           <ResultIndex map={resultParts} />
-          <DomainEvidenceAssistant
-            anchor={resultParts.anchor('explain')}
-            result={result}
-            snapshot={() => ({ domain: 'gl-tb', input: input(), result })}
-            busy={busy}
-          />
           <p id={statusId} data-testid="gl-tb-status">
             {t.status[result.status]}
           </p>
@@ -701,7 +697,7 @@ export function GlTbWorkspace({
               />
             </EvidenceDrawer>
           )}
-          <div className="gl-tb-actions">
+          <ResultOutputs anchor={resultParts.anchor('outputs')}>
             <Button
               disabled={busy}
               onClick={() =>
@@ -739,7 +735,13 @@ export function GlTbWorkspace({
             <Button disabled={busy} onClick={paper.print}>
               {sheetPrintCopy[lang].print}
             </Button>
-          </div>
+          </ResultOutputs>
+          <DomainEvidenceAssistant
+            anchor={resultParts.anchor('explain')}
+            result={result}
+            snapshot={() => ({ domain: 'gl-tb', input: input(), result })}
+            busy={busy}
+          />
           <h3 {...resultParts.anchor('evidence')}>{t.inventory}</h3>
           <RecordRows
             label={t.inventory}

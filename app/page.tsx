@@ -199,6 +199,7 @@ import {
 import { demoFiles, demoMappings, demoScope } from '@/lib/reconciliation/demo';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { supplierStrip } from '@/lib/alignment-strip';
 // UX-9(c): each workspace's code loads the first time its type is chosen and
 // the workspace then stays mounted, hidden while another type is shown, so its
@@ -910,7 +911,9 @@ export default function App() {
   // index takes the reader back to the strip itself (UX-4).
   // The case list is drawn in the review step alone.
   const resultParts = useResultParts(
-    step === 2 ? ['summary', 'figures', 'cases'] : ['summary', 'figures'],
+    step === 2
+      ? ['summary', 'figures', 'cases', 'outputs']
+      : ['summary', 'figures', 'outputs'],
     { cases: caseList },
   );
   const decidedCase = useRef('');
@@ -2865,18 +2868,6 @@ export default function App() {
               )}
               {result && step >= 2 && (
                 <>
-                  <div className="actions">
-                    <Button
-                      variant="outline"
-                      disabled={!!busy}
-                      onClick={() => void storeSession()}
-                    >
-                      {t.app.results.saveSession}
-                    </Button>
-                    <span className="muted">
-                      {t.app.results.sessionWarning}
-                    </span>
-                  </div>
                   <AlignmentStrip
                     anchor={resultParts.anchor('summary')}
                     strip={supplierStrip(result)}
@@ -2995,10 +2986,6 @@ export default function App() {
                       ))}
                     </output>
                   )}
-                  <AccountingAssistant
-                    result={result}
-                    selectedId={selected || undefined}
-                  />
                   {step === 2 && (
                     <>
                       <InvoiceOverlapReview
@@ -3551,6 +3538,22 @@ export default function App() {
                       </section>
                     </div>
                   )}
+                  <ResultOutputs anchor={resultParts.anchor('outputs')}>
+                    <Button
+                      variant="outline"
+                      disabled={!!busy}
+                      onClick={() => void storeSession()}
+                    >
+                      {t.app.results.saveSession}
+                    </Button>
+                    <span className="muted">
+                      {t.app.results.sessionWarning}
+                    </span>
+                  </ResultOutputs>
+                  <AccountingAssistant
+                    result={result}
+                    selectedId={selected || undefined}
+                  />
                 </>
               )}
               {/* Drawn only while the page prints, wherever the step. */}

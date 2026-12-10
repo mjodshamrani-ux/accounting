@@ -1,0 +1,24 @@
+/* The result's save, download, export and print commands (R3): one group in
+   the result, set apart by a rule, in the page's own type and colours. */
+.result-outputs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 16px 4px;
+  border-block-start: 1px solid var(--border);
+}
+.result-outputs > h3 {
+  margin: 0;
+}
+.result-outputs__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+/* A way from the result to a related workflow of the same workspace, by
+   that workflow's own name (the bank's balances and items). */
+.result-related {
+  margin: 0;
+  font-size: 13px;
+}

@@ -16,6 +16,7 @@ import { assetThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import {
   EvidenceSections,
   type EvidenceSection,
@@ -255,9 +256,10 @@ export function AssetWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
     'decision',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
@@ -725,53 +727,6 @@ export function AssetWorkspace({
           >
             {copy.compare}
           </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>('asset-save', state(), signal),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-assets-session.json',
-                    'application/json',
-                  ),
-              )
-            }
-          >
-            {copy.save}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>(
-                    'asset-export',
-                    { state: state(), result, lang },
-                    signal,
-                  ),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-assets-evidence.xlsx',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                  ),
-              )
-            }
-          >
-            {copy.export}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={paper.print}
-          >
-            {sheetPrintCopy[lang].print}
-          </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && <p role="alert">{copy.failed}</p>}
@@ -797,34 +752,6 @@ export function AssetWorkspace({
               state={status(result.status)}
             />
             <ResultIndex map={resultParts} />
-            <DomainEvidenceAssistant
-              anchor={resultParts.anchor('explain')}
-              result={result}
-              snapshot={() => ({
-                domain: 'fixed-assets',
-                input: state(),
-                result,
-              })}
-              busy={busy}
-              replay={async (captured) => {
-                if (captured.domain !== 'fixed-assets') throw Error('DOMAIN');
-                const fresh = await perform(
-                  (signal) =>
-                    workerTask<{ state: AssetInput; result: AssetResult }>(
-                      'asset-reconcile',
-                      captured.input,
-                      signal,
-                    ),
-                  () => {},
-                );
-                if (!fresh) throw Error('STALE_EVIDENCE_REPLY');
-                return {
-                  domain: 'fixed-assets',
-                  input: fresh.state,
-                  result: fresh.result,
-                };
-              }}
-            />
             <p>
               {copy.amountsIn} <bdi dir="ltr">{result.scope.currency}</bdi>.{' '}
               {copy.componentsNote}
@@ -943,6 +870,83 @@ export function AssetWorkspace({
                 </>
               )}
             </fieldset>
+            <ResultOutputs anchor={resultParts.anchor('outputs')}>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>('asset-save', state(), signal),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-assets-session.json',
+                        'application/json',
+                      ),
+                  )
+                }
+              >
+                {copy.save}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        'asset-export',
+                        { state: state(), result, lang },
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-assets-evidence.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                      ),
+                  )
+                }
+              >
+                {copy.export}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={paper.print}
+              >
+                {sheetPrintCopy[lang].print}
+              </Button>
+            </ResultOutputs>
+            <DomainEvidenceAssistant
+              anchor={resultParts.anchor('explain')}
+              result={result}
+              snapshot={() => ({
+                domain: 'fixed-assets',
+                input: state(),
+                result,
+              })}
+              busy={busy}
+              replay={async (captured) => {
+                if (captured.domain !== 'fixed-assets') throw Error('DOMAIN');
+                const fresh = await perform(
+                  (signal) =>
+                    workerTask<{ state: AssetInput; result: AssetResult }>(
+                      'asset-reconcile',
+                      captured.input,
+                      signal,
+                    ),
+                  () => {},
+                );
+                if (!fresh) throw Error('STALE_EVIDENCE_REPLY');
+                return {
+                  domain: 'fixed-assets',
+                  input: fresh.state,
+                  result: fresh.result,
+                };
+              }}
+            />
             <EvidenceSections
               anchor={resultParts.anchor('evidence')}
               sections={[

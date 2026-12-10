@@ -17,6 +17,7 @@ const en = {
     movements: 'Movements',
     allocations: 'Allocations',
     decision: 'Decision',
+    outputs: 'Save and export',
     evidence: 'Evidence',
   },
 };
@@ -36,6 +37,7 @@ const ar: typeof en = {
     movements: 'الحركات',
     allocations: 'التخصيصات',
     decision: 'القرار',
+    outputs: 'الحفظ والتصدير',
     evidence: 'الأدلة',
   },
 };

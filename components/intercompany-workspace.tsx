@@ -5,6 +5,7 @@ import { useResultFocus } from '@/components/result-focus';
 import { Amount, Figures } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
 import { intercompanyStrip } from '@/lib/alignment-strip';
 import {
@@ -253,10 +254,11 @@ export function IntercompanyWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
     'decision',
     'pairs',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
@@ -646,53 +648,6 @@ export function IntercompanyWorkspace({
           >
             {copy.compare}
           </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>('intercompany-save', state(), signal),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-intercompany-session.json',
-                    'application/json',
-                  ),
-              )
-            }
-          >
-            {copy.save}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>(
-                    'intercompany-export',
-                    { state: state(), result, lang },
-                    signal,
-                  ),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-intercompany-workpaper.xlsx',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                  ),
-              )
-            }
-          >
-            {copy.export}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={paper.print}
-          >
-            {sheetPrintCopy[lang].print}
-          </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && (
@@ -722,16 +677,6 @@ export function IntercompanyWorkspace({
               state={status(result.status)}
             />
             <ResultIndex map={resultParts} />
-            <DomainEvidenceAssistant
-              anchor={resultParts.anchor('explain')}
-              result={result}
-              snapshot={() => ({
-                domain: 'intercompany',
-                input: state(),
-                result,
-              })}
-              busy={busy}
-            />
             <p>
               {copy.amountsIn} <bdi dir="ltr">{result.scope.currency}</bdi>
             </p>
@@ -895,6 +840,69 @@ export function IntercompanyWorkspace({
                 />
               </EvidenceDrawer>
             )}
+            <ResultOutputs anchor={resultParts.anchor('outputs')}>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        'intercompany-save',
+                        state(),
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-intercompany-session.json',
+                        'application/json',
+                      ),
+                  )
+                }
+              >
+                {copy.save}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        'intercompany-export',
+                        { state: state(), result, lang },
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-intercompany-workpaper.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                      ),
+                  )
+                }
+              >
+                {copy.export}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={paper.print}
+              >
+                {sheetPrintCopy[lang].print}
+              </Button>
+            </ResultOutputs>
+            <DomainEvidenceAssistant
+              anchor={resultParts.anchor('explain')}
+              result={result}
+              snapshot={() => ({
+                domain: 'intercompany',
+                input: state(),
+                result,
+              })}
+              busy={busy}
+            />
             <EvidenceSections
               anchor={resultParts.anchor('evidence')}
               sections={[

@@ -26,6 +26,7 @@ import { parseMoney } from '@/lib/reconciliation/core';
 import { Amount } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { allocationStrip } from '@/lib/alignment-strip';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import {
@@ -257,10 +258,11 @@ export function AllocationWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
     'decision',
     'allocations',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
@@ -722,26 +724,9 @@ export function AllocationWorkspace({
             state={result.status === 'ready' ? t.ready : t.sourceError}
           />
           <ResultIndex map={resultParts} />
-          <DomainEvidenceAssistant
-            anchor={resultParts.anchor('explain')}
-            result={result}
-            snapshot={() => ({ domain: 'allocation', input: input(), result })}
-            busy={busy}
-          />
           <p id={statusId} data-testid="allocation-status">
             {result.status === 'ready' ? t.ready : t.sourceError}
           </p>
-          <div className="gl-tb-actions">
-            <Button disabled={busy} onClick={() => void saveSession()}>
-              {t.saveAllocationSession}
-            </Button>
-            <Button disabled={busy} onClick={() => void exportWorkpaper()}>
-              {t.downloadAllocationWorkpaper}
-            </Button>
-            <Button disabled={busy} onClick={paper.print}>
-              {sheetPrintCopy[lang].print}
-            </Button>
-          </div>
           <RecordRows
             label={t.valueLedger}
             headers={[
@@ -1055,6 +1040,23 @@ export function AllocationWorkspace({
             </p>
           ))}
           {pager('links', t.activeAllocations, result.links.length)}
+          <ResultOutputs anchor={resultParts.anchor('outputs')}>
+            <Button disabled={busy} onClick={() => void saveSession()}>
+              {t.saveAllocationSession}
+            </Button>
+            <Button disabled={busy} onClick={() => void exportWorkpaper()}>
+              {t.downloadAllocationWorkpaper}
+            </Button>
+            <Button disabled={busy} onClick={paper.print}>
+              {sheetPrintCopy[lang].print}
+            </Button>
+          </ResultOutputs>
+          <DomainEvidenceAssistant
+            anchor={resultParts.anchor('explain')}
+            result={result}
+            snapshot={() => ({ domain: 'allocation', input: input(), result })}
+            busy={busy}
+          />
           <details {...resultParts.anchor('evidence')}>
             <summary>{t.inventoryOfEverySourceRow}</summary>
             {paged('inventory', result.inventory).map((i) => (

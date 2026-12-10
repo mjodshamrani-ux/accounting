@@ -4,6 +4,7 @@ import { useResultFocus } from '@/components/result-focus';
 import { Amount, Figures } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
 import { financialStrip } from '@/lib/alignment-strip';
 import {
@@ -233,10 +234,11 @@ export function FinancialWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
     'decision',
     'lines',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
@@ -647,54 +649,6 @@ export function FinancialWorkspace({
           >
             {t.financial.checkMappingAndAmounts}
           </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>('tb-financial-save', state(), signal),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-financial-session.json',
-                    'application/json',
-                  ),
-              )
-            }
-          >
-            {t.financial.saveSession}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>(
-                    'tb-financial-export',
-                    // The sheet first, in the interface's language (UX-6).
-                    { state: state(), result, lang },
-                    signal,
-                  ),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-financial-workpaper.xlsx',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                  ),
-              )
-            }
-          >
-            {t.financial.exportEvidence}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={paper.print}
-          >
-            {sheetPrintCopy[lang].print}
-          </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && (
@@ -723,12 +677,6 @@ export function FinancialWorkspace({
               state={status(result.status)}
             />
             <ResultIndex map={resultParts} />
-            <DomainEvidenceAssistant
-              anchor={resultParts.anchor('explain')}
-              result={result}
-              snapshot={() => ({ domain: 'financial', input: state(), result })}
-              busy={busy}
-            />
             <p>
               {t.financial.accounts}: {result.accounts.length} ·{' '}
               {t.financial.statementLines}: {result.lines.length} ·{' '}
@@ -948,6 +896,66 @@ export function FinancialWorkspace({
                 />
               </EvidenceDrawer>
             )}
+            <ResultOutputs anchor={resultParts.anchor('outputs')}>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        'tb-financial-save',
+                        state(),
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-financial-session.json',
+                        'application/json',
+                      ),
+                  )
+                }
+              >
+                {t.financial.saveSession}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        'tb-financial-export',
+                        // The sheet first, in the interface's language (UX-6).
+                        { state: state(), result, lang },
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-financial-workpaper.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                      ),
+                  )
+                }
+              >
+                {t.financial.exportEvidence}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={paper.print}
+              >
+                {sheetPrintCopy[lang].print}
+              </Button>
+            </ResultOutputs>
+            <DomainEvidenceAssistant
+              anchor={resultParts.anchor('explain')}
+              result={result}
+              snapshot={() => ({ domain: 'financial', input: state(), result })}
+              busy={busy}
+            />
             <EvidenceSections
               anchor={resultParts.anchor('evidence')}
               sections={[
