@@ -5,7 +5,7 @@ const copy = {
     close: 'إغلاق مراجعة تداخل مجموعات الفواتير',
     title: 'مراجعة مكونات تداخل الفواتير',
     intro:
-      'تقدم هذه الورقة مراجعة مستقلة للمجموعات المقبولة والحركات المتبقية. ابحث في الورقتين المحددتين وراجع جميع المجموعات المرشحة والصفوف المتبقية قبل تسجيل قرار يشمل المجموعة المترابطة كاملة. تبقى المقارنة الرئيسية مستقلة عن هذه الورقة، ولا يعني ظهور مجموعة مرشحة اعتماد مطابقتها.',
+      'تقدم هذه الورقة مراجعة مستقلة للمجموعات المقبولة والحركات المتبقية. ابحث في الورقتين المحددتين وراجع جميع المجموعات المرشحة والصفوف المتبقية قبل تسجيل قرار يشمل مكوّن التداخل كاملًا. تبقى المقارنة الرئيسية مستقلة عن هذه الورقة، ولا يعني ظهور مجموعة مرشحة اعتماد مطابقتها.',
     scope: 'نطاق المراجعة',
     selectedSheet: 'الورقة المحددة',
     outsideSheets: 'أوراق أخرى خارج البحث',
@@ -89,7 +89,7 @@ const copy = {
     close: 'Close invoice overlap review',
     title: 'Invoice overlap component review',
     intro:
-      'This workpaper provides an independent review of accepted groups and remaining movements. Search the two selected sheets and review every candidate group and remaining row before recording a decision that covers the whole connected group. The main comparison stays independent of this workpaper, and the appearance of a candidate group does not approve its match.',
+      'This workpaper provides an independent review of accepted groups and remaining movements. Search the two selected sheets and review every candidate group and remaining row before recording a decision that covers the whole overlap component. The main comparison stays independent of this workpaper, and the appearance of a candidate group does not approve its match.',
     scope: 'Review scope',
     selectedSheet: 'Selected sheet',
     outsideSheets: 'Other sheets outside this search',
@@ -174,7 +174,7 @@ export const invoiceOverlapReviewCopy = (lang: 'ar' | 'en') => copy[lang];
 const integratedCopy = {
   ar: {
     intro:
-      'تدخل المجموعات التي تعتمدها صراحة في المقارنة الرئيسية بجميع صفوفها. راجع المجموعات المتنافسة والحركات المتبقية قبل تسجيل قرارك بشأن المجموعة المترابطة. ولا يعني تساوي الإجماليات توزيع المبالغ على الحركات أو تخصيص الدفعات. تُستخدم العملة ودقتها المحددتان في إعدادات المصادر الرئيسية.',
+      'تدخل المجموعات التي تعتمدها صراحة في المقارنة الرئيسية بجميع صفوفها. راجع المجموعات المتنافسة والحركات المتبقية قبل تسجيل قرارك بشأن مكوّن التداخل كاملًا. ولا يعني تساوي الإجماليات توزيع المبالغ على الحركات أو تخصيص الدفعات. تُستخدم العملة ودقتها المحددتان في إعدادات المصادر الرئيسية.',
     scopeAck:
       'راجعت نطاق المقارنة المعروض وكل صفوف الورقتين المحددتين. تأكيد النطاق وحده لا يعتمد مطابقة أو تخصيصًا ماليًا.',
     undoAck:
@@ -183,7 +183,7 @@ const integratedCopy = {
   },
   en: {
     intro:
-      'Groups you approve explicitly enter the main comparison with all their rows. Review the competing groups and the remaining movements before recording your decision on the connected group. Equal totals do not mean that amounts are distributed across movements or that payments are allocated. The currency and its precision are those set in the main source settings.',
+      'Groups you approve explicitly enter the main comparison with all their rows. Review the competing groups and the remaining movements before recording your decision on the whole overlap component. Equal totals do not mean that amounts are distributed across movements or that payments are allocated. The currency and its precision are those set in the main source settings.',
     scopeAck:
       'I reviewed the displayed comparison scope and all rows in the two selected sheets. Confirming scope alone approves no match or financial allocation.',
     undoAck:

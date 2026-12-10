@@ -25,7 +25,7 @@ const en = {
   check: 'Check the payroll register',
   cancel: 'Cancel register processing',
   failed:
-    'The file could not be checked as a long payroll register. Review the file, its confirmation and the scope; the previous state was retained.',
+    'The detailed payroll register could not be checked. Review the file, its confirmation and the scope; the previous state was retained.',
   refused: 'Refused: nothing was judged',
   judged: 'Checked',
   status: {
@@ -133,7 +133,7 @@ const ar: typeof en = {
   check: 'افحص مسير الرواتب',
   cancel: 'ألغِ معالجة المسير',
   failed:
-    'تعذر فحص الملف مسيرًا طويلًا. راجع الملف وتأكيده والنطاق؛ وبقيت الحالة السابقة كما هي.',
+    'تعذر فحص مسير الرواتب التفصيلي. راجع الملف وتأكيده والنطاق؛ وبقيت الحالة السابقة كما هي.',
   refused: 'مرفوض: لم يُحكم شيء',
   judged: 'فُحص',
   status: {

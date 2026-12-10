@@ -84,7 +84,7 @@ const WORDS = {
     list: ', ',
     status: {
       consistent: 'Consistent',
-      'in-transit': 'In transit',
+      'in-transit': 'Deposit after period end',
       review: 'To review',
     },
     reasons: {
@@ -106,7 +106,7 @@ const WORDS = {
     list: '، ',
     status: {
       consistent: 'متسقة',
-      'in-transit': 'في الطريق',
+      'in-transit': 'إيداع بعد نهاية الفترة',
       review: 'للمراجعة',
     },
     reasons: {

@@ -69,7 +69,7 @@ const en = {
     payouts: number,
     unlinked: number,
   ) =>
-    `Settlement batches: ${batches} — consistent: ${consistent} — in transit: ${transit} — need review: ${batches - consistent - transit}. Payouts: ${payouts} — bank deposits not linked to payout lines: ${unlinked}.`,
+    `Settlement batches: ${batches} — consistent: ${consistent} — deposit after period end: ${transit} — need review: ${batches - consistent - transit}. Payouts: ${payouts} — bank deposits not linked to payout lines: ${unlinked}.`,
   byReason: 'Batches to review, by reason',
   batchesTitle: 'Batches',
   batchHeaders: [
@@ -110,7 +110,7 @@ const en = {
   ],
   status: {
     consistent: 'Consistent',
-    'in-transit': 'In transit',
+    'in-transit': 'Deposit after period end',
     review: 'To review',
   } as Record<string, string>,
   reasons: {
@@ -193,7 +193,7 @@ const ar: typeof en = {
     MEMBER: 'يسمي دفعة لا يحملها صف تسوية مقروء',
   },
   summary: (batches, consistent, transit, payouts, unlinked) =>
-    `دفعات التسوية: ${batches} — متسقة: ${consistent} — قيد التحويل: ${transit} — تحتاج إلى مراجعة: ${batches - consistent - transit}. الإيداعات: ${payouts} — الإيداعات البنكية غير المرتبطة بأسطر إيداع: ${unlinked}.`,
+    `دفعات التسوية: ${batches} — متسقة: ${consistent} — إيداع بعد نهاية الفترة: ${transit} — تحتاج إلى مراجعة: ${batches - consistent - transit}. الإيداعات: ${payouts} — الإيداعات البنكية غير المرتبطة بأسطر إيداع: ${unlinked}.`,
   byReason: 'الدفعات التي للمراجعة، حسب السبب',
   batchesTitle: 'الدفعات',
   batchHeaders: [
@@ -234,7 +234,7 @@ const ar: typeof en = {
   ],
   status: {
     consistent: 'متسقة',
-    'in-transit': 'في الطريق',
+    'in-transit': 'إيداع بعد نهاية الفترة',
     review: 'للمراجعة',
   },
   reasons: {

@@ -89,7 +89,7 @@ const en = {
     COMPONENT_REPEATED: 'A component has more than one row',
     VALUATION: 'More than one valuation reference',
     CARRYING:
-      'Cost less depreciation less impairment is not the carrying amount',
+      'The carrying amount must equal the asset cost less accumulated depreciation and impairment losses.',
     ID_SECTIONS: 'The asset ID is in another section too',
     MAP_ABSENT: 'No map row for this category and component',
     MAP_EXPIRED: 'No map row valid at the as-of date',
@@ -237,7 +237,8 @@ const ar: typeof en = {
     COMPONENT_MISSING: 'مكون بلا صف، ولا يُشتق',
     COMPONENT_REPEATED: 'مكون بأكثر من صف',
     VALUATION: 'أكثر من مرجع تقييم',
-    CARRYING: 'التكلفة ناقص الاستهلاك ناقص الانخفاض ليست القيمة الدفترية',
+    CARRYING:
+      'يجب أن تساوي القيمة الدفترية تكلفة الأصل مطروحًا منها مجمع الإهلاك وخسائر انخفاض القيمة.',
     ID_SECTIONS: 'رقم الأصل في قسم آخر أيضًا',
     MAP_ABSENT: 'لا صف خريطة لهذه الفئة وهذا المكون',
     MAP_EXPIRED: 'لا صف خريطة صالح في تاريخ «كما في»',
