@@ -182,7 +182,7 @@ async function load(page, gls, sid) {
     await gls.locator(`[data-gls-scope="${k}"]`).fill(scope[label]);
   await gls.locator('[data-gls-scope-confirm]').check();
   await gls
-    .getByRole('button', { name: /Check every account|افحص كل حساب/ })
+    .getByRole('button', { name: /Check all accounts|افحص جميع الحسابات/ })
     .click();
   await gls.locator('[data-gls-result], [data-gls-error]').first().waitFor();
   await idle(page);
@@ -340,7 +340,7 @@ try {
       const fileCleared =
         (await gls.locator('[data-gls-result]').count()) === 0 &&
         (await gls
-          .getByRole('button', { name: 'Check every account' })
+          .getByRole('button', { name: 'Check all accounts' })
           .isDisabled());
       await load(page, gls, 'T02');
       await gls.locator('[data-gls-scope="end"]').fill('2026-09-29');
@@ -348,7 +348,7 @@ try {
         (await gls.locator('[data-gls-result]').count()) === 0 &&
         !(await gls.locator('[data-gls-scope-confirm]').isChecked()) &&
         (await gls
-          .getByRole('button', { name: 'Check every account' })
+          .getByRole('button', { name: 'Check all accounts' })
           .isDisabled());
       report.checks.staleCleared = fileCleared && scopeCleared;
     }

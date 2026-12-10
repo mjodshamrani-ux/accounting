@@ -9,10 +9,10 @@ const en = {
   limits:
     'This review accepts UTF-8 CSV files in two-decimal currencies only and does not support recording decisions, saving sessions or exporting to Excel. An eligible line agrees with the supplied evidence and the check rules; this does not prove that the data is complete and is not an approval or an audit opinion.',
   roles: [
-    'Hierarchy: trial balance (CSV)',
-    'Hierarchy: proposed mapping (CSV)',
-    'Hierarchy: presentation evidence (CSV)',
-    'Hierarchy: statement with parents (CSV)',
+    'Trial balance (CSV)',
+    'Proposed mapping (CSV)',
+    'Presentation evidence (CSV)',
+    'Statement of financial position with main and sub-items (CSV)',
   ],
   roleNames: ['TB', 'Mapping', 'Evidence', 'Statement'],
   confirm: 'I confirm this file and its role',
@@ -33,7 +33,7 @@ const en = {
     'Closing basis': 'Statement closing basis',
   } as Record<string, string>,
   confirmScope: 'I confirm this scope for every row of the four files',
-  check: 'Check the statement',
+  check: 'Check the statement of financial position',
   cancel: 'Cancel statement processing',
   failed:
     'The files could not be checked as a hierarchical statement. Review the files, their roles and the scope (functional, posted, actual, post-closing, as of the period end, a two-decimal currency); the previous state was retained.',
@@ -150,10 +150,10 @@ const ar: typeof en = {
   limits:
     'تقتصر هذه المراجعة على ملفات CSV بترميز UTF-8 والعملات ذات المنزلتين العشريتين. ولا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. وتعني أهلية البند توافقه مع الأدلة المقدمة وقواعد الفحص، ولا تثبت اكتمال البيانات أو تمثل اعتمادًا أو رأيًا تدقيقيًا.',
   roles: [
-    'القائمة الهرمية: ميزان المراجعة (CSV)',
-    'القائمة الهرمية: الخريطة المقترحة (CSV)',
-    'القائمة الهرمية: دليل العرض (CSV)',
-    'القائمة الهرمية: القائمة بآبائها (CSV)',
+    'ميزان المراجعة (CSV)',
+    'خريطة الربط المقترحة (CSV)',
+    'دليل العرض (CSV)',
+    'قائمة المركز المالي ببنودها الرئيسية والفرعية (CSV)',
   ],
   roleNames: ['الميزان', 'الخريطة', 'الدليل', 'القائمة'],
   confirm: 'أؤكد هذا الملف ودوره',
@@ -174,7 +174,7 @@ const ar: typeof en = {
     'Closing basis': 'أساس إقفال القائمة',
   },
   confirmScope: 'أؤكد هذا النطاق لكل صف في الملفات الأربعة',
-  check: 'افحص القائمة',
+  check: 'افحص قائمة المركز المالي',
   cancel: 'ألغِ معالجة القائمة',
   failed:
     'تعذر فحص الملفات قائمةً هرمية. راجع الملفات وأدوارها والنطاق (وظيفية، مرحّلة، فعلية، بعد الإقفال، في نهاية الفترة، بعملة بمنزلتين)؛ بقيت الحالة السابقة كما هي.',

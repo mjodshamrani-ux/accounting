@@ -97,11 +97,15 @@ const WORDS = {
     },
     components: {
       cost: 'Cost',
-      depreciation: 'Depreciation',
+      depreciation: 'Accumulated depreciation',
       impairment: 'Impairment',
       carrying: 'Carrying amount',
     },
-    roles: ['Register by section', 'Category account map', 'GL balances'],
+    roles: [
+      'Sectioned asset register',
+      'Asset category account map',
+      'General ledger balances',
+    ],
     codes: {
       STRAY_ROW: 'A row outside every section',
       SECTION_UNREADABLE: 'A section whose category cannot be read',
@@ -140,8 +144,8 @@ const WORDS = {
       REGISTER_ABSENT: 'No asset of the register reaches the account',
     },
     summary: (n, c, d, m, h, s, a) =>
-      `${n} accounts: ${c} consistent, ${d} with a difference, ${m} missing, ${h} held. ${s} sections, ${a} assets.`,
-    check: 'Review the register',
+      `Accounts: ${n} — consistent: ${c} — with differences: ${d} — missing: ${m} — check stopped: ${h}. Sections: ${s} — assets: ${a}.`,
+    check: 'Check the asset register',
     refused: 'Refused: nothing was reviewed',
     refusals: {
       READING: 'The readings are incomplete',
@@ -165,11 +169,15 @@ const WORDS = {
     },
     components: {
       cost: 'التكلفة',
-      depreciation: 'الاستهلاك',
-      impairment: 'الانخفاض',
+      depreciation: 'مجمع الإهلاك',
+      impairment: 'انخفاض القيمة',
       carrying: 'القيمة الدفترية',
     },
-    roles: ['السجل بالأقسام', 'خريطة حسابات الفئات', 'أرصدة GL'],
+    roles: [
+      'سجل الأصول المبوب',
+      'خريطة حسابات فئات الأصول',
+      'أرصدة الأستاذ العام',
+    ],
     codes: {
       STRAY_ROW: 'صف خارج كل الأقسام',
       SECTION_UNREADABLE: 'قسم لا تُقرأ فئته',
@@ -207,8 +215,8 @@ const WORDS = {
       REGISTER_ABSENT: 'لا يصل الحساب أصل من السجل',
     },
     summary: (n, c, d, m, h, s, a) =>
-      `${n} حسابًا: ${c} متسقة، و${d} بفرق، و${m} ناقصة، و${h} محجوزة. ${s} قسمًا، و${a} أصلًا.`,
-    check: 'راجع السجل',
+      `الحسابات: ${n} — متسقة: ${c} — بها فروق: ${d} — ناقصة: ${m} — متوقفة عن الفحص: ${h}. الأقسام: ${s} — الأصول: ${a}.`,
+    check: 'افحص سجل الأصول',
     refused: 'مرفوض: لم يُراجع شيء',
     refusals: {
       READING: 'القراءات ناقصة',

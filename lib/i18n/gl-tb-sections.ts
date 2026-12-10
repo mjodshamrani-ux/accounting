@@ -24,11 +24,11 @@ const en = {
   },
   confirmScope:
     'I confirm this scope for every section and page; account and dimensions come from each section and row',
-  check: 'Check every account',
+  check: 'Check all accounts',
   cancel: 'Cancel account processing',
   failed:
     'The files could not be checked as sections and pages. Review the files, their roles and the scope; the previous state was retained.',
-  run: 'Problems that hold every account',
+  run: 'Reasons the check of all accounts stopped',
   accounts: 'Accounts',
   excludedSections: 'GL sections excluded: another scope',
   excludedPages: 'TB pages excluded: another scope',
@@ -116,11 +116,11 @@ const ar: typeof en = {
     end: 'نهاية فترة التشغيل (YYYY-MM-DD)',
   },
   confirmScope: 'أؤكد هذا النطاق لكل قسم وصفحة؛ والحساب والأبعاد من كل قسم وصف',
-  check: 'افحص كل حساب',
+  check: 'افحص جميع الحسابات',
   cancel: 'ألغِ معالجة الحسابات',
   failed:
     'تعذر فحص الملفات أقسامًا وصفحات. راجع الملفات وأدوارها والنطاق؛ بقيت الحالة السابقة كما هي.',
-  run: 'مشكلات توقف كل الحسابات',
+  run: 'أسباب توقف فحص جميع الحسابات',
   accounts: 'الحسابات',
   excludedSections: 'أقسام GL مستبعدة: نطاق آخر',
   excludedPages: 'صفحات ميزان مستبعدة: نطاق آخر',

@@ -40,7 +40,7 @@ const enCodes: Codes = {
 const ar = {
   title: 'أعمدة الدفتر',
   intro:
-    'رفضت القراءة المعلنة صف العناوين في هذا الدفتر. اختر صف العناوين وعمود كل دور بيدك، أو خريطة محفوظة باسمها. لا يقترح تراصف دورًا من عنوان، ولا يقرأ بخريطة لا تناسب الملف.',
+    'تعذر قراءة عناوين الأعمدة وفق الإعدادات الحالية. حدد صف العناوين والعمود المقابل لكل دور مالي، أو اختر خريطة أعمدة محفوظة. لا يستنتج تراصف أدوار الأعمدة من أسمائها، ولا يستخدم خريطة لا تتوافق مع الملف.',
   withColumns: 'يُقرأ هذا الدفتر بالأعمدة المختارة له.',
   claim:
     'الخريطة تقول أين تُقرأ القيود فقط: لا تطابق شيئًا ولا تعتمده، ولا تثبت أن الدفتر لحساب الكشف؛ المطابقة تُظهر ذلك.',
@@ -106,7 +106,7 @@ const ar = {
 const en: typeof ar = {
   title: 'Cashbook columns',
   intro:
-    "The declared reading refused this cashbook's header row. Choose the header row and a column for each role by hand, or a saved map by its name. Tarasuf proposes no role from a label, and reads nothing with a map that does not fit the file.",
+    'The column headings could not be read with the current settings. Choose the header row and the column for each financial role, or select a saved column map. Tarasuf does not infer column roles from their names, and does not use a map that does not fit the file.',
   withColumns: 'This cashbook is read with the columns chosen for it.',
   claim:
     "A map only says where entries are read: it matches and approves nothing, and does not prove that the cashbook belongs to the statement's account; the matching shows whether it does.",

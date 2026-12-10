@@ -1,7 +1,7 @@
 const en = {
   title: 'Clearing group review',
   intro:
-    'Review movements grouped by clearing reference and identify the groups that need attention.',
+    'Review movements by clearing reference, and identify the balanced groups and the groups that need review.',
   detail: [
     'The review uses the same file and scope as the main clearing workflow. Each group holds every movement with the same clearing reference, and each movement without a reference forms a group of its own.',
     'The effect of a line with an error can be contained when its reading identifies the groups it affects. Its reference must be readable, and the line must not be hidden, a heading row or a total, or contain formulas or cells beyond the last defined column. Every cell on that line is treated as a possible reference.',
@@ -31,7 +31,7 @@ const en = {
     faulty: number,
     isolated: number,
   ) =>
-    `${groups} groups: ${cleared} cleared, ${groups - cleared} to review. ${faulty} faulty lines, ${isolated} of them isolated.`,
+    `Clearing groups: ${groups} — meeting the clearing conditions: ${cleared} — need review: ${groups - cleared}. Lines with errors: ${faulty} — isolated: ${isolated}.`,
   byReason: 'Groups to review, by reason',
   groupsTitle: 'Groups',
   groupHeaders: ['Reference', 'Members', 'Net', 'Status', 'Reasons', 'Held by'],
@@ -75,7 +75,7 @@ const en = {
 const ar: typeof en = {
   title: 'مراجعة مجموعات المقاصة',
   intro:
-    'راجع الحركات مجمعة بحسب مرجع المقاصة، وحدد المجموعات التي تحتاج إلى معالجة.',
+    'راجع الحركات بحسب مرجع المقاصة، وحدد المجموعات المتعادلة والمجموعات التي تحتاج إلى مراجعة.',
   detail: [
     'تستخدم المراجعة الملف والنطاق نفسيهما في مسار المقاصة الرئيسي. تشمل كل مجموعة جميع الحركات المرتبطة بمرجع المقاصة نفسه، وتُعرض كل حركة بلا مرجع في مجموعة مستقلة.',
     'يمكن حصر أثر السطر الذي يحتوي على خطأ عندما تسمح قراءته بتحديد المجموعات المتأثرة. ويشترط لذلك أن يكون مرجعه مقروءًا، وألا يكون السطر مخفيًا أو سطر عناوين أو إجماليًا، وألا يتضمن صيغًا أو خلايا تتجاوز آخر عمود معرف. وتُعامل كل خلية فيه بوصفها مرجعًا محتملًا.',
@@ -100,7 +100,7 @@ const ar: typeof en = {
     OWNERSHIP: 'حركة ليست في مجموعة واحدة بالضبط',
   },
   summary: (groups, cleared, faulty, isolated) =>
-    `${groups} مجموعة: ${cleared} تُصفّى، و${groups - cleared} للمراجعة. ${faulty} سطرًا معيبًا، ${isolated} منها معزولة.`,
+    `مجموعات المقاصة: ${groups} — مستوفية لشروط المقاصة: ${cleared} — تحتاج إلى مراجعة: ${groups - cleared}. الأسطر التي تحتوي على أخطاء: ${faulty} — المعزولة منها: ${isolated}.`,
   byReason: 'المجموعات التي للمراجعة، حسب السبب',
   groupsTitle: 'المجموعات',
   groupHeaders: ['المرجع', 'الأعضاء', 'الصافي', 'الحالة', 'الأسباب', 'يوقفها'],

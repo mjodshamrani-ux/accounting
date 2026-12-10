@@ -122,7 +122,9 @@ try {
           await fas.locator(`[data-fas-scope="${k}"]`).fill(v);
       await fas.locator('[data-fas-scope-confirm]').check();
       const start = await page.evaluate(() => performance.now());
-      await fas.getByRole('button', { name: 'Review the register' }).click();
+      await fas
+        .getByRole('button', { name: 'Check the asset register' })
+        .click();
       await fas
         .locator('[data-fas-result], [data-fas-refused], [data-fas-error]')
         .first()

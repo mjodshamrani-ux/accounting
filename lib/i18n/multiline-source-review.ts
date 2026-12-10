@@ -9,8 +9,8 @@ export function multilineSourceReviewDemo(lang: 'ar' | 'en'): string {
 const copy = {
   toggle: ['مراجعة تفسير المصدر', 'Source interpretation review'],
   intro: [
-    'مراجعة محدودة لفاتورة نصية واحدة بعملة الريال السعودي. ينتج التطبيق نسخة CSV مشتقة للتطوير بعد قرار مراجعة منفصل.',
-    'A bounded review of one text invoice in Saudi riyals. Apply produces a derived development CSV after a separate review decision.',
+    'مسار محدود لمراجعة فاتورة نصية واحدة بالريال السعودي. ينشئ التطبيق ملف CSV مشتقًا لأغراض التطوير، بعد تسجيل قرار مراجعة مستقل.',
+    'A bounded path for reviewing one text invoice in Saudi riyals. After a separate review decision is recorded, the app creates a derived CSV file for development purposes.',
   ],
   boundary: [
     'هذه مراجعة لتفسير المصدر، وليست اعتماداً مالياً أو نتيجة مطابقة. يبقى الملف المشتق منفصلاً عن ملفات المقارنة.',

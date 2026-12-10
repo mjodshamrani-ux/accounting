@@ -6,7 +6,7 @@ const en = {
     'The review uses the same files, scope and decisions as the allocation workflow. It shows the status of each line, whether what remains on its payment and invoice covers it, and whether open lines compete for the amounts available. It also shows lines that share a payment, invoice and amount but have different line numbers.',
   ],
   limits:
-    'This is a review only: it does not select, drop or merge advice lines, and it records no allocation decisions. Decisions, the session and the Excel export stay in the main allocation workflow. A line that fits can be approved without taking what another open line was advised to take. Any source error stops the review and blocks allocation decisions.',
+    'This is a review only: it does not select, drop or merge advice lines, and it records no allocation decisions. Decisions, the session and the Excel export stay in the main allocation workflow. A line can be approved in the main allocation workflow if its amount is within what remains of its payment and its invoice. Open advice lines reserve no amounts. Any error in the sources stops the review and also blocks allocation decisions.',
   check: 'Review the advice lines',
   refused: 'Refused: nothing was reviewed',
   refusals: {
@@ -23,7 +23,7 @@ const en = {
     PROOF: 'A decision uses an advice line it cannot use',
   } as Record<string, string>,
   summary: (lines: number, fits: number, review: number, allocated: number) =>
-    `${lines} advice lines: ${fits} fit, ${review} to review, ${allocated} already allocated.`,
+    `Advice lines: ${lines} — within the available amount: ${fits} — need review: ${review} — allocated: ${allocated}.`,
   byReason: 'Lines to review, by reason',
   linesTitle: 'Advice lines',
   lineHeaders: [
@@ -76,7 +76,7 @@ const ar: typeof en = {
     'تستخدم المراجعة الملفات والنطاق والقرارات نفسها في مسار التخصيص. وتوضح حالة كل سطر، ومدى كفاية المتبقي من الدفعة والفاتورة له، وما إذا كانت الأسطر المفتوحة تتنافس على المبالغ المتاحة. كما تعرض الأسطر التي تتطابق في الدفعة والفاتورة والمبلغ وتختلف في رقم السطر.',
   ],
   limits:
-    'هذه مراجعة فقط؛ لا تختار أسطر الحوالة أو تحذفها أو تدمجها، ولا تسجل قرارات التخصيص. تبقى القرارات والجلسة وتصدير Excel في مسار التخصيص الرئيسي. والسطر الذي يسع يُعتمد دون أن يأخذ ما نُصح به سطر مفتوح آخر. ويوقف أي خطأ في المصادر المراجعة، كما يمنع اتخاذ قرارات التخصيص.',
+    'هذه مراجعة فقط؛ لا تختار أسطر الحوالة أو تحذفها أو تدمجها، ولا تسجل قرارات التخصيص. تبقى القرارات والجلسة وتصدير Excel في مسار التخصيص الرئيسي. يمكن اعتماد السطر في مسار التخصيص الرئيسي إذا كان مبلغه ضمن المتبقي من دفعته وفاتورته. ولا تحجز أسطر الحوالة المفتوحة مبالغ لها. ويوقف أي خطأ في المصادر المراجعة، كما يمنع اتخاذ قرارات التخصيص.',
   check: 'راجع أسطر الحوالة',
   refused: 'مرفوضة: لم يُراجع شيء',
   refusals: {
@@ -92,7 +92,7 @@ const ar: typeof en = {
     PROOF: 'قرار يستعمل سطر حوالة لا يجوز له',
   },
   summary: (lines, fits, review, allocated) =>
-    `${lines} سطر حوالة: ${fits} تسع، و${review} للمراجعة، و${allocated} مخصصة.`,
+    `أسطر الحوالة: ${lines} — ضمن المبلغ المتاح: ${fits} — تحتاج إلى مراجعة: ${review} — مخصصة: ${allocated}.`,
   byReason: 'الأسطر التي للمراجعة حسب السبب',
   linesTitle: 'أسطر الحوالة',
   lineHeaders: [

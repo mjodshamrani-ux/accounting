@@ -1,16 +1,20 @@
 const en = {
   title: 'Gateway batch and deposit review',
   intro:
-    'Proposed family payment-gateway-batches-1, beside the single-batch reconciliation above and not instead of it. Five files: the gateway transactions and the fee evidence, each row naming its batch; one settlement row per batch; the gateway payout lines, saying which batch each payout pays and how much; and the bank credits, each naming its payout. A row belongs to the batch its Batch ID names. No batch, payout or credit is linked by amount or date.',
-  detail: [],
+    'Review several settlement batches and trace how each batch links to the bank deposits.',
+  detail: [
+    'The review needs five files: gateway transactions, fee evidence, batch settlement summaries, gateway payout details and bank deposits.',
+    'The batch ID recorded on each transaction determines the batch it belongs to. The payout details show which batches each payout covers and the amount paid for each.',
+    'Each bank deposit must carry the ID of its matching gateway payout. Links are not made on similar amounts or dates.',
+  ],
   limits:
     'For review only; no decisions are recorded. Decisions, the session and the Excel export stay in the single-batch reconciliation workflow. Consistent means the supplied data meets the check rules; it is not an audit opinion. An error in any file stops the whole review.',
   roles: [
     'Gateway transactions',
     'Fee evidence',
-    'Settlements',
-    'Payout lines',
-    'Bank credits',
+    'Batch settlement records',
+    'Gateway payout details',
+    'Bank deposits',
   ],
   headers: 'Headers',
   confirm: 'This file is confirmed for this role',
@@ -27,7 +31,7 @@ const en = {
     asOf: 'As of (YYYY-MM-DD)',
   } as Record<string, string>,
   confirmScope: 'The scope is confirmed',
-  check: 'Review the batches',
+  check: 'Check the settlement batches',
   cancel: 'Cancel',
   empty: 'No file',
   failed:
@@ -65,7 +69,7 @@ const en = {
     payouts: number,
     unlinked: number,
   ) =>
-    `${batches} batches: ${consistent} consistent, ${transit} in transit, ${batches - consistent - transit} to review. ${payouts} payouts. ${unlinked} bank credits no payout line names.`,
+    `Settlement batches: ${batches} — consistent: ${consistent} — in transit: ${transit} — need review: ${batches - consistent - transit}. Payouts: ${payouts} — bank deposits not linked to payout lines: ${unlinked}.`,
   byReason: 'Batches to review, by reason',
   batchesTitle: 'Batches',
   batchHeaders: [
@@ -128,17 +132,20 @@ const en = {
 
 const ar: typeof en = {
   title: 'مراجعة دفعات البوابة وإيداعاتها',
-  intro:
-    'عائلة مقترحة payment-gateway-batches-1، بجانب تسوية الدفعة الواحدة أعلاه لا بدلًا منها. خمسة ملفات: معاملات البوابة وأدلة الرسوم، وكل صف يسمي دفعته؛ وصف تسوية لكل دفعة؛ وأسطر إيداع البوابة التي تقول أي دفعة يسددها كل إيداع وبكم؛ وإيداعات البنك، وكل منها يسمي إيداعه. الصف من الدفعة التي يسميها رقم الدفعة المكتوب فيه، ولا تُربط دفعة ولا إيداع بمبلغ ولا تاريخ.',
-  detail: [],
+  intro: 'راجع عدة دفعات تسوية، وتتبّع ارتباط كل دفعة بالإيداعات البنكية.',
+  detail: [
+    'تتطلب المراجعة خمسة ملفات: معاملات البوابة، وأدلة الرسوم، وملخصات تسوية الدفعات، وتفاصيل إيداعات البوابة، والإيداعات البنكية.',
+    'يحدد رقم الدفعة المسجل في كل حركة الدفعة التي تنتمي إليها. وتوضح تفاصيل الإيداع الدفعات التي يغطيها كل إيداع والمبلغ المسدد لكل منها.',
+    'يجب أن يتضمن كل إيداع بنكي معرّف الإيداع المقابل له لدى البوابة. ولا يُعتمد الربط بناءً على تشابه المبلغ أو التاريخ.',
+  ],
   limits:
     'للمراجعة فقط، دون تسجيل قرارات. تبقى القرارات والجلسة وتصدير Excel في مسار تسوية الدفعة الواحدة. ويعني الاتساق توافق البيانات المقدمة مع قواعد الفحص، ولا يمثل رأيًا تدقيقيًا. ويوقف أي خطأ في أحد الملفات المراجعة بالكامل.',
   roles: [
     'معاملات البوابة',
     'أدلة الرسوم',
-    'صفوف التسوية',
-    'أسطر إيداع البوابة',
-    'إيداعات البنك',
+    'سجلات تسوية الدفعات',
+    'تفاصيل إيداعات البوابة',
+    'الإيداعات البنكية',
   ],
   headers: 'العناوين',
   confirm: 'هذا الملف مؤكد لهذا الدور',
@@ -155,7 +162,7 @@ const ar: typeof en = {
     asOf: 'كما في (YYYY-MM-DD)',
   },
   confirmScope: 'النطاق مؤكد',
-  check: 'راجع الدفعات',
+  check: 'افحص دفعات التسوية',
   cancel: 'ألغِ',
   empty: 'لا ملف',
   failed: 'تعذرت مراجعة الدفعات. راجع الملفات والنطاق؛ لم يُعرض شيء.',
@@ -186,7 +193,7 @@ const ar: typeof en = {
     MEMBER: 'يسمي دفعة لا يحملها صف تسوية مقروء',
   },
   summary: (batches, consistent, transit, payouts, unlinked) =>
-    `${batches} دفعة: ${consistent} متسقة، و${transit} في الطريق، و${batches - consistent - transit} للمراجعة. ${payouts} إيداعًا. ${unlinked} إيداعًا بنكيًا لا يسميه سطر إيداع.`,
+    `دفعات التسوية: ${batches} — متسقة: ${consistent} — قيد التحويل: ${transit} — تحتاج إلى مراجعة: ${batches - consistent - transit}. الإيداعات: ${payouts} — الإيداعات البنكية غير المرتبطة بأسطر إيداع: ${unlinked}.`,
   byReason: 'الدفعات التي للمراجعة، حسب السبب',
   batchesTitle: 'الدفعات',
   batchHeaders: [

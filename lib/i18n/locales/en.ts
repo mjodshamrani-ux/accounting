@@ -37,7 +37,8 @@ export const en: Messages = {
     back: 'Supplier reconciliation',
     intro:
       'Compare the bank statement with the account’s movements in your books.',
-    introDetail: 'Local source identities and explicit financial roles are required.',
+    introDetail:
+      'The comparison covers one bank account, one currency and one period. Every movement must carry an identifier and an explicit financial role, and you set the role of each file. Files stay on your device.',
     claim:
       'This compares movements only. Opening and closing balances, a balance bridge, source authenticity and period completeness remain separate. Matching a movement keeps its outside-period value-date item.',
     limits:
@@ -260,9 +261,9 @@ export const en: Messages = {
     },
     backToSuppliers: 'Back to suppliers',
     paymentAllocation: 'Payment allocation',
-    intro:
-      'Review how payments are allocated to invoices and what remains.',
-    introDetail: 'Each allocation rests on evidence or a decision you document. For each side, the allocated and remaining amounts must add up to the amount available.',
+    intro: 'Review how payments are allocated to invoices and what remains.',
+    introDetail:
+      'Each allocation rests on evidence or a decision you document. For each side, the allocated and remaining amounts must add up to the amount available.',
     limits:
       'Use a snapshot before the proposed allocations; exclude advice already applied to these capacities. No accounting-system posting. Changing a source or scope clears this session’s decisions.',
     openSyntheticAllocationExample: 'Try the example',
@@ -339,7 +340,8 @@ export const en: Messages = {
     back: 'Supplier reconciliation',
     intro:
       'Compare an account’s movements and balance between the GL and the trial balance.',
-    introDetail: 'Opening and closing balances and period debits and credits are checked for each source separately. Files stay on your device.',
+    introDetail:
+      'Opening and closing balances and period debits and credits are checked for each source separately. Files stay on your device.',
     limits:
       'CSV/XLSX with exact English role headers. GL has opening, movement and closing records. Choose the TB layout: six balance columns, or three opening, period and closing rows with one snapshot ID and explicit debit and credit in each row. First row is the header. ISO dates, explicit nonnegative decimals, written zeros, functional currency and posted records only. No unknown columns, net-only amounts or balances borrowed from the other source.',
     claim:
@@ -474,7 +476,8 @@ export const en: Messages = {
     back: 'Supplier reconciliation',
     intro:
       'Compare the customer AR ledger with the customer statement issued by your entity.',
-    introDetail: 'The comparison is made from the seller’s perspective; it creates no journal entries and does not allocate receipts to invoices. Files stay on your device.',
+    introDetail:
+      'The comparison is made from the seller’s perspective; it creates no journal entries and does not allocate receipts to invoices. Files stay on your device.',
     limits:
       'Two CSV/XLSX tables with a header in the first row. Compare original signed movements, not open balances. Invoice is positive; receipt and credit note are negative. ISO dates and plain decimals without thousands separators. One entity, ledger, customer, account, currency and period. Buyer-side AP statements are outside this policy. This first source family requires one matching role header for each field shown below; a related invoice or generic reference is not an own document number.',
     family: 'Source structure',
@@ -657,7 +660,8 @@ export const en: Messages = {
         'A column heading is outside the declared wording, or a required heading is missing; the section’s lines are not read.',
       AR_PDF_ORPHAN_LINE: 'A detail line appears before any section header.',
       AR_PDF_LINE: 'A printed value lies outside every column.',
-      AR_AMOUNT: 'An original amount cannot be read in the currency’s decimals.',
+      AR_AMOUNT:
+        'An original amount cannot be read in the currency’s decimals.',
       AR_ORIGINAL_MISSING: 'A line has an open amount but no original amount.',
       AR_DIRECTION: 'The amount’s sign does not suit the document type.',
       AR_PERIOD: 'A date is outside the section’s period.',
@@ -671,8 +675,9 @@ export const en: Messages = {
     title: 'Single-account clearing',
     back: 'Supplier reconciliation',
     intro:
-      'Review offsetting movements and identify which of them can be cleared.',
-    introDetail: 'Clearing rests on an explicit reference or a documented review decision. Files stay on your device, and no journal entries are created.',
+      'Review clearing movements and identify those whose amounts net to zero.',
+    introDetail:
+      'Clearing rests on movements whose amounts net to zero, with an explicit clearing reference or a documented review decision. Files stay on your device, and no journal entries are created.',
     limits:
       'One CSV or XLSX movement table. ISO dates and plain decimal amounts without thousands separators. Unique posting IDs and an account and currency on every row. This checks movements; it does not prove period completeness.',
     upload: 'Clearing movements file',
@@ -1016,7 +1021,7 @@ export const en: Messages = {
       'The file could not be read. Use Excel or a text-based PDF to complete the reconciliation.',
     summary: 'Experimental image reading assistant',
     intro:
-      'Extracts Arabic and English words from PNG and JPEG images and scanned PDFs, and shows where each word appears in the original. Reading runs on your device.',
+      'Extract Arabic and English text from PNG and JPEG images and scanned PDFs, with the position of each word in the original document. Reading happens on your device.',
     caution:
       'The output is an unverified draft. Its figures are not used in matches or in the Excel file, and a word’s recognition score does not mean the figure is correct for accounting purposes. To complete the reconciliation, use Excel or a text-based PDF. Recognition of Arabic-Indic digits such as ١٢٣ is still unreliable, so check all of them against the original image.',
     choose: 'Choose an image or PDF',
@@ -1046,7 +1051,7 @@ export const en: Messages = {
   visualTable: {
     title: 'Table row inventory',
     intro:
-      'An experimental step for delimiting one table in a PNG image and accounting for its rows. Link values to reviewed crops, and identify totals and unreadable rows. This record does not enter reconciliation yet.',
+      'An experimental path for delimiting one table in a PNG image and accounting for its rows. Link values to the parts of the image you reviewed, and identify total rows and rows that could not be read. This record does not enter the financial reconciliation.',
     choose: 'Select the entire table body without headers',
     rowCuts: 'Vertical row boundaries in pixels',
     columnCuts: 'Horizontal column boundaries in pixels',
@@ -1113,7 +1118,7 @@ export const en: Messages = {
   visualAccounting: {
     title: 'Use the table for transaction comparison',
     intro:
-      'An experimental path for one PNG with manually reviewed values and rows. Each value is checked again; unreadable cells remain for review.',
+      'An experimental path for reviewing one PNG image whose values and rows you have already reviewed. Each value is checked again, and cells that could not be read stay under review.',
     splitHint:
       'Review debit and credit as printed. A printed zero is a value; a blank or unreadable cell stays for review and is never inferred as zero.',
     exclusionHint:
@@ -1158,7 +1163,7 @@ export const en: Messages = {
   visualReview: {
     title: 'Value review record',
     intro:
-      'Select a word, choose its role and check it against the crop. Editing a value clears its previous review. This record saves your checks only; it does not approve transactions or matches.',
+      'Select the word and choose its type, then check it against the matching part of the original image. Changing a value cancels its earlier confirmation. This path records your review without approving any transaction or match.',
     family:
       'Saved value reviews currently support a single opaque PNG page up to 2 MB. Other formats remain reading drafts.',
     cellLabel: 'Review an image value',
@@ -1821,7 +1826,8 @@ export const en: Messages = {
     trialBalanceAndFinancialPosition: 'Trial balance and financial position',
     reviewAccountsDimensionsMappingSignsPeriodAndCurrency:
       'Review accounts, dimensions, mapping, signs, period and currency in four separate originals.',
-    introDetail: 'Equal totals alone do not prove that accounts are classified correctly.',
+    introDetail:
+      'Equal totals alone do not prove that accounts are classified correctly.',
     theResultIsConsistencyWithSuppliedPresentationEvidence:
       'The result is consistency with supplied presentation evidence only; it does not establish source authenticity, ledger completeness, fair presentation or accounting standards compliance.',
     currentFamilyWholePostClosingTrialBalanceOne:
@@ -1853,7 +1859,7 @@ export const en: Messages = {
       `; ${rows} rows read from the four files.`,
     ],
     cardConfirm: <T>(entity: T, start: T, end: T) => [
-      'I reviewed the trial balance, the proposed mapping, the independent presentation evidence and the financial position (each one\'s role, family and sole sheet) and their common scope in every field above: ',
+      "I reviewed the trial balance, the proposed mapping, the independent presentation evidence and the financial position (each one's role, family and sole sheet) and their common scope in every field above: ",
       entity,
       ', ',
       start,
@@ -1892,7 +1898,11 @@ export const en: Messages = {
     reviewDecisionEvidence: 'Review decision evidence',
     decisionReference: 'Decision reference',
     decisionReason: 'Decision reason',
-    lineFigures: ['Calculated', 'Reported', 'Difference, calculated minus reported'],
+    lineFigures: [
+      'Calculated',
+      'Reported',
+      'Difference, calculated minus reported',
+    ],
     allMappingMembersAndEvidence: 'All mapping members and evidence',
     mapping: 'Mapping',
     account: 'Account',

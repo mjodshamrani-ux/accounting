@@ -214,7 +214,7 @@ async function load(page, imb, c) {
   }
   await imb.locator('[data-imb-scope-confirm]').check();
   await imb
-    .getByRole('button', { name: /Check the bridges|افحص الجسور/ })
+    .getByRole('button', { name: /Check inventory movement|افحص حركة المخزون/ })
     .click();
   await imb.locator('[data-imb-result], [data-imb-error]').first().waitFor();
   await idle(page);
@@ -509,7 +509,9 @@ try {
     // result and needs a new confirmation before the next check.
     {
       const imb = await open(page, 'en');
-      const check = imb.getByRole('button', { name: 'Check the bridges' });
+      const check = imb.getByRole('button', {
+        name: 'Check inventory movement',
+      });
       const cleared = async () =>
         (await imb.locator('[data-imb-result]').count()) === 0 &&
         (await check.isDisabled());

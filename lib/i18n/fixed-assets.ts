@@ -25,7 +25,8 @@ const en = {
   title: 'Fixed asset reconciliation',
   intro:
     'Compare cost, accumulated depreciation, impairment and carrying amount.',
-  introDetail: 'Each component, account and supporting evidence is checked separately; a matching carrying amount does not mean its components match.',
+  introDetail:
+    'Each component, account and supporting evidence is checked separately; a matching carrying amount does not mean its components match.',
   claim:
     'This checks supplied component consistency. It does not calculate depreciation, useful life or valuation, create postings, establish existence or ownership, authenticate sources or certify ERP completeness.',
   family:
@@ -243,9 +244,9 @@ const ar: typeof en = {
   ...controls(stockCopy.ar),
   scopePrefix: 'نطاق الأصول: ',
   title: 'تسوية الأصول الثابتة',
-  intro:
-    'قارن تكلفة الأصول وإهلاكها وانخفاض قيمتها وقيمتها الدفترية.',
-  introDetail: 'يُفحص كل مكون وحساب ودليله على حدة؛ فتطابق القيمة الدفترية لا يعني تطابق مكوناتها.',
+  intro: 'قارن تكلفة الأصول ومجمع إهلاكها وانخفاض قيمتها وقيمتها الدفترية.',
+  introDetail:
+    'يُفحص كل مكون وحساب ودليله على حدة؛ فتطابق القيمة الدفترية لا يعني تطابق مكوناتها.',
   claim:
     'هذا فحص اتساق المكونات المقدمة. لا يحتسب استهلاكًا أو عمرًا أو تقييمًا، ولا ينشئ قيودًا أو يثبت الوجود أو الملكية أو أصالة المصادر أو اكتمال نظام المنشأة.',
   family:

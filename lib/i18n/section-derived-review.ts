@@ -4,7 +4,7 @@ const copy = {
     close: 'إغلاق مراجعة اشتقاق مراجع أقسام PDF',
     title: 'قراءة مشتقة من أقسام PDF بمراجعة صريحة',
     intro:
-      'حدد اقتراحات المرجع التي راجعتها، وسجل قرار المراجع، ثم طبّق القرار لإنشاء ملفات مشتقة منفصلة. لا تلحق هذه اللوحة الملفات بالتسوية المالية تلقائياً.',
+      'حدد المراجع المقترحة التي راجعتها، وسجل قرار المراجعة، ثم طبقه لإنشاء ملفات مشتقة مستقلة. لا تُضاف هذه الملفات تلقائيًا إلى مسار التسوية المالية.',
     source: 'مصدر PDF المحدد',
     supplier: 'المورد',
     ledger: 'دفتر الأستاذ',
@@ -78,7 +78,7 @@ const copy = {
     close: 'Close PDF section derivative review',
     title: 'Explicitly reviewed PDF section derivative',
     intro:
-      'Select the reference proposals you reviewed, record the reviewer decision, then apply it to create separate derived files. This panel does not automatically attach them to financial reconciliation.',
+      'Select the proposed references you reviewed, record the review decision, then apply it to create separate derived files. These files are not added to the financial reconciliation workflow automatically.',
     source: 'Selected PDF source',
     supplier: 'Supplier',
     ledger: 'Ledger',

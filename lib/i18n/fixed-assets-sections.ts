@@ -4,12 +4,16 @@ const en = {
     'Review asset value components by category and compare them with their general ledger balances.',
   detail: [
     'The review needs three files: the sectioned asset register; a map linking asset categories and value components to accounts for a stated period; and the general ledger balances.',
-    'Each register section gives the entity, asset ledger, currency, date, location and category, the column headings, the cost, depreciation, impairment and carrying amount rows, any totals, and the end of the section.',
+    'Each register section gives the entity, asset ledger, currency, date, location and category, the column headings, the cost, accumulated depreciation, impairment and carrying amount rows, any totals, and the end of the section.',
     'Value components are compared with the accounts they are linked to; depreciation is not calculated and missing components are not inferred.',
   ],
   limits:
     'For review only; no decisions are recorded. Decisions, the session and the Excel export stay in the main reconciliation workflow. Consistent means the supplied data meets the check rules; it is not an audit opinion. A component that cannot be mapped stops the check of the accounts it could affect, and only those.',
-  roles: ['Register by section', 'Category account map', 'GL balances'],
+  roles: [
+    'Sectioned asset register',
+    'Asset category account map',
+    'General ledger balances',
+  ],
   headers: 'Headers',
   sectionHeaders:
     'Section, ID; the labels Entity, Asset ledger, Currency, As of, Location, Category; the columns Asset ID, Asset dimensions, Component, Amount, Valuation reference; Section total, component, amount; End section, ID',
@@ -24,7 +28,7 @@ const en = {
     asOf: 'As of (YYYY-MM-DD)',
   } as Record<string, string>,
   confirmScope: 'The scope is confirmed',
-  check: 'Review the register',
+  check: 'Check the asset register',
   cancel: 'Cancel',
   empty: 'No file',
   failed:
@@ -48,7 +52,7 @@ const en = {
     sections: number,
     assets: number,
   ) =>
-    `${accounts} accounts: ${consistent} consistent, ${difference} with a difference, ${missing} missing, ${held} held. ${sections} sections, ${assets} assets.`,
+    `Accounts: ${accounts} — consistent: ${consistent} — with differences: ${difference} — missing: ${missing} — check stopped: ${held}. Sections: ${sections} — assets: ${assets}.`,
   runTitle: 'Held for every account',
   status: {
     read: 'Read',
@@ -60,7 +64,7 @@ const en = {
   } as Record<string, string>,
   components: {
     cost: 'Cost',
-    depreciation: 'Depreciation',
+    depreciation: 'Accumulated depreciation',
     impairment: 'Impairment',
     carrying: 'Carrying amount',
   } as Record<string, string>,
@@ -130,7 +134,7 @@ const en = {
     'Asset ID',
     'Dimensions',
     'Cost',
-    'Depreciation',
+    'Accumulated depreciation',
     'Impairment',
     'Carrying amount',
     'Rows',
@@ -154,12 +158,12 @@ const ar: typeof en = {
     'راجع مكونات قيمة الأصول بحسب فئاتها، وقارنها بأرصدة حساباتها في الأستاذ العام.',
   detail: [
     'تتطلب المراجعة ثلاثة ملفات: سجل الأصول المبوب، وخريطة ربط فئات الأصول ومكونات قيمتها بالحسابات خلال فترة محددة، وأرصدة الأستاذ العام.',
-    'يتضمن كل قسم في السجل بيانات المنشأة ودفتر الأصول والعملة والتاريخ والموقع والفئة، وعناوين الأعمدة، وصفوف التكلفة والإهلاك والانخفاض والقيمة الدفترية، والمجاميع إن وجدت، ونهاية القسم.',
+    'يتضمن كل قسم في السجل بيانات المنشأة ودفتر الأصول والعملة والتاريخ والموقع والفئة، وعناوين الأعمدة، وصفوف التكلفة ومجمع الإهلاك وانخفاض القيمة والقيمة الدفترية، والمجاميع إن وجدت، ونهاية القسم.',
     'تُقارن مكونات القيمة بالحسابات المرتبطة بها دون احتساب الإهلاك أو استنتاج مكونات غير متوفرة.',
   ],
   limits:
     'للمراجعة فقط، دون تسجيل قرارات. تبقى القرارات والجلسة وتصدير Excel في مسار المطابقة الرئيسي. ويعني الاتساق توافق البيانات المقدمة مع قواعد الفحص، ولا يمثل رأيًا تدقيقيًا. ويوقف تعذر ربط أحد المكونات فحص الحسابات التي قد تتأثر به دون غيرها.',
-  roles: ['السجل بالأقسام', 'خريطة حسابات الفئات', 'أرصدة GL'],
+  roles: ['سجل الأصول المبوب', 'خريطة حسابات فئات الأصول', 'أرصدة الأستاذ العام'],
   headers: 'العناوين',
   sectionHeaders:
     'Section والرقم؛ والتسميات Entity وAsset ledger وCurrency وAs of وLocation وCategory؛ والأعمدة Asset ID وAsset dimensions وComponent وAmount وValuation reference؛ وSection total والمكون والمبلغ؛ وEnd section والرقم',
@@ -174,7 +178,7 @@ const ar: typeof en = {
     asOf: 'كما في (YYYY-MM-DD)',
   },
   confirmScope: 'النطاق مؤكد',
-  check: 'راجع السجل',
+  check: 'افحص سجل الأصول',
   cancel: 'ألغِ',
   empty: 'لا ملف',
   failed: 'تعذرت مراجعة السجل. راجع الملفات والنطاق؛ لم يُعرض شيء.',
@@ -197,7 +201,7 @@ const ar: typeof en = {
     sections,
     assets,
   ) =>
-    `${accounts} حسابًا: ${consistent} متسقة، و${difference} بفرق، و${missing} ناقصة، و${held} محجوزة. ${sections} قسمًا، و${assets} أصلًا.`,
+    `الحسابات: ${accounts} — متسقة: ${consistent} — بها فروق: ${difference} — ناقصة: ${missing} — متوقفة عن الفحص: ${held}. الأقسام: ${sections} — الأصول: ${assets}.`,
   runTitle: 'محجوز لكل الحسابات',
   status: {
     read: 'مقروء',
@@ -209,8 +213,8 @@ const ar: typeof en = {
   },
   components: {
     cost: 'التكلفة',
-    depreciation: 'الاستهلاك',
-    impairment: 'الانخفاض',
+    depreciation: 'مجمع الإهلاك',
+    impairment: 'انخفاض القيمة',
     carrying: 'القيمة الدفترية',
   },
   codes: {
@@ -278,8 +282,8 @@ const ar: typeof en = {
     'رقم الأصل',
     'الأبعاد',
     'التكلفة',
-    'الاستهلاك',
-    'الانخفاض',
+    'مجمع الإهلاك',
+    'انخفاض القيمة',
     'القيمة الدفترية',
     'الصفوف',
     'مرجع التقييم',
