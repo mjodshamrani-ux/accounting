@@ -501,7 +501,13 @@ export async function verifyAsset(
     .getByLabel('Asset scope Map version', { exact: true })
     .fill('changed');
   assert.equal(await status.count(), 0);
-  assert.equal(await button('Export asset evidence').isEnabled(), false);
+  // Since R3 the export is drawn with its result only: once the change
+  // drops the result it is gone, or closed where a page still draws it.
+  assert.ok(
+    !(await button('Export asset evidence').count()) ||
+      !(await button('Export asset evidence').isEnabled()),
+    'no export without a current result',
+  );
   assert.equal(sheets.length, 10, 'every downloaded workpaper checked');
   const result = {
     scopeCard: true,

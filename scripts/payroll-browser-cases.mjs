@@ -616,7 +616,13 @@ export async function verifyPayroll(page, url, out = 'work/payroll/browser') {
     .getByLabel('Payroll scope Map version', { exact: true })
     .fill('changed');
   assert.equal(await status.count(), 0);
-  assert.equal(await button('Export payroll evidence').isEnabled(), false);
+  // Since R3 the export is drawn with its result only: once the change
+  // drops the result it is gone, or closed where a page still draws it.
+  assert.ok(
+    !(await button('Export payroll evidence').count()) ||
+      !(await button('Export payroll evidence').isEnabled()),
+    'no export without a current result',
+  );
   assert.equal(sheets.length, 13, 'every downloaded workpaper checked');
   const result = {
     scopeCard: true,
