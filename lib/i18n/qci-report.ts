@@ -10,11 +10,19 @@ export const qciReportCopy: Record<
     wrongMatch: string;
     missedMatch: string;
     balanceIssue: string;
+    reasonFileRead: string;
+    reasonColumnMapping: string;
+    reasonSaveExport: string;
+    reasonSlowOrTimeout: string;
+    reasonOther: string;
     dialogTitle: string;
     preview: string;
     privacyNotice: string;
     copy: string;
     download: string;
+    copied: string;
+    downloaded: string;
+    copyFailed: string;
     close: string;
   }
 > = {
@@ -25,12 +33,20 @@ export const qciReportCopy: Record<
     wrongMatch: 'مطابقة غير صحيحة',
     missedMatch: 'مطابقة لم يكتشفها المحرك',
     balanceIssue: 'فرق أو رصيد غير صحيح',
+    reasonFileRead: 'مشكلة في قراءة الملف',
+    reasonColumnMapping: 'مشكلة في تحديد الأعمدة',
+    reasonSaveExport: 'مشكلة في الحفظ أو التصدير',
+    reasonSlowOrTimeout: 'بطء أو توقف أثناء المعالجة',
+    reasonOther: 'مشكلة أخرى',
     dialogTitle: 'ما المشكلة التي واجهتها؟',
     preview: 'راجع التقرير قبل مشاركته',
     privacyNotice:
       'يتضمن التقرير معلومات تقنية محدودة، دون ملفاتك أو بيانات معاملاتك.',
     copy: 'انسخ التقرير',
     download: 'نزّل التقرير',
+    copied: 'تم نسخ التقرير.',
+    downloaded: 'بدأ تنزيل التقرير.',
+    copyFailed: 'تعذر نسخ التقرير. يمكنك تنزيله بدلًا من ذلك.',
     close: 'أغلق',
   },
   en: {
@@ -40,12 +56,20 @@ export const qciReportCopy: Record<
     wrongMatch: 'Incorrect match',
     missedMatch: 'Missed match',
     balanceIssue: 'Incorrect balance or difference',
+    reasonFileRead: 'File reading issue',
+    reasonColumnMapping: 'Column mapping issue',
+    reasonSaveExport: 'Save or export issue',
+    reasonSlowOrTimeout: 'Slow processing or timeout',
+    reasonOther: 'Other issue',
     dialogTitle: 'What issue did you encounter?',
     preview: 'Review the report before sharing',
     privacyNotice:
       'This report includes limited technical information, without your files or transaction data.',
     copy: 'Copy report',
     download: 'Download report',
+    copied: 'Report copied.',
+    downloaded: 'Report download started.',
+    copyFailed: 'Could not copy the report. You can download it instead.',
     close: 'Close',
   },
 };

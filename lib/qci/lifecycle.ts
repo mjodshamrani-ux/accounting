@@ -28,6 +28,43 @@ import {
 import { APP_VERSION } from '../brand.ts';
 
 const MAX_IN_MEMORY_EVENTS = 20;
+const MAX_DEDUP_KEYS = 200;
+
+export type QciLogicalOperationCounts = Readonly<{
+  started: number;
+  terminal: number;
+  deduplicated: number;
+  byStatus: Readonly<Record<QciStatus, number>>;
+  byWorkspace: Readonly<
+    Partial<Record<QciWorkspace, Readonly<{ started: number; terminal: number }>>>
+  >;
+}>;
+
+type SequencedEvent = Readonly<{
+  seq: number;
+  event: QciTechnicalAttemptEvent;
+}>;
+
+type WorkspaceAttributionState = {
+  latestEvent?: QciTechnicalAttemptEvent;
+  latestTerminal?: SequencedEvent;
+  latestError?: SequencedEvent;
+  latestResult?: SequencedEvent;
+};
+
+function createEmptyStatusCounts(): Record<QciStatus, number> {
+  return {
+    completed: 0,
+    blocked_by_contract: 0,
+    invalid_input: 0,
+    cancelled: 0,
+    timeout: 0,
+    worker_fault: 0,
+    validation_failed: 0,
+    internal_fault: 0,
+    unknown: 0,
+  };
+}
 
 export type QciAttemptStartInput = {
   workspace: QciWorkspace;
@@ -73,9 +110,23 @@ function nowMs(): number {
 
 export function createQciLifecycleStore() {
   const events: QciTechnicalAttemptEvent[] = [];
-  const latestByWorkspace = new Map<QciWorkspace, QciTechnicalAttemptEvent>();
+  const attributionByWorkspace = new Map<
+    QciWorkspace,
+    WorkspaceAttributionState
+  >();
+  const seenKeysQueue: string[] = [];
+  const seenKeysSet = new Set<string>();
   const listeners = new Set<() => void>();
   let activeWorkspace: QciWorkspace = 'supplier';
+  let sequence = 0;
+  let startedCount = 0;
+  let terminalCount = 0;
+  let deduplicatedCount = 0;
+  let statusCounts = createEmptyStatusCounts();
+  const workspaceCounts = new Map<
+    QciWorkspace,
+    { started: number; terminal: number }
+  >();
 
   const notify = () => {
     for (const listener of listeners) {
@@ -87,16 +138,67 @@ export function createQciLifecycleStore() {
     }
   };
 
+  const getOrCreateWorkspaceState = (
+    workspace: QciWorkspace,
+  ): WorkspaceAttributionState => {
+    let state = attributionByWorkspace.get(workspace);
+    if (!state) {
+      state = {};
+      attributionByWorkspace.set(workspace, state);
+    }
+    return state;
+  };
+
   const pushEvent = (candidate: unknown): QciTechnicalAttemptEvent | null => {
     const validated = validateQciAttemptEvent(candidate);
     if (!validated.ok) return null;
-    events.push(validated.value);
+    const ev = validated.value;
+    const dedupKey = `${ev.attempt_nonce}:${ev.kind}`;
+    if (seenKeysSet.has(dedupKey)) {
+      deduplicatedCount += 1;
+      return null;
+    }
+    seenKeysSet.add(dedupKey);
+    seenKeysQueue.push(dedupKey);
+    if (seenKeysQueue.length > MAX_DEDUP_KEYS) {
+      const evicted = seenKeysQueue.shift();
+      if (evicted !== undefined) seenKeysSet.delete(evicted);
+    }
+
+    events.push(ev);
     if (events.length > MAX_IN_MEMORY_EVENTS) {
       events.splice(0, events.length - MAX_IN_MEMORY_EVENTS);
     }
-    latestByWorkspace.set(validated.value.workspace, validated.value);
+
+    const wsCount = workspaceCounts.get(ev.workspace) ?? {
+      started: 0,
+      terminal: 0,
+    };
+    const wsState = getOrCreateWorkspaceState(ev.workspace);
+    wsState.latestEvent = ev;
+
+    if (ev.kind === 'started') {
+      startedCount += 1;
+      wsCount.started += 1;
+    } else {
+      terminalCount += 1;
+      wsCount.terminal += 1;
+      statusCounts[ev.status] += 1;
+      const seq = ++sequence;
+      const entry: SequencedEvent = { seq, event: ev };
+      wsState.latestTerminal = entry;
+      if (ev.status === 'completed') {
+        wsState.latestResult = entry;
+      } else if (ev.status !== 'cancelled') {
+        // Record genuine failures/refusals separately from cancellations and
+        // completed results so an active result is not overwritten by a failed
+        // replacement upload, and a cancellation never masquerades as a fault.
+        wsState.latestError = entry;
+      }
+    }
+    workspaceCounts.set(ev.workspace, wsCount);
     notify();
-    return validated.value;
+    return ev;
   };
 
   function beginAttempt(input: QciAttemptStartInput): QciAttemptHandle {
@@ -133,7 +235,10 @@ export function createQciLifecycleStore() {
       code: QciErrorCode,
       override?: QciAttemptTerminalOverride,
     ): boolean => {
-      if (settled) return false;
+      if (settled) {
+        deduplicatedCount += 1;
+        return false;
+      }
       settled = true;
       const elapsed: QciDurationBucket = bucketDurationMs(
         Math.max(0, nowMs() - startedAt),
@@ -165,7 +270,7 @@ export function createQciLifecycleStore() {
     };
   }
 
-  /** Records an immediate single-shot local refusal or load failure (e.g. file limit, unsupported format, lazy load fail). */
+  /** Records an immediate single-shot local refusal or load failure (e.g. file limit, empty file, unsupported format, lazy load fail). */
   function recordImmediateFailure(input: {
     workspace: QciWorkspace;
     operation: QciOperation;
@@ -208,12 +313,13 @@ export function createQciLifecycleStore() {
   function getLatestForWorkspace(
     workspace: QciWorkspace,
   ): QciTechnicalAttemptEvent | undefined {
-    return latestByWorkspace.get(workspace);
+    return attributionByWorkspace.get(workspace)?.latestEvent;
   }
 
   function buildReportForWorkspace(input: {
     workspace: QciWorkspace;
     category_code: QciReportCategory;
+    reportContext?: 'error' | 'result';
     operation?: QciOperation;
     phase?: QciPhase;
     subfamily?: QciSubfamily;
@@ -226,13 +332,36 @@ export function createQciLifecycleStore() {
     row_bucket?: QciRowBucket;
     duration_bucket?: QciDurationBucket;
   }): QciDiagnosticReport {
-    const latest = latestByWorkspace.get(input.workspace);
-    // An error report must not inherit a stale prior completed/NONE worker run
-    // when a subsequent local UI error failed without a failing worker call.
-    const latestRelevant =
-      input.category_code === 'error_report' && latest?.status === 'completed'
-        ? undefined
-        : latest;
+    const context: 'error' | 'result' =
+      input.reportContext ??
+      (input.category_code === 'error_report' ? 'error' : 'result');
+    const wsState = attributionByWorkspace.get(input.workspace);
+
+    // Separate error and result attribution strictly:
+    // - Error context uses the latest workspace error ONLY when no newer
+    //   completed attempt superseded it (prevents stale resolved timeouts or
+    //   prior completed runs from leaking into a fresh local error).
+    // - Result context uses the latest completed workspace attempt so a later
+    //   cancelled action or rejected replacement upload never overwrites the
+    //   visible result's attribution.
+    let latestRelevant: QciTechnicalAttemptEvent | undefined;
+    if (context === 'error') {
+      if (
+        wsState?.latestError &&
+        (!wsState.latestResult ||
+          wsState.latestError.seq > wsState.latestResult.seq)
+      ) {
+        latestRelevant = wsState.latestError.event;
+      }
+    } else if (wsState?.latestResult) {
+      latestRelevant = wsState.latestResult.event;
+    } else if (
+      input.status === 'blocked_by_contract' &&
+      wsState?.latestError
+    ) {
+      latestRelevant = wsState.latestError.event;
+    }
+
     const derivedStatus: QciStatus =
       input.status ??
       (latestRelevant && latestRelevant.kind === 'terminal'
@@ -262,7 +391,7 @@ export function createQciLifecycleStore() {
       duration_bucket:
         input.duration_bucket ?? latestRelevant?.duration_bucket ?? 'unknown',
       example_state:
-        input.category_code === 'error_report' &&
+        context === 'error' &&
         latestRelevant?.kind === 'terminal' &&
         latestRelevant.example_state !== 'unknown'
           ? latestRelevant.example_state
@@ -272,11 +401,34 @@ export function createQciLifecycleStore() {
     });
   }
 
+  function getLogicalOperationCounts(): QciLogicalOperationCounts {
+    const byWorkspace: Partial<
+      Record<QciWorkspace, Readonly<{ started: number; terminal: number }>>
+    > = {};
+    for (const [ws, counts] of workspaceCounts.entries()) {
+      byWorkspace[ws] = { started: counts.started, terminal: counts.terminal };
+    }
+    return {
+      started: startedCount,
+      terminal: terminalCount,
+      deduplicated: deduplicatedCount,
+      byStatus: { ...statusCounts },
+      byWorkspace,
+    };
+  }
+
+  function clearWorkspace(workspace: QciWorkspace): void {
+    attributionByWorkspace.delete(workspace);
+    notify();
+  }
+
   return {
     beginAttempt,
     recordImmediateFailure,
     getLatestForWorkspace,
     buildReportForWorkspace,
+    getLogicalOperationCounts,
+    clearWorkspace,
     setActiveWorkspace: (workspace: QciWorkspace) => {
       activeWorkspace = workspace;
     },
@@ -284,7 +436,15 @@ export function createQciLifecycleStore() {
     getEvents: (): readonly QciTechnicalAttemptEvent[] => [...events],
     clear: () => {
       events.length = 0;
-      latestByWorkspace.clear();
+      attributionByWorkspace.clear();
+      seenKeysQueue.length = 0;
+      seenKeysSet.clear();
+      workspaceCounts.clear();
+      sequence = 0;
+      startedCount = 0;
+      terminalCount = 0;
+      deduplicatedCount = 0;
+      statusCounts = createEmptyStatusCounts();
       activeWorkspace = 'supplier';
       notify();
     },
@@ -304,8 +464,8 @@ export type QciLifecycleStore = ReturnType<typeof createQciLifecycleStore>;
 export const qciLifecycle: QciLifecycleStore = createQciLifecycleStore();
 
 /**
- * Records a pre-worker file-size or format refusal strictly from file size and
- * extension token (never retaining filename or file content).
+ * Records a pre-worker file-size, empty-file, or format refusal strictly from
+ * file size and extension token (never retaining filename or file content).
  */
 export function recordQciPreReadRejection(input: {
   workspace: QciWorkspace;
@@ -316,15 +476,19 @@ export function recordQciPreReadRejection(input: {
 }): void {
   try {
     const target = input.store ?? qciLifecycle;
-    const sizeViolation =
-      input.file.size <= 0 || input.file.size > input.maxBytes;
+    const code: QciErrorCode =
+      input.file.size > input.maxBytes
+        ? 'INPUT_FILE_LIMIT'
+        : input.file.size <= 0
+          ? 'EMPTY_FILE'
+          : 'UNSUPPORTED_FORMAT';
     target.recordImmediateFailure({
       workspace: input.workspace,
       operation: 'read',
       phase: 'read',
       subfamily: input.subfamily ?? 'default',
       status: 'invalid_input',
-      code: sizeViolation ? 'INPUT_FILE_LIMIT' : 'UNSUPPORTED_FORMAT',
+      code,
       filename: input.file.name,
       sizeBytes: input.file.size,
       example_state: 'real',

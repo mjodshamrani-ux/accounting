@@ -105,6 +105,12 @@
   font-size: 0.875rem;
 }
 
+.qci-report__status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-label);
+}
+
 @media print {
   .qci-report {
     display: none !important;

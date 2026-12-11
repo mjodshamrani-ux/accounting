@@ -110,6 +110,7 @@ export const QCI_ERROR_CODES = [
   'ENGINE_LOAD_FAILED',
   'WORKSPACE_LOAD_FAILED',
   'INPUT_FILE_LIMIT',
+  'EMPTY_FILE',
   'UNSUPPORTED_FORMAT',
   'PDF_IMAGE_CONTENT',
   'PDF_NO_EXTRACTABLE_TEXT',
@@ -138,6 +139,11 @@ export const QCI_REPORT_CATEGORIES = [
   'wrong_match',
   'missed_match',
   'balance_issue',
+  'file_read_issue',
+  'column_mapping_issue',
+  'save_export_issue',
+  'slow_or_timeout',
+  'other',
 ] as const;
 export type QciReportCategory = (typeof QCI_REPORT_CATEGORIES)[number];
 
@@ -302,6 +308,7 @@ export const QCI_STATUS_CODES: Readonly<Record<QciStatus, ReadonlySet<QciErrorCo
   ]),
   invalid_input: new Set<QciErrorCode>([
     'INPUT_FILE_LIMIT',
+    'EMPTY_FILE',
     'UNSUPPORTED_FORMAT',
     'SAVE_FAILED',
     'RESTORE_FAILED',

@@ -188,12 +188,37 @@ try {
       assert.equal(parsed.value.example_state, 'example');
     }
 
-    // Exercise Copy & Download on pilot workspaces (Supplier, Bank, Allocation)
+    // Exercise Copy & Download + approved feedback text on pilot workspaces (Supplier, Bank, Allocation)
     if (['supplier', 'bank', 'allocation'].includes(domain)) {
+      if (domain === 'supplier') {
+        // Verify all 8 approved Arabic reasons are present and switchable
+        for (const [label, expectedCategory] of [
+          ['مشكلة في قراءة الملف', 'file_read_issue'],
+          ['مشكلة في تحديد الأعمدة', 'column_mapping_issue'],
+          ['مشكلة في الحفظ أو التصدير', 'save_export_issue'],
+          ['بطء أو توقف أثناء المعالجة', 'slow_or_timeout'],
+          ['مشكلة أخرى', 'other'],
+          ['فرق أو رصيد غير صحيح', 'balance_issue'],
+        ]) {
+          await dialog.getByLabel(label).check();
+          const switched = parseAndValidateQciReportJson(
+            (await dialog.locator('[data-qci-report-json]').innerText()).trim(),
+          );
+          assert.equal(switched.ok, true);
+          if (switched.ok) {
+            assert.equal(switched.value.category_code, expectedCategory);
+          }
+        }
+      }
+
       await dialog.locator('[data-qci-copy]').click();
       await dialog
         .locator('[data-qci-copy][data-copied="true"]')
         .waitFor({ timeout: 5000 });
+      assert.equal(
+        (await dialog.locator('[data-qci-feedback="copied"]').innerText()).trim(),
+        'تم نسخ التقرير.',
+      );
       const copiedText = await page.evaluate(() => navigator.clipboard.readText());
       assert.equal(copiedText, previewJson);
 
@@ -201,6 +226,12 @@ try {
         page.waitForEvent('download'),
         dialog.locator('[data-qci-download]').click(),
       ]);
+      assert.equal(
+        (
+          await dialog.locator('[data-qci-feedback="downloaded"]').innerText()
+        ).trim(),
+        'بدأ تنزيل التقرير.',
+      );
       const downloadedText = await readDownloadText(download);
       assert.equal(downloadedText, previewJson);
       assert.equal(parseAndValidateQciReportJson(downloadedText).ok, true);
@@ -246,6 +277,92 @@ try {
     assert.equal(parsedErr.value.format, 'other');
     assert.equal(parsedErr.value.example_state, 'real');
   }
+
+  // 2b. Zero-byte empty-file canary path in Allocation workspace -> EMPTY_FILE (never INPUT_FILE_LIMIT)
+  const allocPanel = await openDomainWorkspace(page, 'allocation', {
+    requiredSources: false,
+  });
+  const allocInput = allocPanel
+    .locator('input[type="file"][accept=".csv,.xlsx"]')
+    .first();
+  await allocInput.setInputFiles({
+    name: `empty-${CANARY}.csv`,
+    mimeType: 'text/csv',
+    buffer: Buffer.alloc(0),
+  });
+  const allocErrReport = allocPanel
+    .locator('[data-qci-report="allocation"][data-qci-variant="error"]')
+    .first();
+  await allocErrReport.waitFor({ state: 'visible', timeout: 15000 });
+  await allocErrReport.locator('[data-qci-report-trigger]').click();
+  const allocErrJson = (
+    await allocErrReport.locator('[data-qci-report-json]').innerText()
+  ).trim();
+  assert.equal(
+    allocErrJson.includes(CANARY),
+    false,
+    'Canary leaked into Allocation empty-file error report',
+  );
+  const parsedAllocErr = parseAndValidateQciReportJson(allocErrJson);
+  assert.equal(parsedAllocErr.ok, true);
+  if (parsedAllocErr.ok) {
+    assert.equal(parsedAllocErr.value.workspace, 'allocation');
+    assert.equal(parsedAllocErr.value.category_code, 'error_report');
+    assert.equal(parsedAllocErr.value.status, 'invalid_input');
+    assert.equal(parsedAllocErr.value.code, 'EMPTY_FILE');
+    assert.equal(parsedAllocErr.value.format, 'csv');
+    assert.equal(parsedAllocErr.value.example_state, 'real');
+  }
+  // Selecting an operational reason in error variant updates category_code while preserving EMPTY_FILE
+  await allocErrReport.getByLabel('مشكلة في قراءة الملف').check();
+  const parsedAllocRefined = parseAndValidateQciReportJson(
+    (await allocErrReport.locator('[data-qci-report-json]').innerText()).trim(),
+  );
+  assert.equal(parsedAllocRefined.ok, true);
+  if (parsedAllocRefined.ok) {
+    assert.equal(parsedAllocRefined.value.category_code, 'file_read_issue');
+    assert.equal(parsedAllocRefined.value.status, 'invalid_input');
+    assert.equal(parsedAllocRefined.value.code, 'EMPTY_FILE');
+  }
+  // Verify copy-failed fallback feedback when clipboard rejects
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: () => Promise.reject(new Error('denied')),
+      },
+    });
+  });
+  await allocErrReport.locator('[data-qci-copy]').click();
+  assert.equal(
+    (
+      await allocErrReport
+        .locator('[data-qci-feedback="copy_failed"]')
+        .innerText()
+    ).trim(),
+    'تعذر نسخ التقرير. يمكنك تنزيله بدلًا من ذلك.',
+  );
+
+  // 2c. Workspace switch isolation: after Bank & Allocation errors, switch to Clearing and
+  //     verify Clearing's retained result report has zero cross-workspace contamination.
+  const clearPanel = await openDomainWorkspace(page, 'clearing', {
+    requiredSources: false,
+  });
+  const clearResultBox = clearPanel
+    .locator('[data-qci-report="clearing"][data-qci-variant="result"]')
+    .first();
+  await clearResultBox.waitFor({ state: 'visible', timeout: 15000 });
+  await clearResultBox.locator('[data-qci-report-trigger]').click();
+  const parsedClear = parseAndValidateQciReportJson(
+    (await clearResultBox.locator('[data-qci-report-json]').innerText()).trim(),
+  );
+  assert.equal(parsedClear.ok, true);
+  if (parsedClear.ok) {
+    assert.equal(parsedClear.value.workspace, 'clearing');
+    assert.equal(parsedClear.value.status, 'completed');
+    assert.equal(parsedClear.value.code, 'NONE');
+  }
+  await page.keyboard.press('Escape');
 
   // 3. Verify zero QCI storage writes (localStorage/sessionStorage/cookies)
   const storageDump = await page.evaluate(() => ({

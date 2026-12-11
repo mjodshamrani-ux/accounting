@@ -400,6 +400,11 @@ const required = [
   // UX-9: what the first page loads, and each workspace loaded on first choice.
   'test:startup-weight',
   'test:browser:workspace-loading',
+  // QCI-1: Antigravity hook enforcement, strict diagnostic DTO/lifecycle/dedup tests,
+  // and 12-workspace local diagnostic preview + privacy-canary browser check.
+  'test:agents-hooks',
+  'test:qci',
+  'test:browser:qci',
 ];
 const deployed = ['build', ...deployGated].flatMap(
   (name) => workflow.jobs[name].steps,

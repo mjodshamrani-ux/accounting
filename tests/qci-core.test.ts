@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { qciReportCopy } from '../lib/i18n/qci-report.ts';
 import {
   APP_VERSION,
 } from '../lib/brand.ts';
@@ -747,7 +748,7 @@ void test('Hardening (planted review regressions): Proxy TOCTOU, unknown/NONE co
   assert.equal(errReport.status, 'unknown');
   assert.equal(errReport.code, 'UNKNOWN');
 
-  // 4. Empty (0-byte) valid-format file records INPUT_FILE_LIMIT (not UNSUPPORTED_FORMAT)
+  // 4. Empty (0-byte) file records EMPTY_FILE (never INPUT_FILE_LIMIT or UNSUPPORTED_FORMAT)
   store.clear();
   recordQciPreReadRejection({
     workspace: 'allocation',
@@ -755,8 +756,27 @@ void test('Hardening (planted review regressions): Proxy TOCTOU, unknown/NONE co
     maxBytes: 8 * 1024 * 1024,
     store,
   });
-  assert.equal(store.getEvents().at(-1)!.code, 'INPUT_FILE_LIMIT');
+  assert.equal(store.getEvents().at(-1)!.status, 'invalid_input');
+  assert.equal(store.getEvents().at(-1)!.code, 'EMPTY_FILE');
   assert.equal(store.getEvents().at(-1)!.format, 'csv');
+
+  // Over-limit file still records INPUT_FILE_LIMIT; non-empty bad extension records UNSUPPORTED_FORMAT
+  recordQciPreReadRejection({
+    workspace: 'allocation',
+    file: { name: 'huge.xlsx', size: 9 * 1024 * 1024 },
+    maxBytes: 8 * 1024 * 1024,
+    store,
+  });
+  assert.equal(store.getEvents().at(-1)!.code, 'INPUT_FILE_LIMIT');
+  assert.equal(store.getEvents().at(-1)!.size_bucket, 'over');
+
+  recordQciPreReadRejection({
+    workspace: 'allocation',
+    file: { name: 'notes.txt', size: 128 },
+    maxBytes: 8 * 1024 * 1024,
+    store,
+  });
+  assert.equal(store.getEvents().at(-1)!.code, 'UNSUPPORTED_FORMAT');
 
   // 5. ok: true with visible source-error / held / blocked is never conflated with clean completion
   assert.deepEqual(classifyQciVisibleResult('source-error'), {
@@ -812,4 +832,258 @@ void test('Hardening (planted review regressions): Proxy TOCTOU, unknown/NONE co
   assert.equal(crashEvents.length, 2);
   assert.equal(crashEvents[1]!.status, 'worker_fault');
   assert.equal(crashEvents[1]!.code, 'WORKER_CRASH');
+});
+
+void test('Logical-operation counting, deduplication, and diagnostic attribution across retries, cancellations, workspace switches, and stale results', async () => {
+  const store = createQciLifecycleStore();
+
+  // 1. Retries: failure followed by retry success produces exact logical counts (2 started, 2 terminal)
+  //    and supersedes the resolved prior timeout so a later local error never inherits stale WORKER_TIMEOUT.
+  let attemptNum = 0;
+  const retryClient = createWorkerClient(
+    () =>
+      makeMockPort((msg, port) => {
+        if (msg.action === 'ready') {
+          emitMsg(port, {
+            channel: WORKER_CHANNEL,
+            id: msg.id,
+            action: 'ready',
+            ok: true,
+            value: { version: ENGINE_VERSION },
+          });
+          return;
+        }
+        attemptNum += 1;
+        if (attemptNum === 1) {
+          // First attempt: simulate worker crash (onerror)
+          queueMicrotask(() => {
+            (port.onerror as ((ev: Event) => void) | null)?.(new Event('error'));
+          });
+          return;
+        }
+        // Second attempt (retry): succeeds cleanly
+        queueMicrotask(() => {
+          emitMsg(port, {
+            channel: WORKER_CHANNEL,
+            id: msg.id,
+            action: msg.action,
+            ok: true,
+            value: {
+              name: 'retry.csv',
+              original: new ArrayBuffer(1),
+              sha256: 'b'.repeat(64),
+              sheets: [
+                {
+                  name: 'S1',
+                  rows: [['a'], ['b']],
+                  formulaRows: [],
+                  hiddenRows: [],
+                },
+              ],
+            },
+          });
+        });
+      }),
+    5000,
+    store,
+  );
+
+  store.setActiveWorkspace('supplier');
+  await assert.rejects(
+    retryClient.request('read', { name: 'retry.csv', buffer: new ArrayBuffer(64) }),
+  );
+  // Error context immediately after failure sees WORKER_CRASH
+  const afterFail = store.buildReportForWorkspace({
+    workspace: 'supplier',
+    category_code: 'error_report',
+    reportContext: 'error',
+  });
+  assert.equal(afterFail.status, 'worker_fault');
+  assert.equal(afterFail.code, 'WORKER_CRASH');
+
+  // Retry succeeds
+  await retryClient.request('read', {
+    name: 'retry.csv',
+    buffer: new ArrayBuffer(64),
+  });
+  const countsAfterRetry = store.getLogicalOperationCounts();
+  assert.equal(countsAfterRetry.started, 2);
+  assert.equal(countsAfterRetry.terminal, 2);
+  assert.equal(countsAfterRetry.byStatus.worker_fault, 1);
+  assert.equal(countsAfterRetry.byStatus.completed, 1);
+  assert.deepEqual(countsAfterRetry.byWorkspace.supplier, {
+    started: 2,
+    terminal: 2,
+  });
+
+  // Two distinct attempt_nonces for the two logical attempts
+  const retryNonces = new Set(store.getEvents().map((e) => e.attempt_nonce));
+  assert.equal(retryNonces.size, 2);
+
+  // Stale prior failure must NOT leak into a new error report after retry succeeded
+  const afterRetryLocalErr = store.buildReportForWorkspace({
+    workspace: 'supplier',
+    category_code: 'file_read_issue',
+    reportContext: 'error',
+  });
+  assert.equal(afterRetryLocalErr.status, 'unknown');
+  assert.equal(afterRetryLocalErr.code, 'UNKNOWN');
+
+  // 2. Deduplication: calling complete()/fail() multiple times on the same handle
+  //    or receiving a late worker reply after cancellation emits exactly 1 terminal event.
+  const h = store.beginAttempt({
+    workspace: 'bank',
+    operation: 'compare',
+    phase: 'compare',
+    example_state: 'real',
+  });
+  assert.equal(h.complete(), true);
+  assert.equal(h.complete(), false);
+  assert.equal(h.fail(new Error('late')), false);
+  assert.equal(store.getLogicalOperationCounts().deduplicated, 2);
+
+  // 3. Cancellation + late reply after completed result:
+  //    - Cancelled operation counts 1 started + 1 cancelled (late reply dropped).
+  //    - Active visible result in 'bank' stays attributed to the completed 'compare',
+  //      NOT overwritten by the subsequent cancelled 'export'.
+  const held: { port: WorkerPort | null; id: number } = { port: null, id: 0 };
+  const cancelClient = createWorkerClient(
+    () =>
+      makeMockPort((msg, port) => {
+        held.port = port;
+        held.id = Number(msg.id);
+      }),
+    5000,
+    store,
+  );
+  const cancelCtrl = new AbortController();
+  const pendingExport = cancelClient.request(
+    'bank-export',
+    { lang: 'ar' },
+    cancelCtrl.signal,
+  );
+  // Concurrent REQUEST_BUSY during in-flight work must NOT count as a new attempt
+  const beforeBusy = store.getLogicalOperationCounts();
+  await assert.rejects(
+    cancelClient.request('bank-export', { lang: 'ar' }),
+    /انتظر انتهاء العملية الحالية/,
+  );
+  assert.equal(store.getLogicalOperationCounts().started, beforeBusy.started);
+  assert.equal(store.getLogicalOperationCounts().terminal, beforeBusy.terminal);
+
+  cancelCtrl.abort();
+  await assert.rejects(pendingExport, /أُلغيت العملية/);
+  // Deliver a stale late reply after abort — must be completely ignored
+  if (held.port) {
+    emitMsg(held.port, {
+      channel: WORKER_CHANNEL,
+      id: held.id,
+      action: 'bank-export',
+      ok: true,
+      value: { stale: true },
+    });
+  }
+  await new Promise((r) => setTimeout(r, 15));
+
+  const countsAfterCancel = store.getLogicalOperationCounts();
+  assert.equal(countsAfterCancel.byStatus.cancelled, 1);
+  // Bank's visible result report still attributes to completed 'compare', not cancelled 'export'
+  const bankResultAfterCancel = store.buildReportForWorkspace({
+    workspace: 'bank',
+    category_code: 'wrong_match',
+    reportContext: 'result',
+  });
+  assert.equal(bankResultAfterCancel.operation, 'compare');
+  assert.equal(bankResultAfterCancel.status, 'completed');
+  assert.equal(bankResultAfterCancel.code, 'NONE');
+
+  // 4. Failed replacement upload while result remains visible:
+  //    - Error context sees UNSUPPORTED_FORMAT / read / real.
+  //    - Result context STILL sees completed compare / NONE.
+  recordQciPreReadRejection({
+    workspace: 'bank',
+    file: { name: 'bad-replacement.txt', size: 256 },
+    maxBytes: 8 * 1024 * 1024,
+    store,
+  });
+  const bankErrReport = store.buildReportForWorkspace({
+    workspace: 'bank',
+    category_code: 'error_report',
+    reportContext: 'error',
+  });
+  assert.equal(bankErrReport.operation, 'read');
+  assert.equal(bankErrReport.status, 'invalid_input');
+  assert.equal(bankErrReport.code, 'UNSUPPORTED_FORMAT');
+  assert.equal(bankErrReport.example_state, 'real');
+
+  const bankResultStillIntact = store.buildReportForWorkspace({
+    workspace: 'bank',
+    category_code: 'balance_issue',
+    reportContext: 'result',
+  });
+  assert.equal(bankResultStillIntact.operation, 'compare');
+  assert.equal(bankResultStillIntact.status, 'completed');
+  assert.equal(bankResultStillIntact.code, 'NONE');
+
+  // 5. Workspace switch mid-flight: generic 'read' started in 'ar' must settle under 'ar'
+  //    even if activeWorkspace switches to 'clearing' before the worker responds, and
+  //    'clearing' must never inherit 'ar' or 'bank' diagnostics.
+  let finishArRead: (() => void) | null = null;
+  const switchClient = createWorkerClient(
+    () =>
+      makeMockPort((msg, port) => {
+        finishArRead = () => {
+          emitMsg(port, {
+            channel: WORKER_CHANNEL,
+            id: msg.id,
+            action: msg.action,
+            ok: false,
+            error: 'raw failure',
+          });
+        };
+      }),
+    5000,
+    store,
+  );
+  store.setActiveWorkspace('ar');
+  const arReadPromise = switchClient.request('read', {
+    name: 'ledger.csv',
+    buffer: new ArrayBuffer(128),
+  });
+  // Switch workspace while 'read' is in flight
+  store.setActiveWorkspace('clearing');
+  finishArRead!();
+  await assert.rejects(arReadPromise);
+
+  // 'ar' received the failure; 'clearing' has zero events and stays clean unknown
+  assert.deepEqual(store.getLogicalOperationCounts().byWorkspace.ar, {
+    started: 1,
+    terminal: 1,
+  });
+  assert.equal(store.getLogicalOperationCounts().byWorkspace.clearing, undefined);
+  const clearingReport = store.buildReportForWorkspace({
+    workspace: 'clearing',
+    category_code: 'error_report',
+    reportContext: 'error',
+  });
+  assert.equal(clearingReport.workspace, 'clearing');
+  assert.equal(clearingReport.operation, 'unknown');
+  assert.equal(clearingReport.status, 'unknown');
+  assert.equal(clearingReport.code, 'UNKNOWN');
+
+  // 6. Verify all 8 newly approved Arabic strings match owner specification verbatim
+  assert.equal(qciReportCopy.ar.copied, 'تم نسخ التقرير.');
+  assert.equal(qciReportCopy.ar.downloaded, 'بدأ تنزيل التقرير.');
+  assert.equal(
+    qciReportCopy.ar.copyFailed,
+    'تعذر نسخ التقرير. يمكنك تنزيله بدلًا من ذلك.',
+  );
+  assert.equal(qciReportCopy.ar.reasonFileRead, 'مشكلة في قراءة الملف');
+  assert.equal(qciReportCopy.ar.reasonColumnMapping, 'مشكلة في تحديد الأعمدة');
+  assert.equal(qciReportCopy.ar.reasonSaveExport, 'مشكلة في الحفظ أو التصدير');
+  assert.equal(
+    qciReportCopy.ar.reasonSlowOrTimeout,
+    'بطء أو توقف أثناء المعالجة',
+  );
+  assert.equal(qciReportCopy.ar.reasonOther, 'مشكلة أخرى');
 });

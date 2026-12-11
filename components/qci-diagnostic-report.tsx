@@ -31,7 +31,17 @@ export type QciDiagnosticReportProps = {
   exampleState?: QciExampleState;
 };
 
-type SelectableReason = 'wrong_match' | 'missed_match' | 'balance_issue';
+type SelectableReason =
+  | 'wrong_match'
+  | 'missed_match'
+  | 'balance_issue'
+  | 'file_read_issue'
+  | 'column_mapping_issue'
+  | 'save_export_issue'
+  | 'slow_or_timeout'
+  | 'other';
+
+type FeedbackState = 'idle' | 'copied' | 'downloaded' | 'copy_failed';
 
 export function QciDiagnosticReport({
   workspace,
@@ -51,8 +61,7 @@ export function QciDiagnosticReport({
   const reasonGroupName = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackState>('idle');
   const [reason, setReason] = useState<QciReportCategory>(
     variant === 'error' ? 'error_report' : 'wrong_match',
   );
@@ -86,6 +95,7 @@ export function QciDiagnosticReport({
       const report = qciLifecycle.buildReportForWorkspace({
         workspace,
         category_code: reason,
+        reportContext: variant,
         operation,
         phase,
         subfamily,
@@ -106,8 +116,7 @@ export function QciDiagnosticReport({
   const safeDownloadWorkspace = built?.workspace ?? 'app';
 
   const handleOpen = () => {
-    setCopied(false);
-    setDownloaded(false);
+    setFeedback('idle');
     setReason(variant === 'error' ? 'error_report' : 'wrong_match');
     setOpen(true);
   };
@@ -125,10 +134,12 @@ export function QciDiagnosticReport({
         typeof navigator.clipboard.writeText === 'function'
       ) {
         await navigator.clipboard.writeText(serialized);
-        setCopied(true);
+        setFeedback('copied');
+        return;
       }
+      setFeedback('copy_failed');
     } catch {
-      // Explicit Download remains available if clipboard permission is unavailable.
+      setFeedback('copy_failed');
     }
   };
 
@@ -145,17 +156,40 @@ export function QciDiagnosticReport({
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setDownloaded(true);
+    setFeedback('downloaded');
   };
 
   const reasonOptions: ReadonlyArray<{
     id: SelectableReason;
     label: string;
-  }> = [
-    { id: 'wrong_match', label: copy.wrongMatch },
-    { id: 'missed_match', label: copy.missedMatch },
-    { id: 'balance_issue', label: copy.balanceIssue },
-  ];
+  }> =
+    variant === 'result'
+      ? [
+          { id: 'wrong_match', label: copy.wrongMatch },
+          { id: 'missed_match', label: copy.missedMatch },
+          { id: 'balance_issue', label: copy.balanceIssue },
+          { id: 'file_read_issue', label: copy.reasonFileRead },
+          { id: 'column_mapping_issue', label: copy.reasonColumnMapping },
+          { id: 'save_export_issue', label: copy.reasonSaveExport },
+          { id: 'slow_or_timeout', label: copy.reasonSlowOrTimeout },
+          { id: 'other', label: copy.reasonOther },
+        ]
+      : [
+          { id: 'file_read_issue', label: copy.reasonFileRead },
+          { id: 'column_mapping_issue', label: copy.reasonColumnMapping },
+          { id: 'save_export_issue', label: copy.reasonSaveExport },
+          { id: 'slow_or_timeout', label: copy.reasonSlowOrTimeout },
+          { id: 'other', label: copy.reasonOther },
+        ];
+
+  const feedbackText =
+    feedback === 'copied'
+      ? copy.copied
+      : feedback === 'downloaded'
+        ? copy.downloaded
+        : feedback === 'copy_failed'
+          ? copy.copyFailed
+          : null;
 
   return (
     <div
@@ -201,27 +235,24 @@ export function QciDiagnosticReport({
               {copy.close}
             </Button>
           </div>
-          {variant === 'result' && (
-            <fieldset className="qci-report__reasons">
-              <legend className="sr-only">{copy.dialogTitle}</legend>
-              {reasonOptions.map((option) => (
-                <label key={option.id} className="qci-report__reason">
-                  <input
-                    type="radio"
-                    name={reasonGroupName}
-                    value={option.id}
-                    checked={reason === option.id}
-                    onChange={() => {
-                      setReason(option.id);
-                      setCopied(false);
-                      setDownloaded(false);
-                    }}
-                  />
-                  <span>{option.label}</span>
-                </label>
-              ))}
-            </fieldset>
-          )}
+          <fieldset className="qci-report__reasons">
+            <legend className="sr-only">{copy.dialogTitle}</legend>
+            {reasonOptions.map((option) => (
+              <label key={option.id} className="qci-report__reason">
+                <input
+                  type="radio"
+                  name={reasonGroupName}
+                  value={option.id}
+                  checked={reason === option.id}
+                  onChange={() => {
+                    setReason(option.id);
+                    setFeedback('idle');
+                  }}
+                />
+                <span>{option.label}</span>
+              </label>
+            ))}
+          </fieldset>
           <p className="qci-report__preview-label">{copy.preview}</p>
           <p className="qci-report__privacy">{copy.privacyNotice}</p>
           <pre
@@ -237,7 +268,7 @@ export function QciDiagnosticReport({
               variant="outline"
               size="sm"
               data-qci-copy
-              data-copied={copied ? 'true' : 'false'}
+              data-copied={feedback === 'copied' ? 'true' : 'false'}
               onClick={() => void handleCopy()}
             >
               {copy.copy}
@@ -247,12 +278,21 @@ export function QciDiagnosticReport({
               variant="outline"
               size="sm"
               data-qci-download
-              data-downloaded={downloaded ? 'true' : 'false'}
+              data-downloaded={feedback === 'downloaded' ? 'true' : 'false'}
               onClick={handleDownload}
             >
               {copy.download}
             </Button>
           </div>
+          {feedbackText && (
+            <output
+              className="qci-report__status"
+              aria-live="polite"
+              data-qci-feedback={feedback}
+            >
+              {feedbackText}
+            </output>
+          )}
         </dialog>
       )}
     </div>
