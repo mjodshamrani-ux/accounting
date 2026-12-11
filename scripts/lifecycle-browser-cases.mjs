@@ -105,7 +105,9 @@ export async function verifyTemplateLifecycle(context, url) {
         )
         .waitFor();
     }
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
+      .click();
     await page
       .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
       .waitFor();
@@ -118,7 +120,7 @@ export async function verifyTemplateLifecycle(context, url) {
       .click();
     const pending = page.waitForEvent('download');
     await page
-      .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+      .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
       .click();
     const book = new ExcelJS.Workbook();
     await book.xlsx.readFile(await (await pending).path());
@@ -136,7 +138,7 @@ export async function verifyTemplateLifecycle(context, url) {
       assert.equal(book.getWorksheet(name).rowCount, 3);
     }
     await page
-      .getByRole('button', { name: 'تسوية جديدة', exact: true })
+      .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
       .click();
     await page
       .getByRole('button', { name: 'امسح الجلسة وابدأ من جديد', exact: true })

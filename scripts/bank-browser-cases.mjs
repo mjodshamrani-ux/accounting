@@ -8,10 +8,10 @@ export async function verifyBank(page, url, out = 'work/qa') {
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
   await openDomainWorkspace(page, 'bank');
   await page
-    .getByRole('heading', { name: 'حركات البنك ودفتر النقدية', exact: true })
+    .getByRole('heading', { name: 'التسوية البنكية', exact: true })
     .waitFor();
   await page
-    .getByRole('button', { name: 'افتح مثال حركات بنك اصطناعيًا', exact: true })
+    .getByRole('button', { name: 'جرّب مثال الحركات البنكية', exact: true })
     .click();
   await page.getByTestId('bank-result').waitFor();
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
@@ -482,7 +482,7 @@ export async function verifyBank(page, url, out = 'work/qa') {
   async function exportFile(file, lang = 'en') {
     await download(
       lang === 'ar'
-        ? 'نزّل ورقة عمل حركات البنك'
+        ? 'صدّر حركات البنك إلى Excel'
         : 'Download bank movement workpaper',
       file,
     );
@@ -803,7 +803,7 @@ export async function verifyBank(page, url, out = 'work/qa') {
   assert.equal(await runButton().isEnabled(), true);
   await page
     .getByRole('button', {
-      name: 'Open synthetic bank movement example',
+      name: 'Try the bank movements example',
       exact: true,
     })
     .click();

@@ -5,6 +5,7 @@ import {
   useResultParts,
   type ResultAnchor,
 } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
 import { bankStrip } from '@/lib/alignment-strip';
 import { BankAdjustmentWorkspace } from './bank-adjustment-workspace';
@@ -30,6 +31,9 @@ import {
   WorkspaceFileInput,
   WorkspaceSources,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { bankStatementCopy } from '@/lib/i18n/bank-statement';
@@ -202,6 +206,7 @@ export function BankWorkspace({
   );
   const decisionHint = useId();
   const drawerId = `bank-evidence-${useId().replace(/:/g, '')}`;
+  const balanceFlowId = `bank-balance-flow-${useId().replace(/:/g, '')}`;
   // The evidence of a hidden workspace or of the other source type is not
   // left open behind it: hiding the movements closes it (UX-10).
   const movementsShown = active && mode === 'movements',
@@ -284,15 +289,22 @@ export function BankWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'decision',
     'cases',
     'movements',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
     install(v);
     reveal();
+  };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
   };
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
     const id = ++serial.current,
@@ -496,17 +508,16 @@ export function BankWorkspace({
             <p>{t.claim}</p>
           </WorkspaceIntro>
           <fieldset disabled={locked}>
-            <WorkspaceStart>
+            <WorkspaceStart examples={mode === 'movements'}>
               <div className="gl-tb-actions workspace-toolbar">
-                <Button
-                  variant="outline"
+                <WorkspaceExampleButton
                   hidden={mode !== 'movements'}
                   onClick={() =>
                     perform(async (signal) => {
                       const sources: SourceFile[] = [];
                       for (const demo of bankDemo())
                         sources.push(await workerTask('read', demo, signal));
-                      shown(
+                      showExample(
                         await workerTask(
                           'bank-reconcile',
                           {
@@ -522,7 +533,7 @@ export function BankWorkspace({
                   }
                 >
                   {t.sample}
-                </Button>
+                </WorkspaceExampleButton>
                 <label>
                   {t.restore}
                   <input
@@ -789,6 +800,7 @@ export function BankWorkspace({
               >
                 {t.status[result.status]}
               </h2>
+              <WorkspaceExampleResult shown={example.active} />
               <AlignmentStrip
                 strip={bankStrip(result)}
                 sides={[t.sides[0], t.sides[1]]}
@@ -797,51 +809,24 @@ export function BankWorkspace({
                   (t.reasons as Record<string, string>)[code] ?? code
                 }
               />
+              <p className="result-related">
+                <a
+                  href={`#${balanceFlowId}`}
+                  data-bank-balance-flow-link=""
+                  onClick={(event) => {
+                    event.preventDefault();
+                    const flow = document.getElementById(balanceFlowId);
+                    if (!(flow instanceof HTMLDetailsElement)) return;
+                    flow.open = true;
+                    flow.querySelector('summary')?.focus();
+                    flow.scrollIntoView({ block: 'start' });
+                  }}
+                >
+                  {workspaceCopy[lang].bankBalanceFlow}
+                </a>
+              </p>
               <ResultIndex map={resultParts} />
-              <DomainEvidenceAssistant
-                anchor={resultParts.anchor('explain')}
-                result={result}
-                snapshot={() => ({ domain: 'bank', input: input(), result })}
-                busy={locked}
-              />
               <fieldset {...resultParts.anchor('decision')} disabled={locked}>
-                <div className="gl-tb-actions">
-                  <Button
-                    onClick={() =>
-                      perform(async (signal) =>
-                        download(
-                          await workerTask('bank-save', input(), signal),
-                          'tarasuf-bank-session.json',
-                          'application/json',
-                        ),
-                      )
-                    }
-                  >
-                    {t.save}
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      perform(async (signal) =>
-                        download(
-                          await workerTask(
-                            'bank-export',
-                            // The reconciliation sheet is written in the
-                            // interface's language (UX-6).
-                            { state: input(), result, lang },
-                            signal,
-                          ),
-                          'tarasuf-bank-workpaper.xlsx',
-                          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                        ),
-                      )
-                    }
-                  >
-                    {t.export}
-                  </Button>
-                  <Button onClick={paper.print}>
-                    {sheetPrintCopy[lang].print}
-                  </Button>
-                </div>
                 <label>
                   {t.reference}
                   <input
@@ -1074,6 +1059,49 @@ export function BankWorkspace({
                     />
                   </EvidenceDrawer>
                 )}
+                <ResultOutputs anchor={resultParts.anchor('outputs')}>
+                  <Button
+                    onClick={() =>
+                      perform(async (signal) =>
+                        download(
+                          await workerTask('bank-save', input(), signal),
+                          'tarasuf-bank-session.json',
+                          'application/json',
+                        ),
+                      )
+                    }
+                  >
+                    {t.save}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      perform(async (signal) =>
+                        download(
+                          await workerTask(
+                            'bank-export',
+                            // The reconciliation sheet is written in the
+                            // interface's language (UX-6).
+                            { state: input(), result, lang },
+                            signal,
+                          ),
+                          'tarasuf-bank-workpaper.xlsx',
+                          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        ),
+                      )
+                    }
+                  >
+                    {t.export}
+                  </Button>
+                  <Button onClick={paper.print}>
+                    {sheetPrintCopy[lang].print}
+                  </Button>
+                </ResultOutputs>
+                <DomainEvidenceAssistant
+                  anchor={resultParts.anchor('explain')}
+                  result={result}
+                  snapshot={() => ({ domain: 'bank', input: input(), result })}
+                  busy={locked}
+                />
                 <EvidenceSections
                   anchor={resultParts.anchor('evidence')}
                   level={2}
@@ -1178,7 +1206,11 @@ export function BankWorkspace({
           display: active && mode === 'movements' ? undefined : 'none',
         }}
       >
-        <details className="workspace-bank-balance-flow" data-bank-balance-flow>
+        <details
+          id={balanceFlowId}
+          className="workspace-bank-balance-flow"
+          data-bank-balance-flow
+        >
           <summary>{workspaceCopy[lang].bankBalanceFlow}</summary>
           <BankAdjustmentWorkspace
             bank={result ? input() : null}

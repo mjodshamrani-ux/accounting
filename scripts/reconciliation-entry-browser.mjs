@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, writeFile, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { approved, assertHero, readHero } from './landing-hero-support.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
@@ -238,15 +239,14 @@ try {
           evidence.selected,
           `${stage}: the stage shows the chosen type`,
         );
-        // Suppliers show their three obstacles instead of the two sources.
+        // Suppliers show their three obstacles instead of the two sources,
+        // under the owner's approved heading (R1); every other type is named
+        // as the list names it.
         const acts = evidence.selected === 'supplier';
-        assert.ok(
-          acts
-            ? evidence.typeTitle
-                ?.toLowerCase()
-                .includes(evidence.selectedTitle.toLowerCase())
-            : evidence.typeTitle === evidence.selectedTitle,
-          `${stage}: the stage names the chosen type as the list does (${evidence.typeTitle})`,
+        assert.equal(
+          evidence.typeTitle,
+          acts ? approved[language].stageTitle : evidence.selectedTitle,
+          `${stage}: the stage names the chosen type as the list does, or the examples' heading (${evidence.typeTitle})`,
         );
         assert.ok(
           evidence.papers.length > 0,
@@ -328,6 +328,11 @@ try {
             .slice(0, 12),
         }));
       result.landingBounds = await overflow();
+      // R1: the first screen in the owner's approved words and composition,
+      // read from the top of the page as a reader arrives at it.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForFunction(() => window.scrollY === 0);
+      assertHero(await readHero(page), language, 'reconciliation entry');
       await page.screenshot({
         path: path.join(out, `${language}-${width}-landing.png`),
         fullPage: true,

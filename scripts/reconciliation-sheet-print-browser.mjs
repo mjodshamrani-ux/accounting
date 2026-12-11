@@ -110,7 +110,7 @@ const scopeDrop = async (panel, lang) => {
 // sheet must then say, and a change that drops its result.
 const SUPPLIER = {
   ar: {
-    run: 'تحقق وقارن',
+    run: 'قارن السجلين',
     prepare: 'أعدّ ورقة العمل',
     reviewer: 'اسم المراجع',
     notes: 'ملاحظات المراجعة',
@@ -201,7 +201,7 @@ const STOCK = {
       'أرصدة مخزون الأستاذ المحددة',
     ],
     confirm: 'راجعت سجل المخزون المرحل',
-    compare: 'افحص المخزون والأستاذ',
+    compare: 'قارن المخزون بالأستاذ',
   },
   en: {
     roles: [
@@ -211,7 +211,7 @@ const STOCK = {
       'Selected inventory GL balances',
     ],
     confirm: 'I reviewed the posted inventory register',
-    compare: 'Check inventory / GL',
+    compare: 'Compare inventory and GL',
   },
 };
 let printedSources = null;
@@ -277,7 +277,7 @@ const WORKSPACES = {
     chunk: 'supplier',
     result: '[data-result-part="cases"]',
     export: {
-      ar: 'نزّل مسودة Excel',
+      ar: 'صدّر مسودة Excel',
       en: 'Download Excel draft',
     },
     // The example opens both sources and the scope; the check compares.
@@ -305,7 +305,7 @@ const WORKSPACES = {
     chunk: 'gl-tb',
     result: '[data-testid="gl-tb-result"]',
     export: {
-      ar: 'نزّل ورقة عمل الأستاذ والميزان',
+      ar: 'صدّر إلى Excel',
       en: 'Download GL/TB workpaper',
     },
     // Another reading family for the trial balance: the result rested on
@@ -325,7 +325,7 @@ const WORKSPACES = {
     chunk: 'clearing',
     result: '[aria-labelledby="clearing-result-title"]',
     export: {
-      ar: 'نزّل ورقة عمل المقاصة',
+      ar: 'صدّر إلى Excel',
       en: 'Download clearing workpaper',
     },
     // The example opens the ledger; the check runs it.
@@ -357,7 +357,7 @@ const WORKSPACES = {
     chunk: 'ar',
     result: '[data-result-heading="result"]',
     export: {
-      ar: 'نزّل ورقة عمل ذمم العملاء',
+      ar: 'صدّر إلى Excel',
       en: 'Download AR workpaper',
     },
     decide: async (panel, lang) => {
@@ -381,7 +381,7 @@ const WORKSPACES = {
     chunk: 'bank-movements',
     result: '[data-testid="bank-result"]',
     export: {
-      ar: 'نزّل ورقة عمل حركات البنك',
+      ar: 'صدّر حركات البنك إلى Excel',
       en: 'Download bank movement workpaper',
     },
     decide: async (panel, lang) => {
@@ -413,7 +413,7 @@ const WORKSPACES = {
     chunk: 'allocation',
     result: '[data-testid="allocation-result"]',
     export: {
-      ar: 'نزّل ورقة التخصيص',
+      ar: 'صدّر إلى Excel',
       en: 'Download allocation workpaper',
     },
     decide: async (panel, lang) => {
@@ -443,25 +443,25 @@ const WORKSPACES = {
   'tb-financial': family(
     'financial',
     'tb-financial',
-    { ar: 'صدّر الأدلة', en: 'Export evidence' },
+    { ar: 'صدّر إلى Excel', en: 'Export evidence' },
     'payroll',
   ),
   intercompany: family(
     'intercompany',
     'intercompany',
-    { ar: 'صدّر أدلة معاملات المنشآت', en: 'Export intercompany evidence' },
+    { ar: 'صدّر إلى Excel', en: 'Export intercompany evidence' },
     'tb-financial',
   ),
   gateway: family(
     'payment-gateway',
     'gateway',
-    { ar: 'صدّر أدلة بوابة الدفع', en: 'Export gateway evidence' },
+    { ar: 'صدّر إلى Excel', en: 'Export gateway evidence' },
     'intercompany',
   ),
   stock: family(
     'inventory',
     'stock',
-    { ar: 'صدّر أدلة المخزون', en: 'Export inventory evidence' },
+    { ar: 'صدّر إلى Excel', en: 'Export inventory evidence' },
     'gateway',
   ),
   // The same workspace on its other path: the printed register.
@@ -469,7 +469,7 @@ const WORKSPACES = {
     ...family(
       'inventory',
       'stock',
-      { ar: 'صدّر أدلة المخزون', en: 'Export inventory evidence' },
+      { ar: 'صدّر إلى Excel', en: 'Export inventory evidence' },
       'assets',
     ),
     panel: 'stock',
@@ -478,13 +478,13 @@ const WORKSPACES = {
   assets: family(
     'fixed-assets',
     'assets',
-    { ar: 'صدّر أدلة الأصول', en: 'Export asset evidence' },
+    { ar: 'صدّر إلى Excel', en: 'Export asset evidence' },
     'stock',
   ),
   payroll: family(
     'payroll',
     'payroll',
-    { ar: 'صدّر أدلة الرواتب', en: 'Export payroll evidence' },
+    { ar: 'صدّر إلى Excel', en: 'Export payroll evidence' },
     'assets',
   ),
 };

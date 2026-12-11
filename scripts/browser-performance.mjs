@@ -536,7 +536,7 @@ try {
         .getByRole('button', { name: 'أكّد البيانات', exact: true })
         .click();
       const compare = page.getByRole('button', {
-        name: 'تحقق وقارن',
+        name: 'قارن السجلين',
         exact: true,
       });
       await compare.waitFor({ state: 'visible' });
@@ -553,7 +553,7 @@ try {
         .getByRole('button', { name: 'أعدّ ورقة العمل', exact: true })
         .click();
       await page
-        .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+        .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
         .waitFor();
       entry.stages.prepareExportScreenMs = performance.now() - prepareStart;
       const exportStart = performance.now();
@@ -561,7 +561,7 @@ try {
       exportSampleTimer = setInterval(sample, 20);
       const download = page.waitForEvent('download', { timeout: 55000 });
       await page
-        .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+        .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
         .click();
       const saved = await download;
       downloadPath = path.join(output, `export-${run.size}-${run.format}.xlsx`);
@@ -724,7 +724,7 @@ try {
             window.__bench.requests.filter((r) => r.action === 'export').length,
         );
         await page
-          .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+          .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
           .dblclick();
         const exportsAfter = await page.evaluate(
           () =>
@@ -765,7 +765,7 @@ try {
         const retryStart = performance.now();
         const retry = page.waitForEvent('download', { timeout: 55000 });
         await page
-          .getByRole('button', { name: 'نزّل مسودة Excel', exact: true })
+          .getByRole('button', { name: 'صدّر مسودة Excel', exact: true })
           .click();
         await (
           await retry

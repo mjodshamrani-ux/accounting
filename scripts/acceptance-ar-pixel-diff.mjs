@@ -24,10 +24,10 @@ async function shot(server, width, screen) {
   await page.waitForFunction(() => !document.querySelector('.notice.loading'));
   if (!['landing', 'diagnosis', 'pdf', 'ambiguity'].includes(screen)) {
     await page.getByRole('button', { name: 'جرّب المثال', exact: true }).click();
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'قارن السجلين', exact: true }).waitFor();
   }
   if (screen === 'review' || screen === 'export') {
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+    await page.getByRole('button', { name: 'قارن السجلين', exact: true }).click();
     await page.getByRole('heading', { name: 'مساحة المراجعة' }).waitFor();
   }
   if (screen === 'export') {
@@ -42,7 +42,7 @@ async function shot(server, width, screen) {
     await page.getByText('مصادر القيم المقترحة').click().catch(() => {});
   }
   if (screen === 'assistant' || screen === 'case') {
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+    await page.getByRole('button', { name: 'قارن السجلين', exact: true }).click();
     await page.getByRole('heading', { name: 'مساحة المراجعة' }).waitFor();
   }
   if (screen === 'assistant') {
@@ -75,7 +75,7 @@ async function shot(server, width, screen) {
     await page.getByLabel('تقرير الحسابات الدائنة', { exact: true }).setInputFiles({ name: 'ledger-april.csv', mimeType: 'text/csv', buffer: ledgerCsv });
     await idle();
     await page.getByRole('button', { name: 'أكّد البيانات', exact: true }).click();
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'قارن السجلين', exact: true }).waitFor();
   }
   await page.addStyleTag({ content: '.topbar{visibility:hidden!important} *{caret-color:transparent!important}' });
   await page.evaluate(() => document.fonts.ready);

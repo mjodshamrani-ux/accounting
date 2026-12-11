@@ -2,7 +2,8 @@
 // in the built application.
 // With motion reduced, in Arabic and English at 1440, 390 and 320 px: the
 // supplier type shows the three acts under the stage in the words of the copy
-// module, one pressed and its sentence shown; each act is drawn in its final
+// module, one pressed and its sentence behind the example's details, closed
+// at first (R1), then shown once they are opened; each act is drawn in its final
 // state and none follows another; the buttons change the act from the
 // keyboard; another type shows no act, on the papers or under them, and its
 // buttons cannot take the focus; and the sentence of every act keeps one
@@ -108,12 +109,15 @@ const readActs = () => {
       panelShown: false,
       panelsShown: scene.querySelectorAll('[data-stage-acts]').length,
     };
-  // Shown: drawn with a box, and visible. display: none has no box.
+  // Shown: drawn with a box, and visible. display: none has no box, and a
+  // closed <details> keeps its content's boxes, so checkVisibility() decides.
   const visible = (element) =>
     !!element &&
     element.getClientRects().length > 0 &&
-    getComputedStyle(element).visibility === 'visible';
+    getComputedStyle(element).visibility === 'visible' &&
+    element.checkVisibility({ visibilityProperty: true });
   const lines = [...panel.querySelectorAll('.document-scene__act-line')];
+  const details = panel.querySelector('.document-scene__act-details');
   const current = lines.find((line) => line.dataset.current === 'true');
   const stage = scene.querySelector('.document-scene__stage');
   return {
@@ -145,6 +149,11 @@ const readActs = () => {
     line: current?.textContent.trim(),
     lineId: current?.dataset.actLine,
     lineShown: visible(current),
+    details: details && {
+      open: details.open,
+      summary: details.querySelector(':scope > summary')?.textContent.trim(),
+      summaryShown: visible(details.querySelector(':scope > summary')),
+    },
     lineTop: Math.round(current?.getBoundingClientRect().top ?? -1),
     otherLinesShown: lines.filter((line) => line !== current && visible(line))
       .length,
@@ -183,6 +192,32 @@ const readActs = () => {
 /** The state and reason the stage shows at the end of an act. */
 const stateWords = (act) =>
   act.reason ? `${act.state}${act.reason}` : act.state;
+
+/** R1: the sentence waits behind the example's details, closed at first;
+ * opened, every check of the sentence below holds as it did. */
+async function openDetails(page, acts, copy, where) {
+  assert.equal(
+    acts.details?.summary,
+    copy.details,
+    `${where}: the details' summary`,
+  );
+  assert.equal(acts.details?.summaryShown, true, `${where}: the summary shows`);
+  assert.equal(acts.details?.open, false, `${where}: the details start closed`);
+  assert.equal(
+    acts.lineShown,
+    false,
+    `${where}: the sentence waits behind them`,
+  );
+  await page
+    .locator(`${SUPPLIER_ACTS} .document-scene__act-details > summary`)
+    .click();
+  await page.waitForFunction(
+    (s) =>
+      document.querySelector(`${s} .document-scene__act-details`)?.open ===
+      true,
+    SUPPLIER_ACTS,
+  );
+}
 
 function expectAct(acts, copy, index, where) {
   const act = copy.acts[index];
@@ -256,6 +291,11 @@ try {
           true,
           `${where}: drawn in the final state`,
         );
+        // R1: the details are opened only here, after every check that does
+        // not need the sentence, so a defect those checks hold still fails as
+        // an assertion and not as a click the defect blocks.
+        await openDetails(page, acts, copy, where);
+        acts = await page.evaluate(readActs);
         expectAct(acts, copy, 0, `${where} first`);
         // Before any act is picked the acts would follow one another, so a
         // whole act is waited out here: with motion reduced none follows.
@@ -387,6 +427,8 @@ try {
         `${where}: on screen with motion on, the stage runs`,
       );
       let acts = await page.evaluate(readActs);
+      await openDetails(page, acts, copy, where);
+      acts = await page.evaluate(readActs);
       expectAct(acts, copy, 0, `${where} first`);
       assert.ok(
         acts.actAnimations.some(

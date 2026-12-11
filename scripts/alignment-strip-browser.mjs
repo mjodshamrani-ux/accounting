@@ -250,7 +250,7 @@ const words = {
   ar: {
     language: 'AR العربية',
     example: /مثال/u,
-    run: /تحقق وقارن/u,
+    run: /قارن السجلين/u,
     name: 'شريط التراصف',
   },
   en: {

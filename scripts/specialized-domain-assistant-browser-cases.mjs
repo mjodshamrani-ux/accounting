@@ -2,12 +2,19 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { openDomainWorkspace, workspaceSource } from './domain-navigation-support.mjs';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 const cases = [
   {
     domain: 'inventory-register',
     key: 'stock',
-    entry: 'Posted inventory register / GL evidence',
-    demo: 'Open a synthetic inventory example',
+    entry: 'Inventory reconciliation',
+    demo: 'Try the example',
     cancel: 'Cancel inventory processing',
     scope: 'Inventory scope Map version',
     source: 'Posted inventory register',
@@ -19,8 +26,8 @@ const cases = [
   {
     domain: 'fixed-assets',
     key: 'asset',
-    entry: 'Posted fixed assets / GL component evidence',
-    demo: 'Open a synthetic asset example',
+    entry: 'Fixed asset reconciliation',
+    demo: 'Try the example',
     cancel: 'Cancel asset processing',
     scope: 'Asset scope Map version',
     source: 'Posted asset component register',
@@ -32,8 +39,8 @@ const cases = [
   {
     domain: 'payroll',
     key: 'payroll',
-    entry: 'Posted payroll / GL and bank payout evidence',
-    demo: 'Open a synthetic payroll example',
+    entry: 'Payroll reconciliation',
+    demo: 'Try the example',
     cancel: 'Cancel payroll processing',
     scope: 'Payroll scope Map version',
     source: 'Posted employee payroll register',
@@ -109,6 +116,8 @@ export async function verifySpecializedDomainAssistant(page, url, out) {
         c.key,
       );
     const ask = async (kind) => {
+      await openExplanation(a);
+      await openExplanation(a);
       await a.locator(`[data-evidence-question="${kind}"]`).click();
       await a.locator(`[data-evidence-answer="${kind}"]`).waitFor();
       await idle();
@@ -233,7 +242,7 @@ export async function verifySpecializedDomainAssistant(page, url, out) {
     );
     await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
     await a
-      .getByRole('heading', { name: 'شرح أدلة النتيجة', exact: true })
+      .locator(':scope > summary', { hasText: 'تفسير النتيجة' })
       .waitFor();
     const translated = await a
       .locator('[data-evidence-fact]')
@@ -266,6 +275,7 @@ export async function verifySpecializedDomainAssistant(page, url, out) {
     await page.evaluate(() => {
       globalThis.specializedDelay = 600;
     });
+    await openExplanation(a);
     await a.locator('[data-evidence-question="amounts"]').click();
     await w.getByRole('button', { name: c.cancel, exact: true }).waitFor();
     assert.equal(await a.locator('button:enabled').count(), 0);
@@ -284,6 +294,7 @@ export async function verifySpecializedDomainAssistant(page, url, out) {
     await page.evaluate(() => {
       globalThis.specializedForgeReply = true;
     });
+    await openExplanation(a);
     await a.locator('[data-evidence-question="amounts"]').click();
     await a.locator('[data-evidence-answer="stale"]').waitFor();
     assert.equal(await a.locator('[data-evidence-fact]').count(), 0);

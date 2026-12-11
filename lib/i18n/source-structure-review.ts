@@ -12,7 +12,7 @@ const copy = {
       'راجعت نطاق المصادر المعروض وجميع صفوف الورقتين المحددتين. هذا إقرار لبحث المرشحات فقط، وليس اعتماداً مالياً أو إقفالاً للفترة.',
     title: 'مراجعة مجموعات الفواتير واستمرار الأقسام',
     intro:
-      'مرشحات للمراجعة من الورقتين المحددتين في الملفات الأصلية. لا يفحص البحث الأوراق الأخرى، ولا تعد المرشحات مطابقة أو توزيعاً أو اعتماداً ولا تغيّر مراجع الحركات.',
+      'تعرض هذه المراجعة النتائج المرشحة من الورقتين المحددتين في الملفات الأصلية فقط. لا يشمل البحث الأوراق الأخرى، ولا تمثل النتائج مطابقة أو توزيعًا للمبالغ أو اعتمادًا محاسبيًا، ولا تغير مراجع الحركات الأصلية.',
     run: 'فحص بنية المصادر',
     clear: 'مسح مراجعة البنية',
     busy: 'إعادة قراءة المصادر الأصلية…',
@@ -65,7 +65,7 @@ const copy = {
       'I reviewed the displayed source scope and all rows in the two selected sheets. This declaration is for candidate search only; it is not financial approval or period closure.',
     title: 'Invoice groups and section continuation review',
     intro:
-      'Review candidates from the two selected sheets of the original files. The search does not inspect other sheets. Candidates are not matches, allocations or approvals, and do not change transaction references.',
+      'This review shows candidate results from the two selected sheets of the original files only. The search does not cover other sheets; the results are not matches, amount allocations or accounting approvals, and they do not change the original transaction references.',
     run: 'Inspect source structure',
     clear: 'Clear structure review',
     busy: 'Rereading original sources…',

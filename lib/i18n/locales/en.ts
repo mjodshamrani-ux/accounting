@@ -32,17 +32,18 @@ export const en: Messages = {
       Withdrawal: 'Withdrawal',
       Deposit: 'Deposit',
     },
-    entry: 'Bank movements',
-    title: 'Bank and cashbook movements',
+    entry: 'Bank reconciliation',
+    title: 'Bank reconciliation',
     back: 'Supplier reconciliation',
     intro:
-      'Compare one bank account in one currency and period with the owner’s cashbook.',
-    introDetail: 'Local source identities and explicit financial roles are required.',
+      'Compare the bank statement with the account’s movements in your books.',
+    introDetail:
+      'The comparison covers one bank account, one currency and one period. Every movement must carry an identifier and an explicit financial role, and you set the role of each file. Files stay on your device.',
     claim:
       'This compares movements only. Opening and closing balances, a balance bridge, source authenticity and period completeness remain separate. Matching a movement keeps its outside-period value-date item.',
     limits:
       'CSV/XLSX with an amount and explicit direction, or withdrawal and deposit columns, and the specified English role headers. Inflow and outflow use the company’s cash perspective on both sides. Bank rows are booked; cashbook rows are posted. No inferred fees or tax rates, currency conversion, partial reversal or subset of a source settlement.',
-    sample: 'Open synthetic bank movement example',
+    sample: 'Try the bank movements example',
     restore: 'Restore bank movement session',
     save: 'Save bank movement session',
     export: 'Download bank movement workpaper',
@@ -260,12 +261,12 @@ export const en: Messages = {
     },
     backToSuppliers: 'Back to suppliers',
     paymentAllocation: 'Payment allocation',
-    intro:
-      'Allocate available value to invoices with explicit evidence or human review.',
-    introDetail: 'Allocated + remaining = available for each side.',
+    intro: 'Review how payments are allocated to invoices and what remains.',
+    introDetail:
+      'Each allocation rests on evidence or a decision you document. For each side, the allocated and remaining amounts must add up to the amount available.',
     limits:
       'Use a snapshot before the proposed allocations; exclude advice already applied to these capacities. No accounting-system posting. Changing a source or scope clears this session’s decisions.',
-    openSyntheticAllocationExample: 'Open synthetic allocation example',
+    openSyntheticAllocationExample: 'Try the example',
     restoreAllocationSession: 'Restore allocation session',
     sheet: 'Sheet',
     // Sentences in parts, so the screen can isolate each value (UX-5(d)).
@@ -334,18 +335,19 @@ export const en: Messages = {
   glTb: {
     functionalLabel: 'Functional',
     postedLabel: 'Posted',
-    entry: 'GL / Trial balance',
-    title: 'GL and trial balance consistency',
+    entry: 'GL and trial balance',
+    title: 'GL and trial balance',
     back: 'Supplier reconciliation',
     intro:
-      'Verify one account in a declared scope.',
-    introDetail: 'Opening balances, period debit and credit, and closing balances remain separate in each source. Files stay local.',
+      'Compare an account’s movements and balance between the GL and the trial balance.',
+    introDetail:
+      'Opening and closing balances and period debits and credits are checked for each source separately. Files stay on your device.',
     limits:
       'CSV/XLSX with exact English role headers. GL has opening, movement and closing records. Choose the TB layout: six balance columns, or three opening, period and closing rows with one snapshot ID and explicit debit and credit in each row. First row is the header. ISO dates, explicit nonnegative decimals, written zeros, functional currency and posted records only. No unknown columns, net-only amounts or balances borrowed from the other source.',
     claim:
       'This verifies internal consistency of the supplied details and summary. It does not establish source authenticity, period completeness or fair presentation of financial statements.',
-    sample: 'Open synthetic GL/TB example',
-    sampleVertical: 'Open three-row TB example',
+    sample: 'Try the GL and TB example',
+    sampleVertical: 'Try the three-row TB example',
     family: 'Trial balance layout',
     horizontalFamily: 'Horizontal · six balance columns',
     verticalFamily: 'Vertical · opening, period and closing',
@@ -399,7 +401,7 @@ export const en: Messages = {
       end,
       '. Balance roles, complete dimensions, posted scope, posting layer and functional currency are explicit, and blank amounts are not zeros.',
     ],
-    compare: 'Verify GL/TB consistency',
+    compare: 'Check GL and TB consistency',
     result: 'GL/TB result',
     save: 'Save GL/TB session',
     restore: 'Restore GL/TB session',
@@ -469,18 +471,19 @@ export const en: Messages = {
     error: 'Reason',
   },
   arDocuments: {
-    title: 'Customer AR documents',
-    entry: 'Customer AR reconciliation',
+    title: 'Customer reconciliation',
+    entry: 'Customer reconciliation',
     back: 'Supplier reconciliation',
     intro:
-      'Compare a company AR ledger with its company-issued customer statement.',
-    introDetail: 'The comparison takes the seller receivable perspective. Files stay local; no postings or payment allocations are created.',
+      'Compare the customer AR ledger with the customer statement issued by your entity.',
+    introDetail:
+      'The comparison is made from the seller’s perspective; it creates no journal entries and does not allocate receipts to invoices. Files stay on your device.',
     limits:
       'Two CSV/XLSX tables with a header in the first row. Compare original signed movements, not open balances. Invoice is positive; receipt and credit note are negative. ISO dates and plain decimals without thousands separators. One entity, ledger, customer, account, currency and period. Buyer-side AP statements are outside this policy. This first source family requires one matching role header for each field shown below; a related invoice or generic reference is not an own document number.',
     family: 'Source structure',
     rowFamily: 'Scope repeated on each movement',
     scopeFamily: 'Scope header with linked details',
-    scopeSample: 'Open scope header and details example',
+    scopeSample: 'Try the scope and details example',
     scopeReading:
       'Review the original scope header and each detail’s parent before confirming the reading.',
     scopeHeader: 'Scope header from the original source',
@@ -496,7 +499,7 @@ export const en: Messages = {
       'Source errors block automatic matching. Review the inventory and originals before continuing.',
     sourceStatus: 'Source status',
     sides: ['Company AR ledger', 'Company-issued customer statement'],
-    sample: 'Open synthetic AR example',
+    sample: 'Try the receivables example',
     restore: 'Restore AR session',
     sheet: 'Sheet',
     column: 'Choose a column',
@@ -572,7 +575,7 @@ export const en: Messages = {
     ],
     start: 'Period start',
     end: 'Period end',
-    run: 'Compare AR documents',
+    run: 'Compare AR ledger and statement',
     cancel: 'Cancel processing',
     working: 'Verifying locally',
     results: 'AR document comparison result',
@@ -657,7 +660,8 @@ export const en: Messages = {
         'A column heading is outside the declared wording, or a required heading is missing; the section’s lines are not read.',
       AR_PDF_ORPHAN_LINE: 'A detail line appears before any section header.',
       AR_PDF_LINE: 'A printed value lies outside every column.',
-      AR_AMOUNT: 'An original amount cannot be read in the currency’s decimals.',
+      AR_AMOUNT:
+        'An original amount cannot be read in the currency’s decimals.',
       AR_ORIGINAL_MISSING: 'A line has an open amount but no original amount.',
       AR_DIRECTION: 'The amount’s sign does not suit the document type.',
       AR_PERIOD: 'A date is outside the section’s period.',
@@ -671,12 +675,13 @@ export const en: Messages = {
     title: 'Single-account clearing',
     back: 'Supplier reconciliation',
     intro:
-      'Clear offsetting movements by an explicit clearing reference or a review decision.',
-    introDetail: 'Files stay local; no postings are created.',
+      'Review clearing movements and identify those whose amounts net to zero.',
+    introDetail:
+      'Clearing rests on movements whose amounts net to zero, with an explicit clearing reference or a documented review decision. Files stay on your device, and no journal entries are created.',
     limits:
       'One CSV or XLSX movement table. ISO dates and plain decimal amounts without thousands separators. Unique posting IDs and an account and currency on every row. This checks movements; it does not prove period completeness.',
     upload: 'Clearing movements file',
-    sample: 'Open synthetic clearing example',
+    sample: 'Try the example',
     restore: 'Restore clearing session',
     sheet: 'Sheet',
     header: 'Header row',
@@ -832,9 +837,9 @@ export const en: Messages = {
       'Could not continue effort measurement. Do not rely on this measurement. Source review remains available.',
   },
   document: {
-    title: 'Tarasuf — Local Accounting Reconciliation',
+    title: 'Tarasuf | Accounting reconciliation',
     description:
-      'Choose an accounting reconciliation workflow and review its sources and limits before comparing. Tarasuf processes files in your browser and preserves result and export evidence.',
+      'Tarasuf is a tool for accounting reconciliations and for reviewing differences and their sources. It processes your files on your device, with no account needed.',
   },
   language: {
     group: 'Interface language',
@@ -842,8 +847,8 @@ export const en: Messages = {
   brand: {
     name: 'Tarasuf',
     headings: {
-      heroLine1: 'Between the records,',
-      heroLine2: 'we find clarity',
+      heroLine1: 'Your reconciliations',
+      heroLine2: 'in one place',
       upload: 'Start with the two files',
       confirm: 'Check the data before comparing',
       review: 'Review the differences between the two records',
@@ -1016,7 +1021,7 @@ export const en: Messages = {
       'The file could not be read. Use Excel or a text-based PDF to complete the reconciliation.',
     summary: 'Experimental image reading assistant',
     intro:
-      'Extracts Arabic and English words from PNG and JPEG images and scanned PDFs, and shows where each word appears in the original. Reading runs on your device.',
+      'Extract Arabic and English text from PNG and JPEG images and scanned PDFs, with the position of each word in the original document. Reading happens on your device.',
     caution:
       'The output is an unverified draft. Its figures are not used in matches or in the Excel file, and a word’s recognition score does not mean the figure is correct for accounting purposes. To complete the reconciliation, use Excel or a text-based PDF. Recognition of Arabic-Indic digits such as ١٢٣ is still unreliable, so check all of them against the original image.',
     choose: 'Choose an image or PDF',
@@ -1046,7 +1051,7 @@ export const en: Messages = {
   visualTable: {
     title: 'Table row inventory',
     intro:
-      'An experimental step for delimiting one table in a PNG image and accounting for its rows. Link values to reviewed crops, and identify totals and unreadable rows. This record does not enter reconciliation yet.',
+      'An experimental path for delimiting one table in a PNG image and accounting for its rows. Link values to the parts of the image you reviewed, and identify total rows and rows that could not be read. This record does not enter the financial reconciliation.',
     choose: 'Select the entire table body without headers',
     rowCuts: 'Vertical row boundaries in pixels',
     columnCuts: 'Horizontal column boundaries in pixels',
@@ -1113,7 +1118,7 @@ export const en: Messages = {
   visualAccounting: {
     title: 'Use the table for transaction comparison',
     intro:
-      'An experimental path for one PNG with manually reviewed values and rows. Each value is checked again; unreadable cells remain for review.',
+      'An experimental path for reviewing one PNG image whose values and rows you have already reviewed. Each value is checked again, and cells that could not be read stay under review.',
     splitHint:
       'Review debit and credit as printed. A printed zero is a value; a blank or unreadable cell stays for review and is never inferred as zero.',
     exclusionHint:
@@ -1158,7 +1163,7 @@ export const en: Messages = {
   visualReview: {
     title: 'Value review record',
     intro:
-      'Select a word, choose its role and check it against the crop. Editing a value clears its previous review. This record saves your checks only; it does not approve transactions or matches.',
+      'Select the word and choose its type, then check it against the matching part of the original image. Changing a value cancels its earlier confirmation. This path records your review without approving any transaction or match.',
     family:
       'Saved value reviews currently support a single opaque PNG page up to 2 MB. Other formats remain reading drafts.',
     cellLabel: 'Review an image value',
@@ -1226,7 +1231,7 @@ export const en: Messages = {
       'The review record could not be opened or saved. No values were added to reconciliation.',
   },
   scene: {
-    illustration: 'Illustration',
+    illustration: 'Reconciliation illustration',
     sources: 'Sources for this type:',
     motionReducedLabel:
       'Animation is off because of your reduced-motion setting',
@@ -1237,17 +1242,11 @@ export const en: Messages = {
     pause: 'Pause animation',
   },
   landing: {
-    eyebrow: 'Local accounting reconciliation',
-    descriptionLine1: 'Your reconciliations in one place',
-    descriptionLine2:
-      'Add your files, compare records, and understand differences with the source of each result',
+    description:
+      'Compare your accounting records and review the differences and their sources.',
     start: 'Choose a reconciliation type',
-    howItWorks: 'How to use Tarasuf',
-    privacyNote: 'Processing happens on your device. No account needed.',
-    bottomline: [
-      'From data to clarity',
-      'Designed to make accountants’ work easier',
-    ],
+    howItWorks: 'How Tarasuf works',
+    privacyNote: 'We process files on your device, with no account needed.',
     benefits: {
       kicker: 'What Tarasuf offers',
       title: 'Easier reconciliation, results you understand',
@@ -1479,19 +1478,19 @@ export const en: Messages = {
     },
     shell: {
       skipLink: 'Skip to the workspace',
-      brandHome: 'Tarasuf — accounting reconciliation workflows',
+      brandHome: 'Tarasuf, home page',
       mainNav: 'Main navigation',
-      navHow: 'How it works',
+      navHow: 'How Tarasuf works',
       navPrivacy: 'Privacy',
       localPill: 'Processed on your device',
-      navStart: 'Choose type',
+      navStart: 'Choose a type',
       resetTitle: 'Start a new reconciliation',
       resetDescription:
         'The current session’s work will be cleared from the browser. Download the workpaper before you start if you want to keep the results. Files you have already downloaded stay on your device.',
       resetCancel: 'Continue session',
       resetConfirm: 'Clear session and start over',
       privacyTitle: 'Privacy limits',
-      privacyClose: 'Close privacy limits',
+      privacyClose: 'Close the privacy panel',
       privacyProcessing:
         'Your files are read, their transactions compared, and the results exported in your browser. We do not send the files, their names, or their data to a processing server, and we do not use tracking tools in the app. The hosting company may log visits to the site under its own policy. Protecting your device and your browser extensions is outside the app’s scope.',
       privacyStorage:
@@ -1499,10 +1498,10 @@ export const en: Messages = {
       clearTemplates: 'Clear saved templates',
       eyebrow: 'Workspace / Supplier reconciliation',
       stepIntro: [
-        'Add the supplier statement and your AP report to compare transactions and review the differences.',
+        'Compare the supplier statement with your AP report and review the differences.',
         'Review the data extracted from both files and complete anything that needs your confirmation.',
-        'Review the transactions and their sources, and check the reason for each match.',
-        'Download an Excel file with the results, their sources, and the review notes.',
+        'Review the transactions, their sources and the reasons for each match.',
+        'Download an Excel file with the results, their sources and the review notes.',
       ],
       beta: 'Beta',
       newReconciliation: 'New reconciliation',
@@ -1525,8 +1524,7 @@ export const en: Messages = {
       footnote:
         'The results support your review and are not an accounting approval. Save the session or download the workpaper before closing if you want to keep them.',
       footnotePrivacy: 'Privacy and version limits',
-      tagline: 'Clarity that supports your review',
-      footerPrivacy: 'Privacy limits',
+      footerPrivacy: 'Privacy and version limits',
     },
     importStop: {
       at: (page: number, total: number) =>
@@ -1828,12 +1826,13 @@ export const en: Messages = {
     trialBalanceAndFinancialPosition: 'Trial balance and financial position',
     reviewAccountsDimensionsMappingSignsPeriodAndCurrency:
       'Review accounts, dimensions, mapping, signs, period and currency in four separate originals.',
-    introDetail: 'Equal totals alone do not prove classification.',
+    introDetail:
+      'Equal totals alone do not prove that accounts are classified correctly.',
     theResultIsConsistencyWithSuppliedPresentationEvidence:
       'The result is consistency with supplied presentation evidence only; it does not establish source authenticity, ledger completeness, fair presentation or accounting standards compliance.',
     currentFamilyWholePostClosingTrialBalanceOne:
       'Current family: whole post-closing trial balance, one functional currency, one sheet per original, with no reclassification. Up to 8 MB per original and 20,000 rows total. Native Excel monetary cells require the two-decimal format.',
-    syntheticExample: 'Open a synthetic example',
+    syntheticExample: 'Try the example',
     restoreSession: 'Restore session',
     cancelOperation: 'Cancel operation',
     noOriginalUploaded: 'No original uploaded',
@@ -1860,7 +1859,7 @@ export const en: Messages = {
       `; ${rows} rows read from the four files.`,
     ],
     cardConfirm: <T>(entity: T, start: T, end: T) => [
-      'I reviewed the trial balance, the proposed mapping, the independent presentation evidence and the financial position (each one\'s role, family and sole sheet) and their common scope in every field above: ',
+      "I reviewed the trial balance, the proposed mapping, the independent presentation evidence and the financial position (each one's role, family and sole sheet) and their common scope in every field above: ",
       entity,
       ', ',
       start,
@@ -1899,7 +1898,11 @@ export const en: Messages = {
     reviewDecisionEvidence: 'Review decision evidence',
     decisionReference: 'Decision reference',
     decisionReason: 'Decision reason',
-    lineFigures: ['Calculated', 'Reported', 'Difference, calculated minus reported'],
+    lineFigures: [
+      'Calculated',
+      'Reported',
+      'Difference, calculated minus reported',
+    ],
     allMappingMembersAndEvidence: 'All mapping members and evidence',
     mapping: 'Mapping',
     account: 'Account',

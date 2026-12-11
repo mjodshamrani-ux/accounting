@@ -179,7 +179,7 @@ export async function verifyIntercompany(
         })),
       });
   };
-  await button('Open a synthetic intercompany example').click();
+  await button('Try the example').click();
   await status.waitFor();
   await wait();
   assert.equal(await status.innerText(), 'Whole pair review required');
@@ -222,7 +222,7 @@ export async function verifyIntercompany(
   await download('Export intercompany evidence', 'ui-reject.xlsx');
   // The same result in Arabic: the language changes, the review stays.
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
-  await download('صدّر أدلة معاملات المنشآت', 'ui-reject-ar.xlsx', 'ar');
+  await download('صدّر إلى Excel', 'ui-reject-ar.xlsx', 'ar');
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   assert.equal(await status.innerText(), 'Whole pair review required');
   await w
@@ -283,7 +283,7 @@ export async function verifyIntercompany(
   assert.equal(await button('Approve whole pair').first().isEnabled(), false);
   // A rejected relation must contain every raw ledger contender, including
   // the malformed duplicate that cannot contribute a financial amount.
-  await button('Open a synthetic intercompany example').click();
+  await button('Try the example').click();
   await wait();
   await w
     .getByLabel('Left entity ledger', { exact: true })
@@ -332,7 +332,7 @@ export async function verifyIntercompany(
     .getByLabel('Intercompany scope Policy version', { exact: true })
     .fill('CHANGED');
   assert.equal(await status.count(), 0);
-  await button('Open a synthetic intercompany example').click();
+  await button('Try the example').click();
   await wait();
   await status.waitFor();
   // UX-5(d): four new files fill the card; nothing is confirmed and the

@@ -11,6 +11,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
@@ -22,6 +25,7 @@ import { glTbThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { glTbStrip } from '@/lib/alignment-strip';
 import {
   BALANCE_FIELDS,
@@ -191,13 +195,20 @@ export function GlTbWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v) => {
     install(v);
     reveal();
+  };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
   };
   const statusId = useId();
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
@@ -287,14 +298,13 @@ export function GlTbWorkspace({
       <fieldset disabled={busy}>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button
-              variant="outline"
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const source: SourceFile[] = [];
                   for (const demo of glTbDemo())
                     source.push(await workerTask('read', demo, signal));
-                  shown(
+                  showExample(
                     await workerTask(
                       'gl-tb-reconcile',
                       {
@@ -309,15 +319,14 @@ export function GlTbWorkspace({
               }
             >
               {t.sample}
-            </Button>
-            <Button
-              variant="outline"
+            </WorkspaceExampleButton>
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const source: SourceFile[] = [];
                   for (const demo of glTbDemo(true))
                     source.push(await workerTask('read', demo, signal));
-                  shown(
+                  showExample(
                     await workerTask(
                       'gl-tb-reconcile',
                       {
@@ -332,7 +341,7 @@ export function GlTbWorkspace({
               }
             >
               {t.sampleVertical}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.restore}
               <input
@@ -567,6 +576,7 @@ export function GlTbWorkspace({
           >
             {t.result}
           </h2>
+          <WorkspaceExampleResult shown={example.active} />
           <AlignmentStrip
             strip={glTbStrip(result)}
             sides={[t.sides[0], t.sides[1]]}
@@ -577,12 +587,6 @@ export function GlTbWorkspace({
             state={t.status[result.status]}
           />
           <ResultIndex map={resultParts} />
-          <DomainEvidenceAssistant
-            anchor={resultParts.anchor('explain')}
-            result={result}
-            snapshot={() => ({ domain: 'gl-tb', input: input(), result })}
-            busy={busy}
-          />
           <p id={statusId} data-testid="gl-tb-status">
             {t.status[result.status]}
           </p>
@@ -693,7 +697,7 @@ export function GlTbWorkspace({
               />
             </EvidenceDrawer>
           )}
-          <div className="gl-tb-actions">
+          <ResultOutputs anchor={resultParts.anchor('outputs')}>
             <Button
               disabled={busy}
               onClick={() =>
@@ -731,7 +735,13 @@ export function GlTbWorkspace({
             <Button disabled={busy} onClick={paper.print}>
               {sheetPrintCopy[lang].print}
             </Button>
-          </div>
+          </ResultOutputs>
+          <DomainEvidenceAssistant
+            anchor={resultParts.anchor('explain')}
+            result={result}
+            snapshot={() => ({ domain: 'gl-tb', input: input(), result })}
+            busy={busy}
+          />
           <h3 {...resultParts.anchor('evidence')}>{t.inventory}</h3>
           <RecordRows
             label={t.inventory}

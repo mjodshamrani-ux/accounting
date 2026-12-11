@@ -5,7 +5,7 @@ const copy = {
     close: 'إغلاق مراجعة تداخل مجموعات الفواتير',
     title: 'مراجعة مكونات تداخل الفواتير',
     intro:
-      'ورقة مراجعة مستقلة للمجموعات المقبولة وباقي الحركات. ابحث في الورقتين المحددتين وراجع كل المرشحات والصفوف المتبقية قبل تسجيل قرار كامل للمكوّن. تظل مقارنة التطبيق الحالية مستقلة عن هذه الورقة؛ ظهور المرشح لا يعتمد مطابقة.',
+      'تقدم هذه الورقة مراجعة مستقلة للمجموعات المقبولة والحركات المتبقية. ابحث في الورقتين المحددتين وراجع جميع المجموعات المرشحة والصفوف المتبقية قبل تسجيل قرار يشمل مكوّن التداخل كاملًا. تبقى المقارنة الرئيسية مستقلة عن هذه الورقة، ولا يعني ظهور مجموعة مرشحة اعتماد مطابقتها.',
     scope: 'نطاق المراجعة',
     selectedSheet: 'الورقة المحددة',
     outsideSheets: 'أوراق أخرى خارج البحث',
@@ -15,7 +15,8 @@ const copy = {
     entity: 'الجهة',
     account: 'الحساب',
     currency: 'العملة',
-    scopeCurrency: 'راجع العملة ودقتها في إعدادات المصادر الرئيسية قبل هذه المراجعة.',
+    scopeCurrency:
+      'راجع العملة ودقتها في إعدادات المصادر الرئيسية قبل هذه المراجعة.',
     cutoff: 'تاريخ القطع',
     scopeAck:
       'راجعت نطاق المصادر المعروض وجميع صفوف الورقتين المحددتين. هذا الإقرار يخص مراجعة التداخل الحالية فقط.',
@@ -88,7 +89,7 @@ const copy = {
     close: 'Close invoice overlap review',
     title: 'Invoice overlap component review',
     intro:
-      'An independent review workpaper for accepted groups and remaining movements. Search the two selected sheets and review every candidate and residual row before recording a complete component decision. The current app comparison remains separate from this workpaper; a candidate does not approve a match.',
+      'This workpaper provides an independent review of accepted groups and remaining movements. Search the two selected sheets and review every candidate group and remaining row before recording a decision that covers the whole overlap component. The main comparison stays independent of this workpaper, and the appearance of a candidate group does not approve its match.',
     scope: 'Review scope',
     selectedSheet: 'Selected sheet',
     outsideSheets: 'Other sheets outside this search',
@@ -98,7 +99,8 @@ const copy = {
     entity: 'Entity',
     account: 'Account',
     currency: 'Currency',
-    scopeCurrency: 'Review the currency and its precision in the main source settings before this review.',
+    scopeCurrency:
+      'Review the currency and its precision in the main source settings before this review.',
     cutoff: 'Cut-off date',
     scopeAck:
       'I reviewed the displayed source scope and all rows in the two selected sheets. This declaration applies to this overlap review only.',
@@ -143,7 +145,8 @@ const copy = {
     commit: 'Record complete component decisions',
     commitNeeds: {
       held: 'the blocking reason shown above resolved',
-      blocked: 'a complete search and component with no blocking reason (their reasons are shown above)',
+      blocked:
+        'a complete search and component with no blocking reason (their reasons are shown above)',
       each: 'a decision and its reason for every candidate',
     },
     exportWaits: 'a component decision is recorded',
@@ -170,19 +173,28 @@ const copy = {
 export const invoiceOverlapReviewCopy = (lang: 'ar' | 'en') => copy[lang];
 const integratedCopy = {
   ar: {
-    intro: 'تدخل المجموعات التي تعتمدها صراحةً هنا في المقارنة الرئيسية وتملك صفوفها كاملةً. راجع كل المنافسين والباقي قبل قرار المكوّن؛ تساوي المجموع لا يوزّع مبالغ بين الأعضاء ولا يخصص دفعات. العملة ودقتها من إعدادات المصادر الرئيسية.',
-    scopeAck: 'راجعت نطاق المقارنة المعروض وكل صفوف الورقتين المحددتين. تأكيد النطاق وحده لا يعتمد مطابقة أو تخصيصًا ماليًا.',
-    undoAck: 'أصرّح بإلغاء قرار المكوّن كاملًا وإعادة حساب المقارنة من جميع صفوف المصدر الأصلية.',
+    intro:
+      'تدخل المجموعات التي تعتمدها صراحة في المقارنة الرئيسية بجميع صفوفها. راجع المجموعات المتنافسة والحركات المتبقية قبل تسجيل قرارك بشأن مكوّن التداخل كاملًا. ولا يعني تساوي الإجماليات توزيع المبالغ على الحركات أو تخصيص الدفعات. تُستخدم العملة ودقتها المحددتان في إعدادات المصادر الرئيسية.',
+    scopeAck:
+      'راجعت نطاق المقارنة المعروض وكل صفوف الورقتين المحددتين. تأكيد النطاق وحده لا يعتمد مطابقة أو تخصيصًا ماليًا.',
+    undoAck:
+      'أصرّح بإلغاء قرار المكوّن كاملًا وإعادة حساب المقارنة من جميع صفوف المصدر الأصلية.',
     exportWorkbook: 'تنزيل ورقة المقارنة وسجل المجموعات Excel',
   },
   en: {
-    intro: 'Groups explicitly approved here become part of the main comparison and own their complete source rows. Review every competitor and residual before a component decision; equal totals do not distribute amounts between members or allocate payments. Currency and precision come from the main source settings.',
-    scopeAck: 'I reviewed the displayed comparison scope and all rows in the two selected sheets. Confirming scope alone approves no match or financial allocation.',
-    undoAck: 'I authorize undoing the entire component decision and recomputing the comparison from every original source row.',
+    intro:
+      'Groups you approve explicitly enter the main comparison with all their rows. Review the competing groups and the remaining movements before recording your decision on the whole overlap component. Equal totals do not mean that amounts are distributed across movements or that payments are allocated. The currency and its precision are those set in the main source settings.',
+    scopeAck:
+      'I reviewed the displayed comparison scope and all rows in the two selected sheets. Confirming scope alone approves no match or financial allocation.',
+    undoAck:
+      'I authorize undoing the entire component decision and recomputing the comparison from every original source row.',
     exportWorkbook: 'Download the comparison and group journal workbook',
   },
 };
-export const invoiceOverlapIntegratedCopy = (lang: 'ar' | 'en') => ({ ...copy[lang], ...integratedCopy[lang] });
+export const invoiceOverlapIntegratedCopy = (lang: 'ar' | 'en') => ({
+  ...copy[lang],
+  ...integratedCopy[lang],
+});
 
 const reasons: Record<string, [string, string]> = {
   'scope-unverified': ['النطاق غير مؤكد', 'Scope unverified'],

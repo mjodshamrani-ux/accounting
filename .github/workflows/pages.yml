@@ -261,6 +261,8 @@ jobs:
           pnpm test:browser:startup-readiness
           pnpm test:browser:domain-navigation
           pnpm test:browser:main-integration
+      - name: Verify the landing hero in the owner's approved words, its header inside its padding from 320 to 1440 px, and a visible way to each section the header's links reach when they give way (R1)
+        run: pnpm test:browser:landing-hero
       - name: Verify each workspace's code is requested when its type is first chosen, its heading takes the focus, and a failed load offers a page reload (UX-9)
         run: pnpm test:browser:workspace-loading
       - name: Verify official fonts and unified workspace sources with retained work
@@ -286,6 +288,8 @@ jobs:
         run: pnpm test:browser:alignment-strip
       - name: In the twelve workspaces, Arabic and English at 1440, 390 and 320 px, the result index lists the parts of the result and opens each from the keyboard with the focus on it under the sticky index, at once with reduced motion; in the seven with evidence sections, the empty ones are named once on one line with no count, before and after a decision; and the supplier, receivables and clearing figure grids repeat nothing the strip says, which still says it as the engine wrote it (UX-4)
         run: pnpm test:browser:result-map
+      - name: In the twelve workspaces, Arabic and English at 390 and 1440 px, the result reads overview, review and decision, one save and export group, explanation, then evidence; the result's save, export and print commands are in that group only, open and named, and the index takes the keyboard to it without losing a typed reason; every warning and decision hint stays on the screen; a zero difference in the financial position still says which lines wait for a decision; and the bank's balances and items are offered by name and opened without running (R3)
+        run: pnpm test:browser:result-hierarchy
       - name: In GL/TB, the five case workspaces and the six family workspaces (inventory on both its paths), Arabic and English, the reconciliation sheet on paper is the downloaded sheet row for row and cell for cell as the independent checker reads it, which refuses a planted table, before and after a decision; nothing else prints, and a workspace kept hidden draws nothing; rows kept together print on one page; the print command waits for the sheet and follows the language; and no sheet or open command outlives its result (UX-6(d))
         run: pnpm test:browser:sheet-print
       - name: In the twelve types, Arabic and English at 1440, 390 and 320 px, the two papers of the intro wear the roles the workspace's own inputs name, in reading order, with the formats they accept; the type is named under the stage as the list names it; clearing is one paper in the middle; names fit and the type list never moves; with motion on, a chosen type waits off screen and turns when seen again inside the stage in 730 ms, and changes at once when paused, reduced or translated; and the scene keeps its whole-cycle geometry (UX-7(b))

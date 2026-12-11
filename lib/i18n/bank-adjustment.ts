@@ -2,7 +2,7 @@ export const bankAdjustmentCopy = {
   en: {
     title: 'Balance reconciliation evidence',
     intro:
-      'Add independent opening and closing balances, the reconciliation-item ledger and its original evidence. Each complete item lifecycle requires a dated review. Differences remain visible; amounts are never invented.',
+      'Add opening and closing balances from independent sources, and record the reconciling items with their original evidence. Each item’s completed cycle requires a dated review. Differences remain visible, and no amounts are created to cover them.',
     claim:
       'One confirmed bank account, currency and period, within the supplied evidence. This does not certify source authenticity or ERP completeness and does not post entries.',
     sources: [
@@ -19,11 +19,11 @@ export const bankAdjustmentCopy = {
       'I reviewed the supplied evidence inventory and both opening and closing reconciliation points.',
     coverageRef: 'Coverage evidence reference',
     coverageNote: 'Coverage review explanation',
-    compare: 'Reconcile balances and items',
-    restore: 'Restore full bank reconciliation session',
-    save: 'Save full bank reconciliation session',
-    export: 'Download full bank reconciliation workpaper',
-    demo: 'Open a synthetic balance reconciliation example',
+    compare: 'Calculate balances and items',
+    restore: 'Restore the balances and items reconciliation session',
+    save: 'Save the balances and items reconciliation session',
+    export: 'Export the balances and items reconciliation to Excel',
+    demo: 'Try the balance reconciliation example',
     cancel: 'Cancel balance processing',
     busy: 'Processing original sources locally…',
     failed:
@@ -182,7 +182,7 @@ export const bankAdjustmentCopy = {
   ar: {
     title: 'أدلة تسوية الأرصدة',
     intro:
-      'أضف أرصدة افتتاح وختام مستقلة وسجل بنود التسوية ودليلها الأصلي. كل دورة بند كاملة تحتاج مراجعة مؤرخة؛ تبقى الفروق ظاهرة ولا تنشأ مبالغ لتغطيتها.',
+      'أضف أرصدة الافتتاح والختام من مصادر مستقلة، وسجل بنود التسوية وأدلتها الأصلية. تتطلب دورة كل بند مكتملة مراجعة مؤرخة. وتبقى الفروق ظاهرة دون إنشاء مبالغ لتغطيتها.',
     claim:
       'حساب بنك وعملة وفترة واحدة مؤكدة، ضمن الأصول المقدمة. لا يثبت هذا أصالة المصدر أو اكتمال نظام المحاسبة ولا يرحّل قيودًا.',
     sources: [
@@ -199,10 +199,10 @@ export const bankAdjustmentCopy = {
     coverageRef: 'مرجع دليل الحصر',
     coverageNote: 'شرح مراجعة الحصر',
     compare: 'احسب تسوية الأرصدة والبنود',
-    restore: 'استعد جلسة تسوية البنك كاملة',
-    save: 'احفظ جلسة تسوية البنك كاملة',
-    export: 'نزّل ورقة تسوية البنك كاملة',
-    demo: 'افتح مثال تسوية أرصدة اصطناعيًا',
+    restore: 'استعد جلسة تسوية الأرصدة والبنود',
+    save: 'احفظ جلسة تسوية الأرصدة والبنود',
+    export: 'صدّر تسوية الأرصدة والبنود إلى Excel',
+    demo: 'جرّب مثال تسوية الأرصدة',
     cancel: 'ألغ معالجة الأرصدة',
     busy: 'تجري معالجة الأصول محليًا…',
     failed:

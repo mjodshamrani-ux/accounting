@@ -84,7 +84,7 @@ const WORDS = {
     list: ', ',
     status: {
       consistent: 'Consistent',
-      'in-transit': 'In transit',
+      'in-transit': 'Deposit after period end',
       review: 'To review',
     },
     reasons: {
@@ -100,13 +100,13 @@ const WORDS = {
       UNLINKED_CREDIT:
         'The bank received it, and no gateway file says which batches it pays',
     },
-    check: 'Review the batches',
+    check: 'Check the settlement batches',
   },
   ar: {
     list: '، ',
     status: {
       consistent: 'متسقة',
-      'in-transit': 'في الطريق',
+      'in-transit': 'إيداع بعد نهاية الفترة',
       review: 'للمراجعة',
     },
     reasons: {
@@ -121,7 +121,7 @@ const WORDS = {
       NOT_DEPOSITED: 'لا إيداع بنكي يسمي الإيداع حتى تاريخ «كما في»',
       UNLINKED_CREDIT: 'وصل إلى البنك، ولا يقول ملف من البوابة أي دفعات يسدد',
     },
-    check: 'راجع الدفعات',
+    check: 'افحص دفعات التسوية',
   },
 };
 // The page writes an amount at the scope's decimals with grouped thousands

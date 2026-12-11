@@ -30,6 +30,7 @@ import { useResultFocus } from '@/components/result-focus';
 import { Amount, Quantity } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import {
   EvidenceSections,
   type EvidenceSection,
@@ -50,6 +51,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
 import { workerTask } from '@/lib/reconciliation/client';
@@ -466,15 +470,22 @@ export function StockWorkspace({
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts([
     'summary',
-    'explain',
     'figures',
     'links',
     'decision',
+    'outputs',
+    'explain',
     'evidence',
   ]);
   const shown: typeof install = (v, printed) => {
     install(v, printed);
     reveal();
+  };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v, printed) => {
+    shown(v, printed);
+    example.mark(v.state.files);
   };
   async function perform<T>(
     work: (signal: AbortSignal) => Promise<T>,
@@ -638,7 +649,7 @@ export function StockWorkspace({
         state: StockInput;
         result: StockResult;
       }>('stock-reconcile', s, signal);
-    }, shown);
+    }, showExample);
   }
   // The decision platform (UX-3): after a decision the focus returns to the
   // line that holds the state, not to the page.
@@ -763,9 +774,9 @@ export function StockWorkspace({
         </WorkspaceIntro>
         <WorkspaceStart>
           <div className="gl-tb-actions workspace-toolbar">
-            <Button variant="outline" disabled={busy} onClick={() => void demo()}>
+            <WorkspaceExampleButton variant="outline" disabled={busy} onClick={() => void demo()}>
               {copy.demo}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {copy.restore}
               <input
@@ -1016,64 +1027,8 @@ export function StockWorkspace({
           >
             {copy.compare}
           </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>(
-                    pdf ? 'stock-pdf-save' : 'stock-save',
-                    pdf ? pdfState() : state(),
-                    signal,
-                  ),
-                (b) =>
-                  download(
-                    b,
-                    'tarasuf-inventory-session.json',
-                    'application/json',
-                  ),
-              )
-            }
-          >
-            {copy.save}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={() =>
-              void perform(
-                (signal) =>
-                  workerTask<ArrayBuffer>(
-                    pdf ? 'stock-pdf-export' : 'stock-export',
-                    pdf
-                      ? { state: pdfState(), result, language: lang }
-                      : { state: state(), result, lang },
-                    signal,
-                  ),
-                (b) =>
-                  download(
-                    b,
-                    pdf
-                      ? `tarasuf-inventory-evidence-${lang}.xlsx`
-                      : 'tarasuf-inventory-evidence.xlsx',
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                  ),
-              )
-            }
-          >
-            {copy.export}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={paper.print}
-          >
-            {sheetPrintCopy[lang].print}
-          </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
-        {pdf && result && <p className="muted">{pdfCopy.exportNote}</p>}
         {error && (
           <p role="alert" data-stock-error>
             {pdfCopy.failed} <bdi>{error}</bdi>
@@ -1090,6 +1045,7 @@ export function StockWorkspace({
             >
               {status(result.status)}
             </h2>
+            <WorkspaceExampleResult shown={example.active} />
             <AlignmentStrip
               strip={stockStrip(result)}
               sides={[copy.roles[0], copy.roles[3]]}
@@ -1097,56 +1053,6 @@ export function StockWorkspace({
               state={status(result.status)}
             />
             <ResultIndex map={resultParts} />
-            {pdf ? (
-              <DomainEvidenceAssistant
-                anchor={resultParts.anchor('explain')}
-                result={result}
-                busy={busy}
-                verifiedAnswer={async (question) => {
-                  const answer = await perform(
-                    (signal) =>
-                      workerTask<DomainEvidenceAnswer>(
-                        'stock-pdf-ask',
-                        { state: pdfState(), result, question },
-                        signal,
-                      ),
-                    () => {},
-                  );
-                  if (!answer) throw Error('STALE_EVIDENCE_REPLY');
-                  return answer;
-                }}
-              />
-            ) : (
-              <DomainEvidenceAssistant
-                anchor={resultParts.anchor('explain')}
-                result={result}
-                snapshot={() => ({
-                  domain: 'inventory-register',
-                  input: state(),
-                  result,
-                })}
-                busy={busy}
-                replay={async (captured) => {
-                  if (captured.domain !== 'inventory-register')
-                    throw Error('DOMAIN');
-                  const fresh = await perform(
-                    (signal) =>
-                      workerTask<{ state: StockInput; result: StockResult }>(
-                        'stock-reconcile',
-                        captured.input,
-                        signal,
-                      ),
-                    () => {},
-                  );
-                  if (!fresh) throw Error('STALE_EVIDENCE_REPLY');
-                  return {
-                    domain: 'inventory-register',
-                    input: fresh.state,
-                    result: fresh.result,
-                  };
-                }}
-              />
-            )}
             {result.pdfEvidence &&
               pdfTables
                 .filter((t) =>
@@ -1358,32 +1264,6 @@ export function StockWorkspace({
                   />
                 </>
               )}
-              {!pdf && (
-                <div className="gl-tb-actions">
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      void perform(
-                        (signal) =>
-                          workerTask<ArrayBuffer>(
-                            'stock-links-export',
-                            { state: state(), result },
-                            signal,
-                          ),
-                        (b) =>
-                          download(
-                            b,
-                            'tarasuf-inventory-links.xlsx',
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                          ),
-                      )
-                    }
-                  >
-                    {copy.exportLinks}
-                  </Button>
-                </div>
-              )}
             </section>
             <fieldset {...resultParts.anchor('decision')} disabled={busy} data-decision-platform>
               <legend>{copy.decision}</legend>
@@ -1426,6 +1306,138 @@ export function StockWorkspace({
                 </>
               )}
             </fieldset>
+            <ResultOutputs anchor={resultParts.anchor('outputs')}>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        pdf ? 'stock-pdf-save' : 'stock-save',
+                        pdf ? pdfState() : state(),
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        'tarasuf-inventory-session.json',
+                        'application/json',
+                      ),
+                  )
+                }
+              >
+                {copy.save}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={() =>
+                  void perform(
+                    (signal) =>
+                      workerTask<ArrayBuffer>(
+                        pdf ? 'stock-pdf-export' : 'stock-export',
+                        pdf
+                          ? { state: pdfState(), result, language: lang }
+                          : { state: state(), result, lang },
+                        signal,
+                      ),
+                    (b) =>
+                      download(
+                        b,
+                        pdf
+                          ? `tarasuf-inventory-evidence-${lang}.xlsx`
+                          : 'tarasuf-inventory-evidence.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                      ),
+                  )
+                }
+              >
+                {copy.export}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={paper.print}
+              >
+                {sheetPrintCopy[lang].print}
+              </Button>
+              {!pdf && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    void perform(
+                      (signal) =>
+                        workerTask<ArrayBuffer>(
+                          'stock-links-export',
+                          { state: state(), result },
+                          signal,
+                        ),
+                      (b) =>
+                        download(
+                          b,
+                          'tarasuf-inventory-links.xlsx',
+                          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        ),
+                    )
+                  }
+                >
+                  {copy.exportLinks}
+                </Button>
+              )}
+              {pdf && <p className="muted">{pdfCopy.exportNote}</p>}
+            </ResultOutputs>
+            {pdf ? (
+              <DomainEvidenceAssistant
+                anchor={resultParts.anchor('explain')}
+                result={result}
+                busy={busy}
+                verifiedAnswer={async (question) => {
+                  const answer = await perform(
+                    (signal) =>
+                      workerTask<DomainEvidenceAnswer>(
+                        'stock-pdf-ask',
+                        { state: pdfState(), result, question },
+                        signal,
+                      ),
+                    () => {},
+                  );
+                  if (!answer) throw Error('STALE_EVIDENCE_REPLY');
+                  return answer;
+                }}
+              />
+            ) : (
+              <DomainEvidenceAssistant
+                anchor={resultParts.anchor('explain')}
+                result={result}
+                snapshot={() => ({
+                  domain: 'inventory-register',
+                  input: state(),
+                  result,
+                })}
+                busy={busy}
+                replay={async (captured) => {
+                  if (captured.domain !== 'inventory-register')
+                    throw Error('DOMAIN');
+                  const fresh = await perform(
+                    (signal) =>
+                      workerTask<{ state: StockInput; result: StockResult }>(
+                        'stock-reconcile',
+                        captured.input,
+                        signal,
+                      ),
+                    () => {},
+                  );
+                  if (!fresh) throw Error('STALE_EVIDENCE_REPLY');
+                  return {
+                    domain: 'inventory-register',
+                    input: fresh.state,
+                    result: fresh.result,
+                  };
+                }}
+              />
+            )}
             <EvidenceSections
               anchor={resultParts.anchor('evidence')}
               sections={[

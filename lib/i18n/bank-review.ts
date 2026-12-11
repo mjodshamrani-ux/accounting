@@ -5,7 +5,7 @@
 const ar = {
   title: 'طابور المراجعة: الاستثناءات أولًا',
   intro:
-    'الحالات التي تنتظر قرارك، مجموعةً بالسبب واتجاه الأعضاء وعددهم في كل جانب، وفي تباعد التاريخ بعدد الأيام. الاستثناءات التي لا تُقبل كما هي أولًا، ثم الاقتراحات، والأثر الأكبر أولًا في كل منهما.',
+    'تُجمع الحالات التي تحتاج إلى قرارك بحسب السبب واتجاه الحركات وعددها في كل جانب. ويُستخدم فارق التاريخ بالأيام لتجميع حالات اختلاف التاريخ فقط. تظهر الاستثناءات التي لا يمكن قبولها بحالتها الحالية أولًا، ثم الاقتراحات، مرتبة بحسب الأثر الأكبر داخل كل مجموعة.',
   bulkNote:
     'القرار الجماعي يسجل قرارًا عاديًا لكل حالة في المجموعة بأعضائها وسبب القرار نفسه، فيمكن التراجع عن أي حالة وحدها في جدول الحالات أدناه. ويبطل كل قرار إن تغير ملفه.',
   classes: { exception: 'استثناء', suggestion: 'اقتراح' },
@@ -31,7 +31,7 @@ const ar = {
 const en: typeof ar = {
   title: 'Review queue: exceptions first',
   intro:
-    'The cases awaiting your decision, grouped by reason, member directions and the number of members on each side, and for a date gap by its days. Exceptions that cannot be accepted as they stand come first, then suggestions, the largest impact first in each.',
+    'Cases that need your decision are grouped by reason, by the direction of the movements and by their number on each side. The date gap in days is used to group date-difference cases only. Exceptions that cannot be accepted as they stand come first, then suggestions, ordered by largest impact within each group.',
   bulkNote:
     'A group decision records one ordinary decision for each case in the group, with its members and the same reason, so any case can be undone alone in the case table below. Every decision is void if its file changes.',
   classes: { exception: 'Exception', suggestion: 'Suggestion' },

@@ -742,6 +742,32 @@ try {
         2,
         'supplier entry keeps exactly two upload cards',
       );
+      // Before the example opens, the supplier says, as every start row
+      // does, that examples use fictional data, and its example is
+      // described by that note (Batch 2A).
+      const supplierNote = page.locator('#supplier-example-note');
+      assert.equal(
+        await supplierNote.innerText(),
+        language === 'ar'
+          ? 'الأمثلة تستخدم بيانات افتراضية.'
+          : 'Examples use fictional data.',
+        'the supplier says examples use fictional data',
+      );
+      assert.equal(
+        await supplierNote.evaluate((note) => note.checkVisibility()),
+        true,
+        'the supplier note is shown before the example opens',
+      );
+      assert.ok(
+        (
+          await page
+            .locator('.demo-strip button')
+            .getAttribute('aria-describedby')
+        )
+          ?.split(' ')
+          .includes('supplier-example-note'),
+        'the supplier example is described by the note',
+      );
       await assertMainLandmark(page, 'supplier', result.mainLandmarks);
       result.sharedPage = await sharedPageSnapshot(
         page,
@@ -876,6 +902,56 @@ try {
           ),
           true,
           `${domain}: the saved-session input is named, open and shown by its label`,
+        );
+        // The start row says that examples use fictional data, visibly and
+        // before any example opens; the note describes each example, and
+        // not the saved session (Batch 1 closure).
+        const exampleNote = start.locator('[data-workspace-example-note]');
+        assert.equal(
+          await exampleNote.count(),
+          1,
+          `${domain}: one note on example data`,
+        );
+        assert.equal(
+          await exampleNote.innerText(),
+          language === 'ar'
+            ? 'الأمثلة تستخدم بيانات افتراضية.'
+            : 'Examples use fictional data.',
+          `${domain}: the note says examples use fictional data`,
+        );
+        assert.equal(
+          await exampleNote.evaluate((note) => note.checkVisibility()),
+          true,
+          `${domain}: the note is shown before an example opens`,
+        );
+        const noteId = await exampleNote.getAttribute('id');
+        for (const example of await examples.all())
+          assert.ok(
+            (await example.getAttribute('aria-describedby'))
+              ?.split(' ')
+              .includes(noteId),
+            `${domain}: each example is described by the note`,
+          );
+        assert.equal(
+          await session.evaluate(
+            (input, id) =>
+              [input, input.closest('label')].some((e) =>
+                (e?.getAttribute('aria-describedby') ?? '')
+                  .split(' ')
+                  .includes(id),
+              ),
+            noteId,
+          ),
+          false,
+          `${domain}: the saved session is not described by the note`,
+        );
+        const exampleNames = await examples.evaluateAll((buttons) =>
+          buttons.map((b) => b.textContent.trim()),
+        );
+        assert.equal(
+          new Set(exampleNames).size,
+          exampleNames.length,
+          `${domain}: examples in one workspace have names of their own`,
         );
         await examples.last().focus();
         await page.keyboard.press('Tab');

@@ -95,7 +95,9 @@ try {
     await page.goto(url);
     await ready(page);
     await page.getByRole('button', { name: 'جرّب المثال', exact: true }).click();
-    await page.getByRole('button', { name: 'تحقق وقارن', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
+      .click();
     await page
       .getByRole('heading', { name: 'مساحة المراجعة' })
       .waitFor({ timeout: 30000 });

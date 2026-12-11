@@ -148,7 +148,9 @@ async function load(page, plr, c) {
     await plr.locator(`[data-plr-scope="${k}"]`).fill(v);
   await plr.locator('[data-plr-scope-confirm]').check();
   await plr
-    .getByRole('button', { name: /Check the register|افحص المسير/ })
+    .getByRole('button', {
+      name: /Check the payroll register|افحص مسير الرواتب/,
+    })
     .click();
   await plr.locator('[data-plr-result], [data-plr-error]').first().waitFor();
   await idle(page);
@@ -363,7 +365,9 @@ try {
       await load(page, plr, byId.P01);
       await plr.locator('input[data-plr-file]').setInputFiles(byId.P02.file);
       await idle(page);
-      const check = plr.getByRole('button', { name: 'Check the register' });
+      const check = plr.getByRole('button', {
+        name: 'Check the payroll register',
+      });
       const fileCleared =
         (await plr.locator('[data-plr-result]').count()) === 0 &&
         (await check.isDisabled());

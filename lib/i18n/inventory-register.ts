@@ -2,10 +2,10 @@ import { STOCK_COLUMN_CITATION_HEADERS } from '../reconciliation/inventory-colum
 import { STOCK_HIERARCHY_CITATION_HEADERS } from '../reconciliation/inventory-hierarchy-evidence.ts';
 const en = {
   scopePrefix: 'Inventory scope ',
-  title: 'Posted inventory register / GL evidence',
+  title: 'Inventory reconciliation',
   intro:
-    'Compare supplied posted carrying values by evidenced account and complete dimensions.',
-  introDetail: 'Quantities stay separate by item, unit and precision.',
+    'Compare recorded inventory values with the inventory balances in the general ledger.',
+  introDetail: 'Values are compared through a documented mapping of accounts and their dimensions. Quantities are reviewed separately by item, unit and measurement precision.',
   claim:
     'This does not calculate inventory cost, aggregate quantities, post entries or establish existence, ownership, source authenticity or ERP completeness.',
   family:
@@ -63,13 +63,13 @@ const en = {
     'Observation',
   ],
   back: 'Back to reconciliation',
-  demo: 'Open a synthetic inventory example',
+  demo: 'Try the example',
   syntheticRef: 'SYNTHETIC inventory',
   syntheticNote: 'Synthetic attestation; not field evidence',
   restore: 'Restore inventory session',
   save: 'Save inventory session',
   export: 'Export inventory evidence',
-  compare: 'Check inventory / GL',
+  compare: 'Compare inventory and GL',
   cancel: 'Cancel inventory processing',
   roles: [
     'Posted inventory register',
@@ -393,10 +393,10 @@ const en = {
 };
 const ar: typeof en = {
   scopePrefix: 'نطاق المخزون: ',
-  title: 'سجل المخزون المرحل وأدلة الأستاذ',
+  title: 'تسوية المخزون',
   intro:
-    'قارن القيم المرحلة المقدمة لكل حساب وأبعاده الكاملة بربط مثبت.',
-  introDetail: 'تبقى الكميات منفصلة بحسب الصنف والوحدة والدقة.',
+    'قارن القيم المسجلة للمخزون بأرصدة حساباته في الأستاذ العام.',
+  introDetail: 'تستند مقارنة القيم إلى ربط موثق بين الحسابات وأبعادها. وتُراجع الكميات بصورة مستقلة بحسب الصنف والوحدة ودقة القياس.',
   claim:
     'لا يحسب هذا المسار تكلفة المخزون أو يجمع الكميات أو ينشئ قيودًا، ولا يثبت الوجود أو الملكية أو أصالة الأصل أو اكتمال نظام المنشأة.',
   family:
@@ -478,13 +478,13 @@ const ar: typeof en = {
   observations: 'ملاحظات عرض المصدر',
   observationHeaders: ['الأصل', 'الورقة', 'الصف', 'العمود', 'النوع', 'الملاحظة'],
   back: 'عد إلى المطابقة',
-  demo: 'افتح مثال مخزون اصطناعي',
+  demo: 'جرّب المثال',
   syntheticRef: 'جرد مخزون اصطناعي',
   syntheticNote: 'تصريح اختبار اصطناعي؛ ليس دليلًا ميدانيًا',
-  restore: 'استعد جلسة المخزون',
-  save: 'احفظ جلسة المخزون',
-  export: 'صدّر أدلة المخزون',
-  compare: 'افحص المخزون والأستاذ',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
+  compare: 'قارن المخزون بالأستاذ',
   cancel: 'ألغ معالجة المخزون',
   roles: [
     'سجل المخزون المرحل',

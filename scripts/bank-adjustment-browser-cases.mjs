@@ -33,7 +33,9 @@ export async function verifyBankAdjustments(
       );
   async function restore(file) {
     await section
-      .getByLabel('Restore full bank reconciliation session', { exact: true })
+      .getByLabel('Restore the balances and items reconciliation session', {
+        exact: true,
+      })
       .setInputFiles(file);
     await wait();
   }
@@ -49,9 +51,10 @@ export async function verifyBankAdjustments(
       .click();
     await wait();
   }
+  const exampleResult = section.locator('[data-workspace-example-result]');
   await section
     .getByRole('button', {
-      name: 'Open a synthetic balance reconciliation example',
+      name: 'Try the balance reconciliation example',
       exact: true,
     })
     .click();
@@ -60,6 +63,11 @@ export async function verifyBankAdjustments(
   assert.equal(
     await status.textContent(),
     'Complete lifecycle or movement review required',
+  );
+  assert.equal(
+    await exampleResult.innerText(),
+    'Fictional example data',
+    'the example result says its data is the example',
   );
   assert.equal(
     await section
@@ -101,10 +109,13 @@ export async function verifyBankAdjustments(
     15,
   );
   await download(
-    'Download full bank reconciliation workpaper',
+    'Export the balances and items reconciliation to Excel',
     'ui-closing-outflow.xlsx',
   );
-  await download('Save full bank reconciliation session', 'ui-session.json');
+  await download(
+    'Save the balances and items reconciliation session',
+    'ui-session.json',
+  );
   const saved = JSON.parse(await readFile(`${out}/ui-session.json`, 'utf8'));
   assert.equal(saved.events.length, 1);
   assert.equal(saved.events[0].itemIds.length, 1);
@@ -138,7 +149,7 @@ export async function verifyBankAdjustments(
     1,
   );
   await download(
-    'Download full bank reconciliation workpaper',
+    'Export the balances and items reconciliation to Excel',
     'ui-closing-outflow-restored.xlsx',
   );
   // Failed session replacement is atomic and retains the accepted prior state.
@@ -177,7 +188,7 @@ export async function verifyBankAdjustments(
     'I-open · I-close',
   );
   await download(
-    'Download full bank reconciliation workpaper',
+    'Export the balances and items reconciliation to Excel',
     'ui-old-carried.xlsx',
   );
   for (const [name, expected] of [
@@ -195,7 +206,7 @@ export async function verifyBankAdjustments(
     await restore(`${out}/${name}.json`);
     assert.equal(await status.textContent(), expected, name);
     await download(
-      'Download full bank reconciliation workpaper',
+      'Export the balances and items reconciliation to Excel',
       `ui-${name}.xlsx`,
     );
   }
@@ -220,7 +231,10 @@ export async function verifyBankAdjustments(
     )
     .check();
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate balances and items',
+      exact: true,
+    })
     .click();
   await wait();
   await section.getByRole('alert').waitFor();
@@ -254,7 +268,7 @@ export async function verifyBankAdjustments(
       .check();
     await section
       .getByRole('button', {
-        name: 'Reconcile balances and items',
+        name: 'Calculate balances and items',
         exact: true,
       })
       .click();
@@ -289,7 +303,10 @@ export async function verifyBankAdjustments(
     )
     .check();
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate balances and items',
+      exact: true,
+    })
     .click();
   await wait();
   assert.equal(
@@ -302,16 +319,16 @@ export async function verifyBankAdjustments(
     'Reconciled within confirmed evidence',
   );
   await download(
-    'Download full bank reconciliation workpaper',
+    'Export the balances and items reconciliation to Excel',
     'ui-closing-outflow-native.xlsx',
   );
   await download(
-    'Save full bank reconciliation session',
+    'Save the balances and items reconciliation session',
     'ui-native-session.json',
   );
   await restore(`${out}/ui-native-session.json`);
   await download(
-    'Download full bank reconciliation workpaper',
+    'Export the balances and items reconciliation to Excel',
     'ui-closing-outflow-native-restored.xlsx',
   );
   await restore(`${out}/invalid-balance.json`);
@@ -359,7 +376,10 @@ export async function verifyBankAdjustments(
     };
   });
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate balances and items',
+      exact: true,
+    })
     .click();
   await section
     .getByRole('button', { name: 'Cancel balance processing', exact: true })
@@ -367,7 +387,7 @@ export async function verifyBankAdjustments(
   assert.equal(
     await section
       .getByRole('button', {
-        name: 'Download full bank reconciliation workpaper',
+        name: 'Export the balances and items reconciliation to Excel',
         exact: true,
       })
       .isEnabled(),
@@ -395,7 +415,10 @@ export async function verifyBankAdjustments(
     'Reconciled within confirmed evidence',
   );
   await section
-    .getByRole('button', { name: 'Reconcile balances and items', exact: true })
+    .getByRole('button', {
+      name: 'Calculate balances and items',
+      exact: true,
+    })
     .click();
   await wait();
   assert.equal(
@@ -423,6 +446,59 @@ export async function verifyBankAdjustments(
     path: `${out}/bank-balance-ar-320.png`,
     fullPage: true,
   });
+  // The example's balances and items under other bank movements: the result
+  // rests on the movements too, so it no longer says its data is the
+  // example's (Batch 1 closure review).
+  await page.getByRole('button', { name: 'EN English', exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await restore(`${out}/ui-session.json`);
+  assert.equal(
+    await exampleResult.count(),
+    1,
+    "the example's own session, restored where the example opened",
+  );
+  const movements = page.locator('[data-domain-panel="bank"]');
+  for (const [label, file] of [
+    ['Bank statement', 'audit/bank/frozen/individual-0.csv'],
+    ['Cashbook', 'audit/bank/frozen/individual-1.csv'],
+  ]) {
+    await movements.getByLabel(label, { exact: true }).setInputFiles(file);
+    await page.waitForFunction(
+      () => !document.querySelector('[aria-busy="true"]'),
+    );
+  }
+  const reviewed = movements.getByLabel(
+    'I reviewed the bank statement and the cashbook',
+    { exact: false },
+  );
+  if (!(await reviewed.isChecked())) await reviewed.check();
+  await movements
+    .getByRole('button', { name: 'Compare bank movements', exact: true })
+    .click();
+  await page.waitForFunction(
+    () => !document.querySelector('[aria-busy="true"]'),
+  );
+  for (let i = 0; i < 8; i++) {
+    const box = section
+      .locator('input[type=checkbox]:visible:not(:checked)')
+      .first();
+    if (!(await box.count())) break;
+    await box.check();
+    await wait();
+  }
+  await section
+    .getByRole('button', {
+      name: 'Calculate balances and items',
+      exact: true,
+    })
+    .click();
+  await wait();
+  await status.waitFor();
+  assert.equal(
+    await exampleResult.count(),
+    0,
+    "other bank movements under the example's balances: not the example's data",
+  );
   console.log(
     'B2.2 actual worker UI decisions, full restoration, 9 exports, tamper, original background guard and ar/en 320/390 passed; synthetic only',
   );

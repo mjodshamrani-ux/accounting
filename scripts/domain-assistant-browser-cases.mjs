@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { openDomainWorkspace } from './domain-navigation-support.mjs';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 export async function verifyDomainAssistant(
   page,
   url,
@@ -8,43 +15,23 @@ export async function verifyDomainAssistant(
 ) {
   await mkdir(out, { recursive: true });
   const cases = [
-    [
-      'clearing',
-      'Single-account clearing',
-      'Open synthetic clearing example',
-      1,
-    ],
-    ['ar', 'Customer AR reconciliation', 'Open synthetic AR example', 2],
-    ['gl-tb', 'GL / Trial balance', 'Open synthetic GL/TB example', 2],
-    [
-      'allocation',
-      'Payment allocation',
-      'Open synthetic allocation example',
-      3,
-    ],
-    ['bank', 'Bank movements', 'Open synthetic bank movement example', 2],
+    ['clearing', 'Single-account clearing', 'Try the example', 1],
+    ['ar', 'Customer reconciliation', 'Try the receivables example', 2],
+    ['gl-tb', 'GL and trial balance', 'Try the GL and TB example', 2],
+    ['allocation', 'Payment allocation', 'Try the example', 3],
+    ['bank', 'Bank reconciliation', 'Try the bank movements example', 2],
     [
       'bank-adjustment',
-      'Bank movements',
-      'Open a synthetic balance reconciliation example',
+      'Bank reconciliation',
+      'Try the balance reconciliation example',
       6,
     ],
-    [
-      'financial',
-      'Trial balance and financial position',
-      'Open a synthetic example',
-      4,
-    ],
-    [
-      'intercompany',
-      'Intercompany transaction evidence',
-      'Open a synthetic intercompany example',
-      4,
-    ],
+    ['financial', 'Trial balance and financial position', 'Try the example', 4],
+    ['intercompany', 'Intercompany transactions', 'Try the example', 4],
     [
       'gateway',
-      'Payment gateway batch evidence',
-      'Open a synthetic gateway example',
+      'Payment gateway reconciliation',
+      'Try the settlement batch example',
       4,
     ],
   ];
@@ -91,6 +78,7 @@ export async function verifyDomainAssistant(
         ? page.locator('[data-domain-evidence-assistant]').first()
         : w.locator('[data-domain-evidence-assistant]');
     await assistant.waitFor();
+    await openExplanation(assistant);
     for (const k of ['status', 'amounts', 'sources', 'next']) {
       const b = assistant.locator(`[data-evidence-question="${k}"]`);
       await b.waitFor({ state: 'visible' });
@@ -109,13 +97,14 @@ export async function verifyDomainAssistant(
     await assistant.getByRole('button', { name: 'Ask', exact: true }).click();
     await assistant.locator('[data-evidence-answer="unsupported"]').waitFor();
     assert.equal(await assistant.locator('[data-evidence-fact]').count(), 0);
+    await openExplanation(assistant);
     await assistant.locator('[data-evidence-question="amounts"]').click();
     const numeric = await assistant
       .locator('[data-evidence-fact]')
       .allTextContents();
     await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
     await assistant
-      .getByRole('heading', { name: 'شرح أدلة النتيجة', exact: true })
+      .locator(':scope > summary', { hasText: 'تفسير النتيجة' })
       .waitFor();
     const translated = await assistant
       .locator('[data-evidence-fact]')
@@ -180,7 +169,7 @@ export async function verifyDomainAssistant(
   );
   await page
     .getByRole('button', {
-      name: 'Open a synthetic gateway example',
+      name: 'Try the settlement batch example',
       exact: true,
     })
     .click();

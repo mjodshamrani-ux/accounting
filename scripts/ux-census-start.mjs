@@ -101,7 +101,7 @@ export const START = {
         'I reviewed the company AR ledger and the company-issued customer statement',
       ],
     ],
-    run: 'Compare AR documents',
+    run: 'Compare AR ledger and statement',
   },
   'gl-tb': {
     sources: pair(
@@ -118,7 +118,7 @@ export const START = {
         'I reviewed the GL detail and balances and the trial balance source',
       ],
     ],
-    run: 'Verify GL/TB consistency',
+    run: 'Check GL and TB consistency',
   },
   allocation: {
     sources: pair(
@@ -208,7 +208,7 @@ export const START = {
         'I reviewed the posted inventory register, the proposed item / GL mapping, the independent supplied policy evidence and the selected inventory GL balances',
       ],
     ],
-    run: 'Check inventory / GL',
+    run: 'Compare inventory and GL',
   },
   assets: {
     sources: pair(cases('fixed-assets', 'jpy-zero-precision-positive', 4), [

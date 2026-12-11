@@ -2,7 +2,8 @@
 // honesty test (tests/stage-acts.test.ts), not by a browser check, which can
 // only compare the page with the same copy. Each planted wording (a claim the
 // engine does not make, the review it leaves out, a source named otherwise,
-// a mark or title that drops what it must say) is written into a private copy
+// a mark or title that drops what it must say, or a paraphrase of the owner's
+// approved words) is written into a private copy
 // of lib/ and the test must fail with an assertion. It passes on the
 // unmutated copy first.
 //   node scripts/test-stage-acts-copy-mutations.mjs
@@ -67,14 +68,34 @@ const mutations = [
   [
     'not-marked-synthetic',
     COPY,
-    "mark: 'Synthetic records',",
-    "mark: 'Records',",
+    "mark: 'Illustrative sample data',",
+    "mark: 'Sample data',",
+  ],
+  // R1: the Arabic label, the heading and the details' summary are the
+  // owner's approved words; a paraphrase of any of them must fail.
+  [
+    'the-arabic-label-drops-illustrative',
+    COPY,
+    "mark: 'بيانات افتراضية للتوضيح',",
+    "mark: 'بيانات للتوضيح',",
   ],
   [
-    'the-title-drops-the-type',
+    'the-title-is-not-the-approved-heading',
     COPY,
-    "title: 'Three obstacles in supplier reconciliation',",
-    "title: 'Three obstacles',",
+    "title: 'Examples of reconciliation challenges',",
+    "title: 'Examples',",
+  ],
+  [
+    'the-arabic-heading-paraphrased',
+    COPY,
+    "title: 'أمثلة على تحديات التسوية',",
+    "title: 'أمثلة على عوائق التسوية',",
+  ],
+  [
+    'the-details-summary-renamed',
+    COPY,
+    "details: 'تفاصيل المثال',",
+    "details: 'المزيد',",
   ],
   [
     'the-reason-not-written',

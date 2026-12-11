@@ -1,8 +1,8 @@
 export const workspaceCopy = {
   ar: {
     sources: 'مصادر المقارنة',
-    scope: 'نطاق المقارنة',
-    chooseFile: 'اختر ملفًا',
+    scope: 'نطاق التسوية',
+    chooseFile: 'أضف الملف',
     supporting: 'مستندات الإثبات الداعمة',
     required: 'مطلوبة',
     supportingHint: 'يلزم رفع هذه المستندات وتأكيد قراءتها لإتمام المقارنة.',
@@ -11,6 +11,8 @@ export const workspaceCopy = {
     sourceDetails: 'تفاصيل المصدر وبصمته',
     scopeDetails: 'تفاصيل النطاق',
     bankBalanceFlow: 'تسوية الأرصدة وبنود البنك',
+    exampleNote: 'الأمثلة تستخدم بيانات افتراضية.',
+    exampleResult: 'بيانات افتراضية من المثال',
   },
   en: {
     sources: 'Comparison sources',
@@ -25,5 +27,7 @@ export const workspaceCopy = {
     sourceDetails: 'Source details and fingerprint',
     scopeDetails: 'Scope details',
     bankBalanceFlow: 'Bank balances and reconciliation items',
+    exampleNote: 'Examples use fictional data.',
+    exampleResult: 'Fictional example data',
   },
 };

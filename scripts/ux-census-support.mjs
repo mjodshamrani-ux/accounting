@@ -283,14 +283,22 @@ export function censusInPage(selector) {
     document.documentElement.scrollWidth - document.documentElement.clientWidth;
   // A disabled button that says nothing about why: no description, or one
   // that names elements missing, empty or not shown, so the reader who sees
-  // the page reads no reason either (UX-3).
+  // the page reads no reason either (UX-3). The start row's note that
+  // examples use fictional data describes the examples but gives no reason,
+  // so it does not count as one.
   const buttons = [...root.querySelectorAll('button')].filter(visible);
   const disabled = buttons.filter((b) => b.matches(':disabled'));
   const said = (b) =>
     (b.getAttribute('aria-describedby') ?? '')
       .split(/\s+/u)
       .map((id) => id && document.getElementById(id))
-      .some((el) => el && visible(el) && el.textContent.trim()) ||
+      .some(
+        (el) =>
+          el &&
+          !el.hasAttribute('data-workspace-example-note') &&
+          visible(el) &&
+          el.textContent.trim(),
+      ) ||
     !!b.getAttribute('aria-description')?.trim() ||
     !!b.title.trim();
   const disabledUnexplained = disabled.filter((b) => !said(b)).length;

@@ -195,3 +195,39 @@
     width: 100%;
   }
 }
+/* On a phone the selected workspace's name takes the card's full width:
+   the icon and the label share the first line and the select the second,
+   so the longest names are read whole at the same type size (UX-R2). */
+@media (max-width: 480px) {
+  .directory-picker {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 8px;
+  }
+  .directory-picker-field {
+    display: contents;
+  }
+  .directory-session-icon {
+    width: 32px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .directory-session-icon > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .directory-picker-field > label {
+    margin-bottom: 0;
+  }
+  .directory-select-control {
+    grid-column: 1 / -1;
+  }
+  .directory-select-control select {
+    padding-inline-end: 34px;
+  }
+  .directory-select-control > svg {
+    inset-inline-end: 12px;
+  }
+}

@@ -239,6 +239,36 @@ function styleLists(styles: string) {
   return lists;
 }
 
+/** R2 Batch 1, by the owner's decision: the workspace names on screen were
+ * shortened and the sheets keep their own titles, unchanged. Each sheet title
+ * is held here as it was, so a rename on screen cannot reach the workbook and
+ * a rename of the workbook is seen. Every other sheet word is still the
+ * screen's word. */
+const SHEET_TITLES = {
+  ar: {
+    glTb: 'اتساق الأستاذ وميزان المراجعة',
+    clearing: 'مقاصة داخل حساب واحد',
+    bank: 'حركات البنك ودفتر النقدية',
+    receivables: 'مستندات ذمم العملاء',
+    intercompany: 'أدلة معاملات المنشآت المنفصلة',
+    gateway: 'أدلة دفعة بوابة الدفع',
+    inventory: 'سجل المخزون المرحل وأدلة الأستاذ',
+    fixedAssets: 'الأصول الثابتة المرحلة وأدلة مكونات الأستاذ',
+    payroll: 'الرواتب المرحلة وأدلة الأستاذ والصرف البنكي',
+  },
+  en: {
+    glTb: 'GL and trial balance consistency',
+    clearing: 'Single-account clearing',
+    bank: 'Bank and cashbook movements',
+    receivables: 'Customer AR documents',
+    intercompany: 'Intercompany transaction evidence',
+    gateway: 'Payment gateway batch evidence',
+    inventory: 'Posted inventory register / GL evidence',
+    fixedAssets: 'Posted fixed assets / GL component evidence',
+    payroll: 'Posted payroll / GL and bank payout evidence',
+  },
+} as const;
+
 void test('the evidence stays byte for byte: only the four workbook parts change and one sheet part is added', async () => {
   for (const name of ['positive', 'same-net-different-turnover', 'missing-tb'])
     for (const lang of ['ar', 'en'] as const) {
@@ -523,7 +553,9 @@ void test('the words are the screen words: the GL/TB catalogue and the strip as 
   ] as const) {
     const t = reconciliationSheetCopy[lang].glTb;
     for (const key of Object.keys(t) as (keyof typeof t)[])
-      if (key !== 'claim')
+      if (key === 'title')
+        assert.equal(t.title, SHEET_TITLES[lang].glTb, `${lang} glTb.title`);
+      else if (key !== 'claim')
         assert.deepEqual(
           t[key],
           (locale.glTb as Record<string, unknown>)[key],
@@ -995,7 +1027,13 @@ void test('clearing: the words are the screen words, and the claim in English is
   ] as const) {
     const t = reconciliationSheetCopy[lang].clearing;
     for (const key of Object.keys(t) as (keyof typeof t)[])
-      if (key !== 'claim')
+      if (key === 'title')
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].clearing,
+          `${lang} clearing.title`,
+        );
+      else if (key !== 'claim')
         assert.deepEqual(
           t[key],
           (locale.clearing as Record<string, unknown>)[key],
@@ -1215,7 +1253,9 @@ void test('bank: the words are the screen words, and the claim in English is the
   ] as const) {
     const t = reconciliationSheetCopy[lang].bank;
     for (const key of Object.keys(t) as (keyof typeof t)[])
-      if (key !== 'claim')
+      if (key === 'title')
+        assert.equal(t.title, SHEET_TITLES[lang].bank, `${lang} bank.title`);
+      else if (key !== 'claim')
         assert.deepEqual(
           t[key],
           (locale.bank as Record<string, unknown>)[key],
@@ -1707,6 +1747,14 @@ void test('receivables: a record without a total says why, and its words are the
     const screen = locale.arDocuments as Record<string, unknown>;
     for (const key of Object.keys(t) as (keyof typeof t)[]) {
       if (key === 'claim') continue;
+      if (key === 'title') {
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].receivables,
+          `${lang} receivables.title`,
+        );
+        continue;
+      }
       if (key === 'fields')
         for (const [field, word] of Object.entries(t.fields))
           assert.equal(
@@ -2760,7 +2808,13 @@ void test('intercompany: the words are the screen words, and the claim in Englis
   for (const lang of ['ar', 'en'] as const) {
     const t = reconciliationSheetCopy[lang].intercompany;
     for (const key of Object.keys(t) as (keyof typeof t)[])
-      if (key !== 'claim')
+      if (key === 'title')
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].intercompany,
+          `${lang} intercompany.title`,
+        );
+      else if (key !== 'claim')
         assert.deepEqual(
           t[key],
           (intercompanyCopy[lang] as Record<string, unknown>)[key],
@@ -3040,7 +3094,13 @@ void test('gateway: the words are the screen words, and the claim in English is 
   for (const lang of ['ar', 'en'] as const) {
     const t = reconciliationSheetCopy[lang].gateway;
     for (const key of Object.keys(t) as (keyof typeof t)[])
-      if (key !== 'claim')
+      if (key === 'title')
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].gateway,
+          `${lang} gateway.title`,
+        );
+      else if (key !== 'claim')
         assert.deepEqual(
           t[key],
           (gatewayCopy[lang] as Record<string, unknown>)[key],
@@ -3427,6 +3487,12 @@ void test('inventory: the words are the screen words, and the claim the evidence
         );
       else if (key === 'completenessTitle')
         assert.equal(t[key], screen.completeTitle, `${lang} ${key}`);
+      else if (key === 'title')
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].inventory,
+          `${lang} inventory.title`,
+        );
       else if (key !== 'claim')
         assert.deepEqual(t[key], screen[key], `${lang} inventory.${key}`);
   }
@@ -3848,6 +3914,12 @@ void test('fixed assets: the words are the screen words, and the claim in Englis
         );
       else if (key === 'completenessTitle')
         assert.equal(t[key], screen.completeTitle, `${lang} ${key}`);
+      else if (key === 'title')
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].fixedAssets,
+          `${lang} fixedAssets.title`,
+        );
       else if (key !== 'claim')
         assert.deepEqual(t[key], screen[key], `${lang} fixedAssets.${key}`);
   }
@@ -4277,6 +4349,12 @@ void test('payroll: the words are the screen words, and the claim in English is 
         assert.equal(t[key], screen.completeTitle, `${lang} ${key}`);
       else if (key === 'bank')
         assert.deepEqual(t[key], screen.bankComparison, `${lang} ${key}`);
+      else if (key === 'title')
+        assert.equal(
+          t.title,
+          SHEET_TITLES[lang].payroll,
+          `${lang} payroll.title`,
+        );
       else if (key !== 'claim')
         assert.deepEqual(t[key], screen[key], `${lang} payroll.${key}`);
   }

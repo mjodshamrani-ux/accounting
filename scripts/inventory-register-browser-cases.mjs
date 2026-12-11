@@ -40,7 +40,7 @@ export async function verifyStock(
       });
   };
   const sample = async () => {
-    await button('Open a synthetic inventory example').click();
+    await button('Try the example').click();
     await status.waitFor();
     await wait();
   };
@@ -63,7 +63,7 @@ export async function verifyStock(
       'I reviewed the posted inventory register, the proposed item / GL mapping, the independent supplied policy evidence and the selected inventory GL balances',
       { exact: false },
     );
-  const runButton = () => button('Check inventory / GL');
+  const runButton = () => button('Compare inventory and GL');
   async function openFields() {
     const fields = card.locator('details');
     if ((await fields.getAttribute('open')) === null)
@@ -251,7 +251,7 @@ export async function verifyStock(
   await download('Export inventory evidence', 'ui-reject.xlsx');
   // The same result in Arabic: the language changes, the review stays.
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
-  await download('صدّر أدلة المخزون', 'ui-reject-ar.xlsx', 'ar');
+  await download('صدّر إلى Excel', 'ui-reject-ar.xlsx', 'ar');
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   assert.equal(await status.innerText(), 'Whole inventory review required');
   await w
@@ -298,7 +298,7 @@ export async function verifyStock(
   assert.equal(await status.count(), 0);
   await reconfirm();
   await attestation().check();
-  await button('Check inventory / GL').click();
+  await button('Compare inventory and GL').click();
   await wait();
   assert.equal(
     await status.innerText(),
@@ -320,7 +320,7 @@ export async function verifyStock(
   await wait();
   await reconfirm();
   await attestation().check();
-  await button('Check inventory / GL').click();
+  await button('Compare inventory and GL').click();
   await wait();
   assert.equal(
     await status.innerText(),
@@ -342,7 +342,7 @@ export async function verifyStock(
   }
   await reconfirm();
   await attestation().check();
-  await button('Check inventory / GL').click();
+  await button('Compare inventory and GL').click();
   await wait();
   assert.equal(
     await status.innerText(),
@@ -486,7 +486,13 @@ export async function verifyStock(
   await openFields();
   await w.getByLabel('Inventory scope Map version', { exact: true }).fill('changed');
   assert.equal(await status.count(), 0);
-  assert.equal(await button('Export inventory evidence').isEnabled(), false);
+  // Since R3 the export is drawn with its result only: once the change
+  // drops the result it is gone, or closed where a page still draws it.
+  assert.ok(
+    !(await button('Export inventory evidence').count()) ||
+      !(await button('Export inventory evidence').isEnabled()),
+    'no export without a current result',
+  );
   assert.equal(sheets.length, 9, 'every downloaded workpaper checked');
   const result = {
     scopeCard: true,

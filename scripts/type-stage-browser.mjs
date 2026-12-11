@@ -20,6 +20,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { sceneFacts, verifySceneGeometry } from './brand-browser-cases.mjs';
+import { approved } from './landing-hero-support.mjs';
 
 const root = path.resolve(process.env.TYPE_STAGE_DIST ?? 'dist');
 const out = path.resolve(process.env.TYPE_STAGE_DIR ?? 'work/qa-type-stage');
@@ -292,9 +293,12 @@ try {
             // The three obstacles stand where the sources would: three
             // buttons, one pressed, and its sentence naming both papers.
             assert.equal(stage.acts, true, `${where}: the obstacles show`);
-            assert.ok(
-              stage.typeTitle?.toLowerCase().includes(title.toLowerCase()),
-              `${where}: the obstacles' title names the type as the list does (${stage.typeTitle})`,
+            // R1: the owner's approved heading replaces the rule that the
+            // obstacles' title named the supplier type.
+            assert.equal(
+              stage.typeTitle,
+              approved[language].stageTitle,
+              `${where}: the obstacles' heading is the approved one (${stage.typeTitle})`,
             );
             assert.equal(stage.actButtons.length, 3, `${where}: three acts`);
             assert.equal(

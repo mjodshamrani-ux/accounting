@@ -1,20 +1,24 @@
 const en = {
-  title: 'Several entity pairs in one run',
+  title: 'Multi-pair intercompany review',
   intro:
-    'Proposed family intercompany-batch-1. A batch declaration names each entity pair; an entity ledger may hold rows for several counterparties; relation members link transactions inside one batch, one to many if needed. Each batch is decided on its own: no netting between relations or batches.',
+    'Review reciprocal transactions for several entity pairs in one check.',
+  detail: [
+    'The batch data identifies each entity pair, and an entity’s ledger may include transactions with several counterparties. Relationship evidence links movements within the same batch, including one movement to several when the evidence supports it.',
+    'Each batch is checked on its own; differences in one relationship or batch are never used to offset others.',
+  ],
   limits:
-    'Review only. Decisions, sessions and Excel are not available for batches yet. CSV files only. Nothing is approved here.',
+    'This review accepts CSV files only and does not support recording decisions, saving sessions or exporting to Excel. Its result is not an accounting approval of any kind.',
   declaration: 'Batch declaration (CSV)',
   ledgers: 'Entity ledgers (CSV, one or more)',
   relations: 'Relation members (CSV)',
   confirm: 'I confirm this file and its role',
   confirmLedgers: 'I confirm these ledgers and their role',
   empty: 'No file selected',
-  check: 'Check every batch',
+  check: 'Check all batches',
   cancel: 'Cancel batch processing',
   failed:
     'The files could not be checked as batches. Review the files and their roles; the previous state was retained.',
-  run: 'Problems that hold every batch',
+  run: 'Reasons the check of all batches stopped',
   batches: 'Batches',
   unassigned: 'Ledger rows that belong to no single batch',
   relationsTitle: 'Relations',
@@ -74,22 +78,25 @@ const en = {
   } as Record<string, string>,
 };
 const ar: typeof en = {
-  title: 'عدة أزواج شركات في تشغيل واحد',
-  intro:
-    'عائلة مقترحة: intercompany-batch-1. يسمي تصريح الدفعات كل زوج من الشركات، ويحمل دفتر الشركة صفوفًا لعدة أطراف، وتربط أعضاء العلاقات الحركات داخل دفعة واحدة، واحدًا لمتعدد إن لزم. كل دفعة تُقرر وحدها، ولا تصفية بين العلاقات ولا بين الدفعات.',
+  title: 'مراجعة عدة أزواج من المنشآت',
+  intro: 'راجع المعاملات المتبادلة بين عدة أزواج من المنشآت في عملية فحص واحدة.',
+  detail: [
+    'تحدد بيانات الدفعات كل زوج من المنشآت، وقد يتضمن دفتر المنشأة معاملات مع عدة أطراف. وتربط أدلة العلاقات الحركات داخل الدفعة نفسها، بما في ذلك ارتباط حركة بعدة حركات عند وجود الدليل اللازم.',
+    'تُفحص كل دفعة بصورة مستقلة، دون استخدام الفروق في علاقة أو دفعة لتغطية فروق أخرى.',
+  ],
   limits:
-    'للمراجعة فقط. لا قرارات ولا جلسة ولا Excel للدفعات بعد، وملفات CSV وحدها، ولا يُعتمد هنا شيء.',
+    'تقتصر هذه المراجعة على ملفات CSV، ولا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. ولا يترتب على نتيجة الفحص أي اعتماد محاسبي.',
   declaration: 'تصريح الدفعات (CSV)',
   ledgers: 'دفاتر الشركات (CSV، واحد أو أكثر)',
   relations: 'أعضاء العلاقات (CSV)',
   confirm: 'أؤكد هذا الملف ودوره',
   confirmLedgers: 'أؤكد هذه الدفاتر ودورها',
   empty: 'لم يُختر ملف',
-  check: 'افحص كل دفعة',
+  check: 'افحص جميع الدفعات',
   cancel: 'ألغِ معالجة الدفعات',
   failed:
     'تعذر فحص الملفات دفعات. راجع الملفات وأدوارها؛ بقيت الحالة السابقة كما هي.',
-  run: 'مشكلات توقف كل الدفعات',
+  run: 'أسباب توقف فحص جميع الدفعات',
   batches: 'الدفعات',
   unassigned: 'صفوف دفتر لا تنتمي إلى دفعة واحدة',
   relationsTitle: 'العلاقات',

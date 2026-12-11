@@ -1,14 +1,14 @@
 const en = {
-  title: 'Intercompany transaction evidence',
+  title: 'Intercompany transactions',
   intro:
-    'Compare two separate entities by reciprocal IDs and independent relationship evidence.',
-  introDetail: 'Review every supplied transaction, including zero amounts.',
+    'Compare reciprocal transactions between two entities using their supporting evidence.',
+  introDetail: 'The review covers every supplied transaction, including zero-value transactions.',
   claim:
     'Consistency within supplied confirmed evidence only. No posting, elimination, consolidation, source authenticity or ERP completeness opinion.',
   family:
     'Four CSV/XLSX originals, one table per original, one account and complete dimensions per entity, the same functional currency, no conversion. Native XLSX uses the declared simple display profile and two decimal places.',
   back: 'Back to supplier workspace',
-  demo: 'Open a synthetic intercompany example',
+  demo: 'Try the example',
   restore: 'Restore intercompany session',
   save: 'Save intercompany session',
   export: 'Export intercompany evidence',
@@ -166,19 +166,19 @@ const en = {
   },
 };
 const ar: typeof en = {
-  title: 'أدلة معاملات المنشآت المنفصلة',
+  title: 'المعاملات بين المنشآت',
   intro:
-    'قارن دفترَي منشأتين منفصلتين بمعرفات معاملات متبادلة وأدلة علاقة مستقلة.',
-  introDetail: 'راجع كل معاملة مورّدة، بما فيها المبالغ الصفرية.',
+    'قارن المعاملات المتبادلة بين منشأتين باستخدام الأدلة المؤيدة لها.',
+  introDetail: 'تشمل المراجعة جميع المعاملات المقدمة، بما فيها المعاملات ذات القيمة الصفرية.',
   claim:
     'النتيجة اتساق ضمن الأدلة المورّدة والمؤكدة فقط؛ لا ترحيل قيود ولا حذف ولا توحيد ولا رأي في أصالة المصدر أو اكتمال ERP.',
   family:
     'أربعة أصول CSV/XLSX، جدول واحد لكل أصل، حساب وأبعاد كاملة لكل منشأة، وعملة وظيفية مشتركة دون تحويل. يتطلب XLSX نمط العرض البسيط المعلن ومنزلتين عشريتين.',
   back: 'عُد إلى مساحة المورد',
-  demo: 'افتح مثالًا اصطناعيًا لمعاملات المنشآت',
-  restore: 'استعد جلسة معاملات المنشآت',
-  save: 'احفظ جلسة معاملات المنشآت',
-  export: 'صدّر أدلة معاملات المنشآت',
+  demo: 'جرّب المثال',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
   compare: 'افحص المعاملات المتبادلة',
   cancel: 'ألغ معالجة معاملات المنشآت',
   failed:

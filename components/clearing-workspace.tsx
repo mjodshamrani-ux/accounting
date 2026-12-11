@@ -1,6 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { clearingStrip } from '@/lib/alignment-strip';
 import { ClearingGroupsPanel } from './clearing-groups-panel';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -18,6 +19,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
@@ -245,13 +249,15 @@ export function ClearingWorkspace({
   // a decision inside the result does not (UX-2).
   const { heading: resultHeading, reveal } = useResultFocus();
   const resultParts = useResultParts(
-    ['summary', 'explain', 'figures', 'groups', 'evidence'],
+    ['summary', 'figures', 'groups', 'outputs', 'explain', 'evidence'],
     { summary: 'clearing-result-title' },
   );
   const shown: typeof install = (v) => {
     install(v);
     reveal();
   };
+  // What the example loaded, so its result says its data is fictional.
+  const example = useExampleSources([file]);
   // An example that only loads sources takes the reader to what it loaded.
   const { heading: loadedHeading, reveal: revealLoaded } = useResultFocus();
   async function perform(work: (signal: AbortSignal) => Promise<void>) {
@@ -413,8 +419,7 @@ export function ClearingWorkspace({
         <section className="surface pad stack workspace-preparation">
           <WorkspaceStart>
             <div className="clearing-actions workspace-toolbar">
-              <Button
-                variant="outline"
+              <WorkspaceExampleButton
                 disabled={busy || !!file}
                 aria-describedby={exampleWhy}
                 onClick={() =>
@@ -430,6 +435,7 @@ export function ClearingWorkspace({
                     if (signal.aborted) return;
                     invalidate();
                     setFile(f);
+                    example.mark([f]);
                     setReading({ ...clearingDemoReading });
                     card.install(
                       { ...clearingDemoScope },
@@ -443,7 +449,7 @@ export function ClearingWorkspace({
                 }
               >
                 {t.sample}
-              </Button>
+              </WorkspaceExampleButton>
               <label>
                 {t.restore}
                 <input
@@ -706,6 +712,7 @@ export function ClearingWorkspace({
             >
               {t.results}
             </h2>
+            <WorkspaceExampleResult shown={example.active} />
             <AlignmentStrip
               strip={clearingStrip(result)}
               sides={[t.upload]}
@@ -713,12 +720,6 @@ export function ClearingWorkspace({
               reason={(code) => t.reason[code as keyof typeof t.reason] ?? code}
             />
             <ResultIndex map={resultParts} />
-            <DomainEvidenceAssistant
-              anchor={resultParts.anchor('explain')}
-              result={result}
-              snapshot={() => ({ domain: 'clearing', input: input(), result })}
-              busy={busy}
-            />
             <div
               {...resultParts.anchor('figures')}
               className="clearing-grid"
@@ -880,25 +881,7 @@ export function ClearingWorkspace({
             >
               {t.manual}
             </Button>
-            <details {...resultParts.anchor('evidence')}>
-              <summary>
-                {t.source} · {t.errors}
-              </summary>
-              <RecordRows
-                label={`${t.source} · ${t.errors}`}
-                headers={[t.row, t.status, t.source]}
-                rowHeader={0}
-                page={inventoryPage}
-                onPage={setInventoryPage}
-                rows={result.inventory}
-                cells={(row) => [
-                  row.row,
-                  row.kind === 'error' ? t.readingIssue : t.inventory[row.kind],
-                  row.values.join(' | '),
-                ]}
-              />
-            </details>
-            <div className="clearing-actions">
+            <ResultOutputs anchor={resultParts.anchor('outputs')}>
               <Button
                 disabled={busy}
                 onClick={() =>
@@ -944,7 +927,31 @@ export function ClearingWorkspace({
               <Button disabled={busy} onClick={paper.print}>
                 {sheetPrintCopy[lang].print}
               </Button>
-            </div>
+            </ResultOutputs>
+            <DomainEvidenceAssistant
+              anchor={resultParts.anchor('explain')}
+              result={result}
+              snapshot={() => ({ domain: 'clearing', input: input(), result })}
+              busy={busy}
+            />
+            <details {...resultParts.anchor('evidence')}>
+              <summary>
+                {t.source} · {t.errors}
+              </summary>
+              <RecordRows
+                label={`${t.source} · ${t.errors}`}
+                headers={[t.row, t.status, t.source]}
+                rowHeader={0}
+                page={inventoryPage}
+                onPage={setInventoryPage}
+                rows={result.inventory}
+                cells={(row) => [
+                  row.row,
+                  row.kind === 'error' ? t.readingIssue : t.inventory[row.kind],
+                  row.values.join(' | '),
+                ]}
+              />
+            </details>
             <SheetPrint sheet={paper.sheet} />
           </section>
         )}

@@ -1,9 +1,14 @@
 const en = {
-  title: 'Clearing groups (CLR-1)',
+  title: 'Clearing group review',
   intro:
-    'Proposed family clearing-groups-1, beside the clearing above and not instead of it. The same file, reading and scope. A group is every movement of one clearing reference, never a part of it; a movement without a reference is a group of its own. A faulty line holds only the groups it can touch when its own reading proves what it can touch: the reference is readable and is not a total, the line is not hidden, has no formula, no cell past the last heading and is not the headings again. Every cell of such a line is a possible reference. A faulty line that cannot be isolated holds every group, as the clearing above does.',
+    'Review movements by clearing reference, and identify the balanced groups and the groups that need review.',
+  detail: [
+    'The review uses the same file and scope as the main clearing workflow. Each group holds every movement with the same clearing reference, and each movement without a reference forms a group of its own.',
+    'The effect of a line with an error can be contained when its reading identifies the groups it affects. Its reference must be readable, and the line must not be hidden, a heading row or a total, or contain formulas or cells beyond the last defined column. Every cell on that line is treated as a possible reference.',
+    'If the effect of the error cannot be contained, checking stops for all groups.',
+  ],
   limits:
-    'Review only. No decision is taken here, and the clearing above keeps its own decisions, session and Excel. A posting number may repeat on different lines; lines equal in every selected cell hold their group and none is dropped. Cleared means cleared by an explicit clearing reference under this proposed contract, not an audit opinion.',
+    'For reading and review only; no decisions are recorded. Decisions, the session and the Excel export stay in the main clearing workflow. A posting number may repeat on different lines, but lines identical in every selected cell stop the check of their group without removing any of them. A group is cleared when it has an explicit clearing reference and meets the check rules; this is not an audit opinion.',
   check: 'Show the clearing groups',
   failed:
     'The clearing groups could not be computed. Review the file, the reading and the scope; nothing was shown.',
@@ -26,7 +31,7 @@ const en = {
     faulty: number,
     isolated: number,
   ) =>
-    `${groups} groups: ${cleared} cleared, ${groups - cleared} to review. ${faulty} faulty lines, ${isolated} of them isolated.`,
+    `Clearing groups: ${groups} — meeting the clearing conditions: ${cleared} — need review: ${groups - cleared}. Lines with errors: ${faulty} — isolated: ${isolated}.`,
   byReason: 'Groups to review, by reason',
   groupsTitle: 'Groups',
   groupHeaders: ['Reference', 'Members', 'Net', 'Status', 'Reasons', 'Held by'],
@@ -68,11 +73,16 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'مجموعات المقاصة (CLR-1)',
+  title: 'مراجعة مجموعات المقاصة',
   intro:
-    'عائلة مقترحة clearing-groups-1، بجانب المقاصة أعلاه لا بدلًا منها، بالملف والقراءة والنطاق أنفسها. المجموعة كل حركات مرجع المقاصة الواحد، لا جزء منها؛ والحركة بلا مرجع مجموعة وحدها. والسطر المعيب لا يوقف إلا المجموعات التي يمسها حين تثبت قراءته ما يمسه: مرجعه مقروء وليس مجموعًا، والسطر غير مخفي، بلا صيغة ولا خلية بعد آخر عنوان، وليس العناوين نفسها. وكل خلية في هذا السطر مرجع محتمل. والسطر المعيب الذي لا يُعزل يوقف كل مجموعة، كما تفعل المقاصة أعلاه.',
+    'راجع الحركات بحسب مرجع المقاصة، وحدد المجموعات المتعادلة والمجموعات التي تحتاج إلى مراجعة.',
+  detail: [
+    'تستخدم المراجعة الملف والنطاق نفسيهما في مسار المقاصة الرئيسي. تشمل كل مجموعة جميع الحركات المرتبطة بمرجع المقاصة نفسه، وتُعرض كل حركة بلا مرجع في مجموعة مستقلة.',
+    'يمكن حصر أثر السطر الذي يحتوي على خطأ عندما تسمح قراءته بتحديد المجموعات المتأثرة. ويشترط لذلك أن يكون مرجعه مقروءًا، وألا يكون السطر مخفيًا أو سطر عناوين أو إجماليًا، وألا يتضمن صيغًا أو خلايا تتجاوز آخر عمود معرف. وتُعامل كل خلية فيه بوصفها مرجعًا محتملًا.',
+    'إذا تعذر حصر أثر الخطأ، يتوقف فحص جميع المجموعات.',
+  ],
   limits:
-    'للقراءة والمراجعة فقط. لا قرار هنا، وللمقاصة أعلاه قراراتها وجلستها وExcel. يجوز أن يتكرر رقم القيد على أسطر مختلفة؛ والأسطر المتساوية في كل خلية مختارة توقف مجموعتها ولا يُحذف منها شيء. وتُصفّى تعني تُصفّى بمرجع مقاصة صريح في هذا العقد المقترح، لا رأي مراجعة.',
+    'للقراءة والمراجعة فقط، دون تسجيل قرارات. تبقى القرارات والجلسة وتصدير Excel في مسار المقاصة الرئيسي. يجوز تكرار رقم القيد في أسطر مختلفة، لكن تطابق الأسطر في جميع الخلايا المحددة يوقف فحص مجموعتها دون حذف أي منها. وتعني تصفية المجموعة توفر مرجع مقاصة صريح واستيفاء قواعد الفحص، ولا تمثل رأيًا تدقيقيًا.',
   check: 'اعرض مجموعات المقاصة',
   failed:
     'تعذر حساب مجموعات المقاصة. راجع الملف والقراءة والنطاق؛ لم يُعرض شيء.',
@@ -90,7 +100,7 @@ const ar: typeof en = {
     OWNERSHIP: 'حركة ليست في مجموعة واحدة بالضبط',
   },
   summary: (groups, cleared, faulty, isolated) =>
-    `${groups} مجموعة: ${cleared} تُصفّى، و${groups - cleared} للمراجعة. ${faulty} سطرًا معيبًا، ${isolated} منها معزولة.`,
+    `مجموعات المقاصة: ${groups} — مستوفية لشروط المقاصة: ${cleared} — تحتاج إلى مراجعة: ${groups - cleared}. الأسطر التي تحتوي على أخطاء: ${faulty} — المعزولة منها: ${isolated}.`,
   byReason: 'المجموعات التي للمراجعة، حسب السبب',
   groupsTitle: 'المجموعات',
   groupHeaders: ['المرجع', 'الأعضاء', 'الصافي', 'الحالة', 'الأسباب', 'يوقفها'],

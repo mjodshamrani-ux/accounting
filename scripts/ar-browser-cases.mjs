@@ -27,11 +27,11 @@ export async function verifyAr(page, url, out = 'work/qa') {
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
   await openDomainWorkspace(page, 'ar');
   await page
-    .getByRole('heading', { name: 'مستندات ذمم العملاء', exact: true })
+    .getByRole('heading', { name: 'تسوية العملاء', exact: true })
     .waitFor();
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   await page
-    .getByRole('button', { name: 'Open synthetic AR example', exact: true })
+    .getByRole('button', { name: 'Try the receivables example', exact: true })
     .click();
   await page.getByTestId('ar-metrics').waitFor();
   assert.deepEqual(await arFigures(page), ['6', '3', '0', '35.00', '35.00']);
@@ -60,7 +60,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
       { exact: false },
     );
   const runButton = () =>
-    page.getByRole('button', { name: 'Compare AR documents', exact: true });
+    page.getByRole('button', { name: 'Compare AR ledger and statement', exact: true });
   async function openFields() {
     const fields = card.locator('details');
     if ((await fields.getAttribute('open')) === null)
@@ -362,7 +362,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
   await openDomainWorkspace(page, 'clearing');
   await page
     .getByRole('button', {
-      name: 'Open synthetic clearing example',
+      name: 'Try the example',
       exact: true,
     })
     .click();
@@ -384,7 +384,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
     .waitFor();
   // In Arabic the same workpaper opens on the sheet in Arabic; the document
   // reopened is named as the page names it in Arabic.
-  await exportBook('ar-reopened-ar.xlsx', 'نزّل ورقة عمل ذمم العملاء');
+  await exportBook('ar-reopened-ar.xlsx', 'صدّر إلى Excel');
   await sheetSays('ar-reopened-ar.xlsx', 'ar', [
     ['فاتورة: I001', reopenNote, await reasonOn('فاتورة: I001')],
   ]);
@@ -440,7 +440,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
   await confirmBox().click();
   assert.equal(await confirmBox().isChecked(), true, 'confirmed again');
   await page
-    .getByRole('button', { name: 'Compare AR documents', exact: true })
+    .getByRole('button', { name: 'Compare AR ledger and statement', exact: true })
     .click();
   await page.getByTestId('ar-metrics').waitFor();
   assert.deepEqual(await metrics(), ['6', '3', '0', '35.00', '35.00']);
@@ -479,7 +479,7 @@ export async function verifyAr(page, url, out = 'work/qa') {
     'the difference pair confirmed',
   );
   await page
-    .getByRole('button', { name: 'Compare AR documents', exact: true })
+    .getByRole('button', { name: 'Compare AR ledger and statement', exact: true })
     .click();
   await page.getByTestId('ar-metrics').waitFor();
   assert.deepEqual(await metrics(), ['2', '0', '0', '90.00', '91.00']);

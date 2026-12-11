@@ -145,7 +145,7 @@ async function load(page, batch, files) {
   await pick(1, files.ledgers);
   await pick(2, files.relations);
   await batch
-    .getByRole('button', { name: /Check every batch|افحص كل دفعة/ })
+    .getByRole('button', { name: /Check all batches|افحص جميع الدفعات/ })
     .click();
   await batch
     .locator('[data-ic-batch-result], [data-ic-batch-error]')
@@ -323,7 +323,7 @@ try {
       report.checks.staleCleared =
         (await batch.locator('[data-ic-batch-result]').count()) === 0 &&
         (await batch
-          .getByRole('button', { name: 'Check every batch' })
+          .getByRole('button', { name: 'Check all batches' })
           .isDisabled());
     }
     // The keyboard reaches the batch section's summary and opens it.

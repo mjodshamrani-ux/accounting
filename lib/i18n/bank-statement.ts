@@ -28,7 +28,7 @@ const ar = {
   closingHint:
     'أدخله من كشف البنك المطبوع أو المعتمد، لا من هذا الملف. يثبت اكتمال الجدول إن ساوى رصيده الأخير.',
   closingInvalid: 'اكتب المبلغ بمنازل العملة العشرية كاملة، مثل 1250.00',
-  compare: 'طابق الكشف بالدفتر',
+  compare: 'قارن الكشف بالدفتر',
   claim:
     'مطابقة حركات الكشف بدفتر النقدية فقط. لا جسر أرصدة، ولا رسوم أو تحويل عملات مستنتج، ولا إثبات أصالة الكشف.',
   claimWithSheet:
@@ -241,8 +241,8 @@ const ar = {
   decisionTypes: { accept: 'قبول', reject: 'رفض', undo: 'تراجع' },
   pageCitation: (page: number, items: string) => `صفحة ${page}، عناصر ${items}`,
   rowCitation: (row: string) => `صف ${row}`,
-  save: 'احفظ جلسة الكشف',
-  export: 'نزّل ورقة عمل الكشف',
+  save: 'احفظ جلسة كشف البنك',
+  export: 'صدّر مراجعة الكشف إلى Excel',
   exportNote:
     'ملف Excel يتضمن الكشف والدفتر الأصليين وأدلة المراجعة كاملة، فشاركه بقدر ما تشارك الأصلين.',
   errors: {
@@ -266,7 +266,7 @@ const ar = {
   tolerance: {
     title: 'السماحية المعلنة',
     intro:
-      'إن أعلنتها، يُعد فرق صغير بين حركة الكشف وقيدها تحت المرجع نفسه مطابقةً ضمن السماحية، بمبلغيه وفرقه. لا تصنع زوجًا، ولا تغير مبلغًا، ولا تُخفي الفرق من الورقة. وإن زاد مجموع الفروق على حد الفترة لم يُسمح بأي منها.',
+      'إذا حددت سماحية للمطابقة، يمكن قبول فرق بسيط بين حركة الكشف وقيدها المرتبط بها بالمرجع نفسه، مع إظهار المبلغين والفرق بينهما. لا تنشئ السماحية مطابقة من دون ارتباط قائم، ولا تغير المبالغ أو تخفي الفروق من ورقة التسوية. وإذا تجاوز مجموع الفروق الحد المحدد للفترة، تُرفض جميع المطابقات ضمن السماحية.',
     perItem: 'الحد للزوج الواحد',
     perItemHint: 'دون وحدة واحدة من عملة الكشف',
     perPeriod: 'الحد لمجموع الفترة',
@@ -340,7 +340,7 @@ const en: typeof ar = {
     'Enter it from the printed or authorised bank statement, not from this file. It proves the table complete when it equals the table’s last balance.',
   closingInvalid:
     'Write the amount with all of the currency’s decimals, such as 1250.00',
-  compare: 'Match the statement to the cashbook',
+  compare: 'Compare the statement with the cashbook',
   claim:
     'Statement-to-cashbook movement matching only. No balance bridge, no inferred fees or currency conversion, and no proof of statement authenticity.',
   claimWithSheet:
@@ -588,7 +588,7 @@ const en: typeof ar = {
   tolerance: {
     title: 'Declared tolerance',
     intro:
-      'If you declare one, a small difference between a statement movement and its cashbook entry under the same reference counts as a match within the tolerance, with both amounts and its difference. It makes no pair, changes no amount and does not hide the difference from the sheet. If the differences add up to more than the period limit, none of them is tolerated.',
+      'If you set a matching tolerance, a small difference between a statement movement and the cashbook entry linked to it by the same reference can be accepted, showing both amounts and the difference. The tolerance creates no match without an existing link, changes no amount and does not hide differences from the reconciliation sheet. If the differences add up to more than the period limit, all matches within the tolerance are rejected.',
     perItem: 'Limit per pair',
     perItemHint: 'Less than one unit of the statement currency',
     perPeriod: 'Limit for the period total',

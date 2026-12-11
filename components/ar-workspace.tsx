@@ -1,6 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { arStrip } from '@/lib/alignment-strip';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useResultFocus } from '@/components/result-focus';
@@ -14,6 +15,9 @@ import {
   WorkspaceSources,
   WorkspaceAdvanced,
   WorkspaceStart,
+  WorkspaceExampleButton,
+  WorkspaceExampleResult,
+  useExampleSources,
 } from './workspace-chrome';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
@@ -286,10 +290,16 @@ export function ArWorkspace({
   // A run, an example or a restored session takes the reader to the result;
   // a decision inside the result does not (UX-2).
   const { heading: resultHeading, reveal } = useResultFocus();
-  const resultParts = useResultParts(['summary', 'explain', 'figures', 'cases', 'evidence']);
+  const resultParts = useResultParts(['summary', 'figures', 'cases', 'outputs', 'explain', 'evidence']);
   const shown: typeof install = (v) => {
     install(v);
     reveal();
+  };
+  // What an example loaded, so its result says its data is fictional.
+  const example = useExampleSources(files);
+  const showExample: typeof shown = (v) => {
+    shown(v);
+    example.mark(v.state.files);
   };
   // An example that only loads sources takes the reader to what it loaded.
   const { heading: loadedHeading, reveal: revealLoaded } = useResultFocus();
@@ -462,13 +472,13 @@ export function ArWorkspace({
       <fieldset disabled={busy}>
         <WorkspaceStart>
           <div className="clearing-actions workspace-toolbar">
-            <Button variant="outline"
+            <WorkspaceExampleButton variant="outline"
               onClick={() =>
                 perform(async (signal) => {
                   const source: SourceFile[] = [];
                   for (const demo of arDemo())
                     source.push(await workerTask('read', demo, signal));
-                  shown(
+                  showExample(
                     await workerTask(
                       'ar-reconcile',
                       {
@@ -484,9 +494,8 @@ export function ArWorkspace({
               }
             >
               {t.sample}
-            </Button>
-            <Button
-              variant="outline"
+            </WorkspaceExampleButton>
+            <WorkspaceExampleButton
               onClick={() =>
                 perform(async (signal) => {
                   const sources: SourceFile[] = [];
@@ -497,6 +506,7 @@ export function ArWorkspace({
                     suggestArScopeReading(sources[1], 1),
                   ];
                   setFiles(sources as ArInput['files']);
+                  example.mark(sources);
                   setReadings(loaded);
                   card.install(
                     { ...arScopeDemoScope },
@@ -511,7 +521,7 @@ export function ArWorkspace({
               }
             >
               {t.scopeSample}
-            </Button>
+            </WorkspaceExampleButton>
             <label>
               {t.restore}
               <input
@@ -833,6 +843,7 @@ export function ArWorkspace({
       {result && (
         <section>
           <h2 {...resultParts.anchor('summary')} ref={resultHeading} tabIndex={-1} data-result-heading="result">{t.results}</h2>
+          <WorkspaceExampleResult shown={example.active} />
           <AlignmentStrip
             strip={arStrip(result)}
             sides={[t.sides[0], t.sides[1]]}
@@ -841,12 +852,6 @@ export function ArWorkspace({
             missing={t.unavailableTotal}
           />
           <ResultIndex map={resultParts} />
-          <DomainEvidenceAssistant
-            anchor={resultParts.anchor('explain')}
-            result={result}
-            snapshot={() => ({ domain: 'ar', input: input(), result })}
-            busy={busy}
-          />
           <p>{t.coverage}</p>
           {result.status === 'source-error' && (
             <output data-ar-status>{t.sourceErrors}</output>
@@ -955,43 +960,6 @@ export function ArWorkspace({
             <NoteHint id={hint} note={note} label={t.note}>
               {decisionPlatformCopy[lang].receivables}
             </NoteHint>
-            <div className="clearing-actions">
-              <Button
-                onClick={() =>
-                  perform(async (signal) =>
-                    download(
-                      await workerTask('ar-save', input(), signal),
-                      'tarasuf-ar-session.json',
-                      'application/json',
-                    ),
-                  )
-                }
-              >
-                {t.save}
-              </Button>
-              <Button
-                onClick={() =>
-                  perform(async (signal) =>
-                    download(
-                      await workerTask(
-                        'ar-export',
-                        // The reconciliation sheet is written in the
-                        // interface's language (UX-6).
-                        { state: input(), result, lang },
-                        signal,
-                      ),
-                      'tarasuf-ar.xlsx',
-                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    ),
-                  )
-                }
-              >
-                {t.export}
-              </Button>
-              <Button onClick={paper.print}>
-                {sheetPrintCopy[lang].print}
-              </Button>
-            </div>
             {result.cases.slice(casesShown.from, casesShown.to).map((c, i) => (
               <article
                 key={c.id}
@@ -1193,6 +1161,51 @@ export function ArWorkspace({
               />
             </EvidenceDrawer>
           )}
+          <ResultOutputs anchor={resultParts.anchor('outputs')}>
+            <Button
+              disabled={busy}
+              onClick={() =>
+                perform(async (signal) =>
+                  download(
+                    await workerTask('ar-save', input(), signal),
+                    'tarasuf-ar-session.json',
+                    'application/json',
+                  ),
+                )
+              }
+            >
+              {t.save}
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() =>
+                perform(async (signal) =>
+                  download(
+                    await workerTask(
+                      'ar-export',
+                      // The reconciliation sheet is written in the
+                      // interface's language (UX-6).
+                      { state: input(), result, lang },
+                      signal,
+                    ),
+                    'tarasuf-ar.xlsx',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  ),
+                )
+              }
+            >
+              {t.export}
+            </Button>
+            <Button disabled={busy} onClick={paper.print}>
+              {sheetPrintCopy[lang].print}
+            </Button>
+          </ResultOutputs>
+          <DomainEvidenceAssistant
+            anchor={resultParts.anchor('explain')}
+            result={result}
+            snapshot={() => ({ domain: 'ar', input: input(), result })}
+            busy={busy}
+          />
           <h2 {...resultParts.anchor('evidence')}>{t.inventory}</h2>
           <RecordRows
             label={t.inventory}

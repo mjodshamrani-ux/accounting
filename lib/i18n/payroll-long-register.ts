@@ -1,13 +1,17 @@
 const en = {
-  title: 'Long payroll register (PAY-1)',
+  title: 'Detailed payroll register review',
   intro:
-    'Proposed family payroll-long-register-1. One CSV of sections, each restating the run scope, with a line per employee, dimensions and component (earning, deduction, employer contribution or the printed net), each section’s totals and the run totals. Each employee is decided alone with every component: the net must equal earnings minus deductions, and the employer contribution never enters it. Every printed total is checked against its lines.',
+    'Review employees’ pay components and check net pay and the recorded totals.',
+  detail: [
+    'The review reads one CSV file in sections. Each section gives the payroll scope, the employees and their dimensions, their pay components and the section totals, plus the payroll run totals.',
+    'Each employee is checked separately. Net pay must equal earnings minus deductions, and the employer contribution is never included in an employee’s net pay. Each recorded total is compared with the sum of the lines it covers.',
+  ],
   limits:
-    'Review only. Decisions, sessions and Excel are not available for this family yet, and it is not joined to the GL and bank payout comparison above. CSV in UTF-8 only. Consistent means consistent with this register under the contract, not a payment proof, a decision or an audit opinion.',
-  role: 'Long register: payroll register (CSV)',
-  confirm: 'I confirm this file is the long payroll register',
+    'This review accepts UTF-8 CSV files only. It is separate from the main comparison of payroll accounts and payment evidence, and it does not support recording decisions, saving sessions or exporting to Excel. A consistent register does not prove that salaries were paid and is not an approval or an audit opinion.',
+  role: 'Detailed payroll register: register file (CSV)',
+  confirm: 'I confirm this file is the detailed payroll register',
   empty: 'No file selected',
-  scope: 'Register run scope',
+  scope: 'Detailed payroll register scope',
   scopeFields: {
     Entity: 'Register entity',
     'Payroll run': 'Register payroll run',
@@ -18,10 +22,10 @@ const en = {
     'Payment date': 'Register payment date (YYYY-MM-DD)',
   } as Record<string, string>,
   confirmScope: 'I confirm this scope for every section of the register',
-  check: 'Check the register',
+  check: 'Check the payroll register',
   cancel: 'Cancel register processing',
   failed:
-    'The file could not be checked as a long payroll register. Review the file, its confirmation and the scope; the previous state was retained.',
+    'The detailed payroll register could not be checked. Review the file, its confirmation and the scope; the previous state was retained.',
   refused: 'Refused: nothing was judged',
   judged: 'Checked',
   status: {
@@ -31,7 +35,7 @@ const en = {
     held: 'Held: not decided',
   } as Record<string, string>,
   summary: 'Employees by status',
-  run: 'What holds every employee',
+  run: 'Reasons the check of all employees stopped',
   unplaced: 'Rows not placed under one employee',
   unplacedHeaders: ['Row', 'Reason'],
   employees: 'Employees',
@@ -104,29 +108,32 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'مسير الرواتب الطويل (PAY-1)',
-  intro:
-    'العائلة المقترحة payroll-long-register-1. ملف CSV واحد من أقسام، يعيد كل منها نطاق المسير، وفيه سطر لكل موظف وأبعاده ومكون: استحقاق، أو استقطاع، أو مساهمة صاحب عمل، أو الصافي المطبوع؛ ثم مجاميع كل قسم ومجاميع التشغيل. كل موظف يُقرر وحده بمكوناته كلها: الصافي يجب أن يساوي الاستحقاق ناقص الاستقطاع، ومساهمة صاحب العمل لا تدخله. وكل مجموع مطبوع يُفحص بأسطره.',
+  title: 'مراجعة مسير الرواتب التفصيلي',
+  intro: 'راجع مكونات رواتب الموظفين، وتحقق من صافي الرواتب والمجاميع المسجلة.',
+  detail: [
+    'تقرأ المراجعة ملف CSV واحدًا مقسمًا إلى أقسام، يتضمن كل قسم نطاق المسير وبيانات الموظفين وأبعادهم ومكونات رواتبهم ومجاميع القسم، إضافة إلى مجاميع المسير.',
+    'يُفحص كل موظف بصورة مستقلة. ويجب أن يساوي صافي الراتب الاستحقاقات ناقص الاستقطاعات، دون إدخال مساهمة صاحب العمل في صافي راتب الموظف. كما يُقارن كل مجموع مسجل بمجموع الأسطر التي يشملها.',
+  ],
   limits:
-    'للمراجعة فقط. لا قرار ولا جلسة ولا Excel لهذه العائلة بعد، ولا تتصل بمقارنة GL ودليل الصرف أعلاه. CSV بترميز UTF-8 وحده. «متسق» معناه متسق مع هذا المسير بحسب العقد، لا إثبات دفع ولا قرار ولا رأي تدقيق.',
-  role: 'المسير الطويل: ملف المسير (CSV)',
-  confirm: 'أؤكد أن هذا الملف هو المسير الطويل',
+    'تقتصر هذه المراجعة على ملفات CSV بترميز UTF-8. وهي مستقلة عن مقارنة حسابات الرواتب وأدلة الصرف في المسار الرئيسي، ولا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. اتساق المسير لا يثبت صرف الرواتب، ولا يمثل اعتمادًا أو رأيًا تدقيقيًا.',
+  role: 'مسير الرواتب التفصيلي: ملف المسير (CSV)',
+  confirm: 'أؤكد أن هذا الملف هو مسير الرواتب التفصيلي',
   empty: 'لم يُختر ملف',
-  scope: 'نطاق المسير الطويل',
+  scope: 'نطاق مسير الرواتب التفصيلي',
   scopeFields: {
-    Entity: 'كيان المسير الطويل',
-    'Payroll run': 'رقم المسير الطويل',
-    Currency: 'عملة المسير الطويل',
-    'Period start': 'بداية فترة المسير الطويل (YYYY-MM-DD)',
-    'Period end': 'نهاية فترة المسير الطويل (YYYY-MM-DD)',
-    'Payroll posting date': 'تاريخ قيد المسير الطويل (YYYY-MM-DD)',
-    'Payment date': 'تاريخ دفع المسير الطويل (YYYY-MM-DD)',
+    Entity: 'كيان مسير الرواتب التفصيلي',
+    'Payroll run': 'رقم مسير الرواتب التفصيلي',
+    Currency: 'عملة مسير الرواتب التفصيلي',
+    'Period start': 'بداية فترة مسير الرواتب التفصيلي (YYYY-MM-DD)',
+    'Period end': 'نهاية فترة مسير الرواتب التفصيلي (YYYY-MM-DD)',
+    'Payroll posting date': 'تاريخ قيد مسير الرواتب التفصيلي (YYYY-MM-DD)',
+    'Payment date': 'تاريخ دفع مسير الرواتب التفصيلي (YYYY-MM-DD)',
   },
   confirmScope: 'أؤكد هذا النطاق لكل قسم في المسير',
-  check: 'افحص المسير',
+  check: 'افحص مسير الرواتب',
   cancel: 'ألغِ معالجة المسير',
   failed:
-    'تعذر فحص الملف مسيرًا طويلًا. راجع الملف وتأكيده والنطاق؛ وبقيت الحالة السابقة كما هي.',
+    'تعذر فحص مسير الرواتب التفصيلي. راجع الملف وتأكيده والنطاق؛ وبقيت الحالة السابقة كما هي.',
   refused: 'مرفوض: لم يُحكم شيء',
   judged: 'فُحص',
   status: {
@@ -136,7 +143,7 @@ const ar: typeof en = {
     held: 'موقوف: لم يُقرر',
   },
   summary: 'الموظفون بحسب الحالة',
-  run: 'ما يوقف كل الموظفين',
+  run: 'أسباب توقف فحص جميع الموظفين',
   unplaced: 'صفوف لم توضع تحت موظف',
   unplacedHeaders: ['الصف', 'السبب'],
   employees: 'الموظفون',

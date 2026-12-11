@@ -360,37 +360,58 @@ async function decide(panel, recipe, language) {
 
 // The parts of each result and the words of the index, written here.
 const PARTS = {
-  supplier: ['summary', 'figures', 'cases'],
-  ar: ['summary', 'explain', 'figures', 'cases', 'evidence'],
-  bank: ['summary', 'explain', 'decision', 'cases', 'movements', 'evidence'],
-  clearing: ['summary', 'explain', 'figures', 'groups', 'evidence'],
+  // R3: the review area, then the save and export group, then the
+  // explanation, then the evidence.
+  supplier: ['summary', 'figures', 'cases', 'outputs'],
+  ar: ['summary', 'figures', 'cases', 'outputs', 'explain', 'evidence'],
+  bank: [
+    'summary',
+    'decision',
+    'cases',
+    'movements',
+    'outputs',
+    'explain',
+    'evidence',
+  ],
+  clearing: ['summary', 'figures', 'groups', 'outputs', 'explain', 'evidence'],
   allocation: [
     'summary',
-    'explain',
     'figures',
     'decision',
     'allocations',
+    'outputs',
+    'explain',
     'evidence',
   ],
-  'gl-tb': ['summary', 'explain', 'figures', 'evidence'],
+  'gl-tb': ['summary', 'figures', 'outputs', 'explain', 'evidence'],
   intercompany: [
     'summary',
-    'explain',
     'figures',
     'decision',
     'pairs',
+    'outputs',
+    'explain',
     'evidence',
   ],
-  stock: ['summary', 'explain', 'figures', 'links', 'decision', 'evidence'],
-  gateway: ['summary', 'explain', 'figures', 'decision', 'evidence'],
-  payroll: ['summary', 'explain', 'figures', 'decision', 'evidence'],
-  assets: ['summary', 'explain', 'figures', 'decision', 'evidence'],
+  stock: [
+    'summary',
+    'figures',
+    'links',
+    'decision',
+    'outputs',
+    'explain',
+    'evidence',
+  ],
+  gateway: ['summary', 'figures', 'decision', 'outputs', 'explain', 'evidence'],
+  payroll: ['summary', 'figures', 'decision', 'outputs', 'explain', 'evidence'],
+  assets: ['summary', 'figures', 'decision', 'outputs', 'explain', 'evidence'],
   'tb-financial': [
     'summary',
-    'explain',
     'figures',
     'decision',
     'lines',
+    'outputs',
+    'explain',
     'evidence',
   ],
 };
@@ -408,6 +429,7 @@ const INDEX_WORDS = {
     movements: 'الحركات',
     allocations: 'التخصيصات',
     decision: 'القرار',
+    outputs: 'الحفظ والتصدير',
     evidence: 'الأدلة',
   },
   en: {
@@ -423,6 +445,7 @@ const INDEX_WORDS = {
     movements: 'Movements',
     allocations: 'Allocations',
     decision: 'Decision',
+    outputs: 'Save and export',
     evidence: 'Evidence',
   },
 };
@@ -431,7 +454,7 @@ const INDEX_WORDS = {
 const RUN = {
   supplier: async (panel, language) => {
     const run = panel.getByRole('button', {
-      name: language === 'ar' ? /تحقق وقارن/u : /Check and compare/u,
+      name: language === 'ar' ? /قارن السجلين/u : /Check and compare/u,
     });
     await run.waitFor({ timeout: 60000 });
     await run.click();

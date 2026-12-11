@@ -17,6 +17,7 @@ import type {
 import { clearingGroupTone } from '@/lib/status-tone';
 import { useResultFocus } from '@/components/result-focus';
 import { SectionResultHeading } from '@/components/section-result';
+import { WorkspaceSupportingDetail } from './workspace-chrome';
 
 /** clearing-groups-1 beside clearing-1: review only. The parent remounts this
  * panel whenever the file, its reading or its scope changes, so a shown
@@ -88,6 +89,7 @@ export function ClearingGroupsPanel({
     >
       <h2>{copy.title}</h2>
       <p>{copy.intro}</p>
+      <WorkspaceSupportingDetail paragraphs={copy.detail} />
       <p>{copy.limits}</p>
       <Button disabled={disabled} onClick={() => void show()}>
         {copy.check}

@@ -3,7 +3,7 @@ export const runningBalanceCopy = {
     eyebrow: 'أدلة المصدر · الرصيد الجاري',
     title: 'كل حركة، ورصيدها المقدم',
     intro:
-      'راجع تسلسل الكشف وأرصدة الافتتاح والترحيل والختام، ثم احفظ قراءة مشتقة بأدلتها.',
+      'راجع تسلسل حركات الكشف وأرصدة الافتتاح والترحيل والختام، ثم احفظ نسخة مشتقة من القراءة مصحوبة بأدلتها.',
     open: 'راجع الرصيد الجاري',
     close: 'أغلق المراجعة',
     limit:
@@ -90,7 +90,7 @@ export const runningBalanceCopy = {
     eyebrow: 'Source evidence · Running balance',
     title: 'Every movement, with its provided balance',
     intro:
-      'Review the statement sequence and opening, carried and closing balances, then save a derived reading with its evidence.',
+      'Review the sequence of statement movements and the opening, carried-forward and closing balances, then save a derived copy of the reading with its evidence.',
     open: 'Review running balances',
     close: 'Close review',
     limit:

@@ -392,10 +392,20 @@ async function verifyPrivacyNavigation(page) {
   }
   const footerLink = page
     .locator('.site-footer')
-    .getByRole('link', { name: 'حدود الخصوصية', exact: true });
+    .getByRole('link', { name: 'الخصوصية وحدود النسخة', exact: true });
   assert.equal(await footerLink.getAttribute('href'), '#privacy-details');
   await footerLink.click();
   assert.equal(new URL(page.url()).hash, '#privacy-details');
+  // The supplier's privacy control opens and closes the panel in place: its
+  // name stays «الخصوصية وحدود النسخة» and its state is aria-expanded.
+  const toggle = page
+    .locator('footer.footnote')
+    .getByRole('button', { name: 'الخصوصية وحدود النسخة', exact: true });
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
 
   // The existing compact panel remains available during an active session.
   const opener = page
@@ -408,7 +418,7 @@ async function verifyPrivacyNavigation(page) {
       document.getElementById('privacy-detail-title'),
   );
   await page
-    .getByRole('button', { name: 'أغلق حدود الخصوصية', exact: true })
+    .getByRole('button', { name: 'أغلق لوحة الخصوصية', exact: true })
     .click();
   await page.waitForFunction(
     () =>
@@ -1112,7 +1122,7 @@ export async function verifyBrandLanding(page) {
     /[\u0640\u064b-\u065f\u0670]/g,
     '',
   );
-  assert.equal(plainTitle, 'تراصف — تسويات محاسبية محلية');
+  assert.equal(plainTitle, 'تراصف | تسويات محاسبية');
   const domainIds = await page
     .locator('select[data-reconciliation-type-select] option')
     .evaluateAll((entries) =>

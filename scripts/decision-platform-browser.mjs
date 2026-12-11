@@ -89,7 +89,7 @@ const WAIT = {
       en: /^I reviewed every supplied employee/u,
     },
     run: {
-      ar: 'افحص مكونات الرواتب والأستاذ والبنك',
+      ar: 'افحص مكونات الرواتب',
       en: 'Check payroll components / GL / bank',
     },
   },
@@ -398,11 +398,11 @@ try {
         // each item lifecycle stand on the same platform.
         const adjust = {
           ar: {
-            example: 'افتح مثال تسوية أرصدة اصطناعيًا',
+            example: 'جرّب مثال تسوية الأرصدة',
             fields: ['مرجع دليل قرار البند', 'سبب قرار البند'],
           },
           en: {
-            example: 'Open a synthetic balance reconciliation example',
+            example: 'Try the balance reconciliation example',
             fields: [
               'Adjustment decision evidence reference',
               'Adjustment decision reason',
@@ -610,7 +610,10 @@ try {
     )
     .check();
   await panel
-    .getByRole('button', { name: 'Compare AR documents', exact: true })
+    .getByRole('button', {
+      name: 'Compare AR ledger and statement',
+      exact: true,
+    })
     .click();
   await panel
     .getByRole('heading', {

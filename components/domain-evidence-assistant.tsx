@@ -103,161 +103,166 @@ export function DomainEvidenceAssistant({
     }
   }
   return (
-    <section
-      className="surface pad stack"
+    // Folded by default (R3 closure): an optional explanation, with no
+    // warning or decision requirement of its own; its summary is its only
+    // heading.
+    <details
+      className="result-explanation"
       data-domain-evidence-assistant
       {...anchor}
       aria-busy={checking}
     >
-      <h3>{t.title}</h3>
-      <p className="muted">{t.intro}</p>
-      <div className="actions">
-        {(['status', 'amounts', 'sources', 'next'] as EvidenceQuestion[]).map(
-          (k) => (
-            <Button
-              key={k}
-              variant="outline"
-              disabled={busy || checking}
-              data-evidence-question={k}
-              onClick={() => void ask(t.questions[k])}
-            >
-              {t.questions[k]}
-            </Button>
-          ),
-        )}
-      </div>
-      <form
-        className="actions"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(question);
-        }}
-      >
-        <Input
-          aria-label={t.question}
-          value={question}
-          maxLength={2000}
-          disabled={busy || checking}
-          onChange={(e) => setQuestion(e.target.value)}
-        />
-        <Button
-          type="submit"
-          aria-describedby={askWhy}
-          disabled={busy || checking || !question.trim()}
-        >
-          {t.ask}
-        </Button>
-      </form>
-      <ClosedReason
-        id={askWhy}
-        closed={!question.trim()}
-        waits="ask"
-        label={t.ask}
-      />
-      {checking && <output>{t.checking}</output>}
-      {answer && (
-        <div
-          aria-live="polite"
-          data-evidence-answer={answer.kind}
-          className="stack"
-        >
-          {answer.kind === 'stale' || answer.kind === 'unsupported' ? (
-            <p>{t[answer.kind]}</p>
-          ) : (
-            <>
-              <h4>{t.questions[answer.kind]}</h4>
-              {answer.kind === 'next' && <p>{t.next}</p>}
-              {answer.individualAmounts && <p>{t.individual}</p>}
-              {!!answer.facts.length && (
-                <dl>
-                  {answer.facts.map((f, i) => (
-                    <div key={i} className="stack" style={{ marginBlock: 8 }}>
-                      <dt>
-                        {f.detail && <bdi>{f.detail} · </bdi>}
-                        {f.subject ? `${t.labels[f.subject]} · ` : ''}
-                        {t.labels[f.label]}
-                      </dt>
-                      <dd
-                        style={{
-                          marginInlineStart: 0,
-                          overflowWrap: 'anywhere',
-                        }}
-                        data-evidence-fact={f.label}
-                      >
-                        {f.value === null
-                          ? t.null
-                          : f.money && typeof f.value === 'number'
-                            ? `${money(f.value, answer.decimals)} ${answer.currency}`
-                            : typeof f.value === 'boolean'
-                              ? f.value
-                                ? t.yes
-                                : t.no
-                              : ['status', 'financial', 'review'].includes(
-                                    f.label,
-                                  )
-                                ? t.status(String(f.value))
-                                : f.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <p className="muted">
-                {answer.context ? t.verifiedLimit : t.limit}
-              </p>
-              {answer.context && (
-                <details>
-                  <summary>{t.context}</summary>
-                  <p
-                    className="mono"
-                    data-evidence-context
-                    style={{ overflowWrap: 'anywhere' }}
-                  >
-                    {answer.context}
-                  </p>
-                </details>
-              )}
-              <details open={answer.kind === 'sources'}>
-                <summary>{t.questions.sources}</summary>
-                {answer.sources.map((s, i) => (
-                  <dl key={i} style={{ overflowWrap: 'anywhere' }}>
-                    <dt>{t.file}</dt>
-                    <dd>{s.name}</dd>
-                    <dt>{t.sheet}</dt>
-                    <dd>{s.sheet}</dd>
-                    <dt>{t.hash}</dt>
-                    <dd className="mono" data-evidence-hash>
-                      {s.hash}
-                    </dd>
-                  </dl>
-                ))}
-              </details>
-              {answer.citations && (
-                <details data-pdf-assistant-citations>
-                  <summary>
-                    {t.citations} ({answer.citations.length})
-                  </summary>
-                  <RecordRows
-                    label={t.citations}
-                    headers={t.citationHeaders}
-                    rows={answer.citations}
-                    page={citationPage}
-                    onPage={setCitationPage}
-                    cells={(c) => [
-                      c.page,
-                      c.line,
-                      c.field,
-                      c.text,
-                      c.recordId,
-                      c.hash,
-                    ]}
-                  />
-                </details>
-              )}
-            </>
+      <summary>{t.title}</summary>
+      <div className="stack">
+        <p className="muted">{t.intro}</p>
+        <div className="actions">
+          {(['status', 'amounts', 'sources', 'next'] as EvidenceQuestion[]).map(
+            (k) => (
+              <Button
+                key={k}
+                variant="outline"
+                disabled={busy || checking}
+                data-evidence-question={k}
+                onClick={() => void ask(t.questions[k])}
+              >
+                {t.questions[k]}
+              </Button>
+            ),
           )}
         </div>
-      )}
-    </section>
+        <form
+          className="actions"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(question);
+          }}
+        >
+          <Input
+            aria-label={t.question}
+            value={question}
+            maxLength={2000}
+            disabled={busy || checking}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+          <Button
+            type="submit"
+            aria-describedby={askWhy}
+            disabled={busy || checking || !question.trim()}
+          >
+            {t.ask}
+          </Button>
+        </form>
+        <ClosedReason
+          id={askWhy}
+          closed={!question.trim()}
+          waits="ask"
+          label={t.ask}
+        />
+        {checking && <output>{t.checking}</output>}
+        {answer && (
+          <div
+            aria-live="polite"
+            data-evidence-answer={answer.kind}
+            className="stack"
+          >
+            {answer.kind === 'stale' || answer.kind === 'unsupported' ? (
+              <p>{t[answer.kind]}</p>
+            ) : (
+              <>
+                <h4>{t.questions[answer.kind]}</h4>
+                {answer.kind === 'next' && <p>{t.next}</p>}
+                {answer.individualAmounts && <p>{t.individual}</p>}
+                {!!answer.facts.length && (
+                  <dl>
+                    {answer.facts.map((f, i) => (
+                      <div key={i} className="stack" style={{ marginBlock: 8 }}>
+                        <dt>
+                          {f.detail && <bdi>{f.detail} · </bdi>}
+                          {f.subject ? `${t.labels[f.subject]} · ` : ''}
+                          {t.labels[f.label]}
+                        </dt>
+                        <dd
+                          style={{
+                            marginInlineStart: 0,
+                            overflowWrap: 'anywhere',
+                          }}
+                          data-evidence-fact={f.label}
+                        >
+                          {f.value === null
+                            ? t.null
+                            : f.money && typeof f.value === 'number'
+                              ? `${money(f.value, answer.decimals)} ${answer.currency}`
+                              : typeof f.value === 'boolean'
+                                ? f.value
+                                  ? t.yes
+                                  : t.no
+                                : ['status', 'financial', 'review'].includes(
+                                      f.label,
+                                    )
+                                  ? t.status(String(f.value))
+                                  : f.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <p className="muted">
+                  {answer.context ? t.verifiedLimit : t.limit}
+                </p>
+                {answer.context && (
+                  <details>
+                    <summary>{t.context}</summary>
+                    <p
+                      className="mono"
+                      data-evidence-context
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
+                      {answer.context}
+                    </p>
+                  </details>
+                )}
+                <details open={answer.kind === 'sources'}>
+                  <summary>{t.questions.sources}</summary>
+                  {answer.sources.map((s, i) => (
+                    <dl key={i} style={{ overflowWrap: 'anywhere' }}>
+                      <dt>{t.file}</dt>
+                      <dd>{s.name}</dd>
+                      <dt>{t.sheet}</dt>
+                      <dd>{s.sheet}</dd>
+                      <dt>{t.hash}</dt>
+                      <dd className="mono" data-evidence-hash>
+                        {s.hash}
+                      </dd>
+                    </dl>
+                  ))}
+                </details>
+                {answer.citations && (
+                  <details data-pdf-assistant-citations>
+                    <summary>
+                      {t.citations} ({answer.citations.length})
+                    </summary>
+                    <RecordRows
+                      label={t.citations}
+                      headers={t.citationHeaders}
+                      rows={answer.citations}
+                      page={citationPage}
+                      onPage={setCitationPage}
+                      cells={(c) => [
+                        c.page,
+                        c.line,
+                        c.field,
+                        c.text,
+                        c.recordId,
+                        c.hash,
+                      ]}
+                    />
+                  </details>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
   );
 }

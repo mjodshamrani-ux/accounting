@@ -39,7 +39,7 @@ export async function verifyAsset(
       });
   };
   const sample = async () => {
-    await button('Open a synthetic asset example').click();
+    await button('Try the example').click();
     await status.waitFor();
     await wait();
   };
@@ -263,7 +263,7 @@ export async function verifyAsset(
   await download('Export asset evidence', 'ui-reject.xlsx');
   // The same result in Arabic: the language changes, the review stays.
   await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
-  await download('صدّر أدلة الأصول', 'ui-reject-ar.xlsx', 'ar');
+  await download('صدّر إلى Excel', 'ui-reject-ar.xlsx', 'ar');
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
   assert.equal(await status.innerText(), 'Whole asset review required');
   await w
@@ -501,7 +501,13 @@ export async function verifyAsset(
     .getByLabel('Asset scope Map version', { exact: true })
     .fill('changed');
   assert.equal(await status.count(), 0);
-  assert.equal(await button('Export asset evidence').isEnabled(), false);
+  // Since R3 the export is drawn with its result only: once the change
+  // drops the result it is gone, or closed where a page still draws it.
+  assert.ok(
+    !(await button('Export asset evidence').count()) ||
+      !(await button('Export asset evidence').isEnabled()),
+    'no export without a current result',
+  );
   assert.equal(sheets.length, 10, 'every downloaded workpaper checked');
   const result = {
     scopeCard: true,

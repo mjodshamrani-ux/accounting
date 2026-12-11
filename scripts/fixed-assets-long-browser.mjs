@@ -16,6 +16,11 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { assetCopy } from '../lib/i18n/fixed-assets.ts';
 import { openDomainWorkspace } from './domain-navigation-support.mjs';
+
+// Since R3 the export is drawn with its result only: without a result it is
+// gone, or closed where the page still draws it. Either way it is not open.
+const closedOrGone = async (button) =>
+  !(await button.count()) || (await button.isDisabled());
 assert.equal(process.argv.length, 2, 'No bypass/preflight/routed-assets mode');
 const repo = path.resolve(import.meta.dirname, '..');
 const dist = await realpath(
@@ -533,11 +538,10 @@ try {
                 await panel.locator('[data-asset-result]').count(),
                 0,
               );
-              assert.equal(
-                await panel
-                  .getByRole('button', { name: copy.export, exact: true })
-                  .isDisabled(),
-                true,
+              assert.ok(
+                await closedOrGone(
+                  panel.getByRole('button', { name: copy.export, exact: true }),
+                ),
               );
               await page.waitForTimeout(100);
               assert.equal(
@@ -545,11 +549,10 @@ try {
                 0,
                 'bounded observation: no cancelled result installed',
               );
-              assert.equal(
-                await panel
-                  .getByRole('button', { name: copy.export, exact: true })
-                  .isDisabled(),
-                true,
+              assert.ok(
+                await closedOrGone(
+                  panel.getByRole('button', { name: copy.export, exact: true }),
+                ),
               );
               const retryStart = await page.evaluate(
                 () => globalThis.assetLongWorkerMessages.length,
@@ -681,9 +684,9 @@ try {
           // Another register format drops the one confirmation (UX-5(d)).
           assert.equal(await confirmBox.isChecked(), false);
           assert(
-            await panel
-              .getByRole('button', { name: copy.export, exact: true })
-              .isDisabled(),
+            await closedOrGone(
+              panel.getByRole('button', { name: copy.export, exact: true }),
+            ),
           );
           assert(
             await page.evaluate(

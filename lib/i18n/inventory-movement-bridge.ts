@@ -1,12 +1,17 @@
 const en = {
-  title: 'Movement bridges (INV-2)',
+  title: 'Inventory movement review',
   intro:
-    'Proposed family inventory-movement-bridge-1. A movement register with a line per opening, movement and closing of each item and dimensions, and a GL summary of the inventory accounts. Each item and dimensions is decided alone in quantity and in value: the printed opening plus the movements posted in the period must equal the printed closing. A transfer is proven only by both its sides and is never a receipt of the entity; a return must name its origin; units are never converted. Each GL account is compared component by component.',
+    'Review inventory movement from opening to closing balance, in quantity and value.',
+  detail: [
+    'The review reads the inventory movement register and the general ledger summary of its accounts. Each item and its dimensions is checked separately, to verify that the opening balance and the period movements agree with the closing balance.',
+    'A transfer requires both of its sides to be proven and is not a receipt of the entity. A return must refer to its original movement. Units of measure are not converted for any inventory movement.',
+    'The components of each general ledger account are also compared separately.',
+  ],
   limits:
-    'Review only. Decisions, sessions and Excel are not available for this family yet, and it is not joined to the posted register comparison above. CSV in UTF-8 only. No costing, valuation, count or write-down is inferred, and a difference is never closed from the GL. Consistent means consistent with these files under the contract, not an audit opinion.',
+    'This review accepts UTF-8 CSV files only and is separate from the comparison of the posted inventory register. It does not support recording decisions, saving sessions or exporting to Excel. It does not calculate cost, valuation, count results or write-downs, and it does not use general ledger balances to close differences. Consistent means the supplied data meets the check rules; it is not an audit opinion.',
   roles: [
-    'Movement bridges: movement register (CSV)',
-    'Movement bridges: GL summary (CSV)',
+    'Inventory movement register (CSV)',
+    'General ledger summary of inventory accounts (CSV)',
   ],
   confirm: [
     'I confirm this file is the movement register',
@@ -27,7 +32,7 @@ const en = {
     allowed: 'Allowed',
   } as Record<string, string>,
   confirmScope: 'I confirm this period for the register and the GL summary',
-  check: 'Check the bridges',
+  check: 'Check inventory movement',
   cancel: 'Cancel bridge processing',
   failed:
     'The files could not be checked as movement bridges. Review the files, their confirmations and the period; the previous state was retained.',
@@ -47,7 +52,7 @@ const en = {
   } as Record<string, string>,
   summary: 'Positions by status',
   accountSummary: 'Accounts by status',
-  run: 'What holds every position or account',
+  run: 'Reasons the check of all positions or accounts stopped',
   unplaced: 'Rows not placed',
   unplacedHeaders: ['File', 'Row', 'Reason'],
   files: { register: 'Register', gl: 'GL summary' } as Record<string, string>,
@@ -162,12 +167,19 @@ const en = {
 };
 
 const ar: typeof en = {
-  title: 'جسور حركة المخزون (INV-2)',
-  intro:
-    'العائلة المقترحة inventory-movement-bridge-1. سجل حركة بسطر لكل افتتاح وحركة وختام لكل صنف وأبعاده، وملخص GL لحسابات المخزون. كل صنف وأبعاده يُقرر وحده بالكمية والقيمة: الافتتاح المطبوع والحركة المقيدة في الفترة يجب أن تبلغ الختام المطبوع. والتحويل لا يثبت إلا بطرفيه ولا يكون استلامًا للكيان، والمردود يسمي أصله، والوحدات لا تُحوّل. وكل حساب GL يُقارن مكونًا مكونًا.',
+  title: 'مراجعة حركة المخزون',
+  intro: 'راجع حركة المخزون من رصيد الافتتاح إلى رصيد الختام، بالكمية والقيمة.',
+  detail: [
+    'تقرأ المراجعة سجل حركة المخزون وملخص حساباته في الأستاذ العام. ويُفحص كل صنف بأبعاده بصورة مستقلة، للتحقق من توافق رصيد الافتتاح وحركات الفترة مع رصيد الختام.',
+    'يتطلب التحويل إثبات طرفيه، ولا يُعد استلامًا للمنشأة. ويجب أن يشير المردود إلى حركته الأصلية. ولا تُحوّل وحدات القياس في أي من حركات المخزون.',
+    'كما تُقارن مكونات كل حساب في الأستاذ العام على حدة.',
+  ],
   limits:
-    'للمراجعة فقط. لا قرار ولا جلسة ولا Excel لهذه العائلة بعد، ولا تتصل بمقارنة السجل المرحّل أعلاه. CSV بترميز UTF-8 وحده. لا يُستنتج تكلفة ولا تقييم ولا جرد ولا انخفاض، ولا يُغلق فرق من GL. «متسق» معناه متسق مع هذه الملفات بحسب العقد، لا رأي تدقيق.',
-  roles: ['جسور الحركة: سجل الحركة (CSV)', 'جسور الحركة: ملخص GL (CSV)'],
+    'تقتصر هذه المراجعة على ملفات CSV بترميز UTF-8، وهي مستقلة عن مقارنة سجل المخزون المرحّل. لا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. ولا تحسب تكلفة أو تقييمًا أو نتائج جرد أو انخفاضًا في القيمة، ولا تستخدم أرصدة الأستاذ العام لإغلاق الفروق. ويعني الاتساق توافق البيانات المقدمة مع قواعد الفحص، ولا يمثل رأيًا تدقيقيًا.',
+  roles: [
+    'سجل حركة المخزون (CSV)',
+    'ملخص حسابات المخزون في الأستاذ العام (CSV)',
+  ],
   confirm: [
     'أؤكد أن هذا الملف هو سجل الحركة',
     'أؤكد أن هذا الملف ملخص GL لحسابات المخزون',
@@ -187,7 +199,7 @@ const ar: typeof en = {
     allowed: 'مسموحة',
   },
   confirmScope: 'أؤكد هذه الفترة للسجل وملخص GL',
-  check: 'افحص الجسور',
+  check: 'افحص حركة المخزون',
   cancel: 'ألغِ معالجة الجسور',
   failed:
     'تعذر فحص الملفين جسورَ حركة. راجع الملفين وتأكيدهما والفترة؛ وبقيت الحالة السابقة كما هي.',
@@ -207,7 +219,7 @@ const ar: typeof en = {
   },
   summary: 'المراكز بحسب الحالة',
   accountSummary: 'الحسابات بحسب الحالة',
-  run: 'ما يوقف كل المراكز أو الحسابات',
+  run: 'أسباب توقف فحص جميع المراكز أو الحسابات',
   unplaced: 'صفوف لم توضع',
   unplacedHeaders: ['الملف', 'الصف', 'السبب'],
   files: { register: 'السجل', gl: 'ملخص GL' },

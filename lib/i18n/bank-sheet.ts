@@ -71,7 +71,7 @@ const ar = {
   signoffValid: 'قائم على هذه الورقة',
   screen: {
     intro:
-      'أدخل رصيد حساب البنك في دفاترك بنهاية فترة الكشف لتُعد الورقة. تسرد الورقة كل بند لم يُصفَّ، ولا تُخفي فرقًا بقيد موازن أو سماحية.',
+      'أدخل رصيد الحساب البنكي في دفاترك بنهاية فترة الكشف لإعداد ورقة التسوية. تعرض الورقة جميع البنود التي لم تُسوَّ، ولا تخفي الفروق باستخدام قيد موازن أو سماحية.',
     balance: 'رصيد الدفتر في نهاية الفترة',
     balanceHint:
       'بعملة الكشف ومنازلها العشرية. موجب: رصيد مدين، أموال لدى البنك. سالب: رصيد دائن، سحب على المكشوف. تعلنه أنت، ولا يُقرأ من ملف.',
@@ -220,7 +220,7 @@ const en: Copy = {
   signoffValid: 'Current on this sheet',
   screen: {
     intro:
-      "Enter the bank account's balance in your books at the statement period end to build the sheet. It lists every item not cleared and never hides a difference with a balancing entry or a tolerance.",
+      'Enter the bank account balance in your books at the statement period end to prepare the reconciliation sheet. The sheet shows every unreconciled item and does not hide differences with a balancing entry or a tolerance.',
     balance: 'Book balance at the period end',
     balanceHint:
       'In the statement currency and its decimals. Positive: a debit balance, funds held. Negative: a credit balance, an overdraft. You declare it; it is not read from a file.',

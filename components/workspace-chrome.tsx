@@ -1,6 +1,9 @@
 import {
   Children,
+  createContext,
+  useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentProps,
@@ -152,13 +155,124 @@ export function WorkspaceAdvanced({
  * saved work is not an advanced option. The controls inside are the
  * workspace's own, the native file input among them.
  */
-export function WorkspaceStart({ children }: { children: ReactNode }) {
+export function WorkspaceStart({
+  children,
+  examples = true,
+}: {
+  children: ReactNode;
+  /** Whether an example is offered in the row now; the note that examples
+   * use fictional data is shown with them, not with a saved session alone. */
+  examples?: boolean;
+}) {
   const { lang } = useI18n();
+  const note = useId();
   return (
     <fieldset className="workspace-start" data-workspace-start>
       <legend className="sr-only">{workspaceCopy[lang].start}</legend>
-      {children}
+      <ExampleNote.Provider value={examples ? note : undefined}>
+        {children}
+      </ExampleNote.Provider>
+      {examples && (
+        <p
+          id={note}
+          className="workspace-start__note"
+          data-workspace-example-note
+        >
+          {workspaceCopy[lang].exampleNote}
+        </p>
+      )}
     </fieldset>
+  );
+}
+
+/** The id of the start row's note on example data, for its examples only. */
+const ExampleNote = createContext<string | undefined>(undefined);
+
+/**
+ * A workspace's example in its start row: the workspace's own button,
+ * described by the row's note that examples use fictional data. The saved
+ * session beside it is not described by that note.
+ */
+export function WorkspaceExampleButton(props: ComponentProps<typeof Button>) {
+  const note = useContext(ExampleNote);
+  const described =
+    [props['aria-describedby'], note].filter(Boolean).join(' ') || undefined;
+  return (
+    <Button
+      variant="outline"
+      {...props}
+      aria-describedby={described}
+      data-workspace-example
+    />
+  );
+}
+
+/**
+ * Which sources an example loaded, so its result can say that its data is
+ * fictional. Only the example action marks sources; the mark holds while
+ * the workspace's sources are those same files, each known by its
+ * fingerprint, in the same places. A replaced, removed or added file, or a
+ * restored session with other files, ends it; nothing is inferred from a
+ * file's name or values, and nothing is saved with the session.
+ */
+export function useExampleSources(sources: readonly Fingerprinted[]) {
+  const [marked, setMarked] = useState<string | null>(null);
+  const current = sourcesKey(sources);
+  return {
+    active: marked !== null && current === marked,
+    mark: (loaded: readonly Fingerprinted[]) => setMarked(sourcesKey(loaded)),
+  };
+}
+
+/** A source as the example mark knows it: by its fingerprint only. */
+type Fingerprinted = { sha256?: string } | null | undefined;
+
+/** The sources in their places by fingerprint; none when any file has no
+ * fingerprint or no file is there. */
+function sourcesKey(sources: readonly Fingerprinted[]) {
+  if (!sources.some(Boolean)) return null;
+  const parts: string[] = [];
+  for (const source of sources) {
+    if (!source) {
+      parts.push('');
+      continue;
+    }
+    if (typeof source.sha256 !== 'string' || !source.sha256) return null;
+    parts.push(source.sha256);
+  }
+  return parts.join('|');
+}
+
+/** Said under a result whose sources an example loaded (see above). */
+export function WorkspaceExampleResult({ shown }: { shown: boolean }) {
+  const { lang } = useI18n();
+  if (!shown) return null;
+  return (
+    <p className="workspace-example-result" data-workspace-example-result>
+      {workspaceCopy[lang].exampleResult}
+    </p>
+  );
+}
+
+/**
+ * A review section's supporting detail: what the section reads and how it
+ * checks, under its short introduction and in the workspace's secondary
+ * text. It stays shown, not folded: some of it says when a check stops or
+ * what is never linked, and a reader must not have to open anything to
+ * learn that. The section's limitation follows it, shown as before.
+ */
+export function WorkspaceSupportingDetail({
+  paragraphs,
+}: {
+  paragraphs: readonly string[];
+}) {
+  if (!paragraphs.length) return null;
+  return (
+    <div className="workspace-supporting-detail" data-section-detail>
+      {paragraphs.map((text, index) => (
+        <p key={index}>{text}</p>
+      ))}
+    </div>
   );
 }
 

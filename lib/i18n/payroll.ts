@@ -22,15 +22,15 @@ const controls = (c: typeof stockCopy.en) => ({
 const en = {
   ...controls(stockCopy.en),
   scopePrefix: 'Payroll scope ',
-  title: 'Posted payroll / GL and bank payout evidence',
+  title: 'Payroll reconciliation',
   intro:
-    'Check supplied gross, deductions, employer contributions and net.',
-  introDetail: 'Seven expense, liability and disbursement components are compared separately; clearing a liability to zero cannot hide two wrong phases.',
+    'Compare payroll components with recorded account amounts and payment evidence.',
+  introDetail: 'Earnings, deductions, employer contributions and net pay are checked across the seven accounting components covering expense, liabilities and payment. A liability cleared to zero does not prove that payroll was recorded and paid correctly.',
   claim:
     'This checks supplied payroll evidence. It does not calculate tax or contributions, create postings or payments, authenticate beneficiaries, prove each employee was paid or certify payroll completeness.',
   family:
     'Five comma UTF-8 CSV originals. SAR / JPY / KWD in the same functional currency; explicit closed period, posting and payment dates (0001–9999). 8 MiB each, 32 MiB combined and 20,000 physical data rows total. For the payroll phase, GL Posting reference equals Payroll run and Entry date equals Payroll posting date. For disbursement, they equal Payout reference and Payment date. One strictly positive posted bank outflow is required. Zero-net runs and split payouts are unsupported; individual zero deductions or contributions within a paid run remain supported.',
-  demo: 'Open a synthetic payroll example',
+  demo: 'Try the example',
   syntheticRef: 'SYN-COMPLETE',
   syntheticNote: 'Synthetic complete selected payroll accounts and bank payout',
   restore: 'Restore payroll session',
@@ -265,21 +265,21 @@ const en = {
 const ar: typeof en = {
   ...controls(stockCopy.ar),
   scopePrefix: 'نطاق الرواتب: ',
-  title: 'الرواتب المرحلة وأدلة الأستاذ والصرف البنكي',
+  title: 'تسوية الرواتب',
   intro:
-    'افحص الإجمالي والخصومات ومساهمة صاحب العمل والصافي المقدمة.',
-  introDetail: 'تقارن سبعة مكونات للمصروف والالتزامات والصرف مستقلة؛ لا يخفي تصفير الالتزام خطأ مرحلتي الإثبات والصرف.',
+    'قارن مكونات الرواتب بالمبالغ المسجلة في الحسابات وأدلة الصرف.',
+  introDetail: 'تُفحص الاستحقاقات والاستقطاعات ومساهمات صاحب العمل وصافي الرواتب ضمن المكونات المحاسبية السبعة للمصروف والالتزامات والصرف. لا يعني تصفير الالتزام صحة إثبات الرواتب وصرفها.',
   claim:
     'هذا فحص أدلة الرواتب المقدمة. لا يحتسب ضريبة أو اشتراكًا ولا ينشئ قيدًا أو تحويلًا ولا يوثق المستفيدين أو يثبت قبض كل موظف أو يشهد باكتمال الرواتب.',
   family:
     'خمسة أصول CSV بفاصلة وUTF-8. SAR / JPY / KWD بالعملة الوظيفية نفسها، وفترة مغلقة ويوم قيد وصرف ميلادي صريح (0001–9999). 8 ميبيبايت لكل أصل و32 إجمالًا و20ألف صف بيانات فيزيائي. في مرحلة إثبات الرواتب، يساوي مرجع قيد الأستاذ معرف المسير، ويوافق تاريخه يوم قيد الرواتب. في مرحلة الصرف، يساوي المرجع مرجع دفعة الصرف، ويوافق التاريخ يوم الصرف. يلزم صرف بنكي مرحل واحد موجب. المسير بصافي صفري وتجزئة الصرف غير مدعومين؛ تبقى الخصومات أو المساهمات الفردية الصفرية داخل مسير مدفوع مدعومة.',
-  demo: 'افتح مثال رواتب اصطناعي',
+  demo: 'جرّب المثال',
   syntheticRef: 'SYN-COMPLETE',
   syntheticNote: 'تصريح اصطناعي لحسابات الرواتب والصرف المحددة',
-  restore: 'استعد جلسة الرواتب',
-  save: 'احفظ جلسة الرواتب',
-  export: 'صدّر أدلة الرواتب',
-  compare: 'افحص مكونات الرواتب والأستاذ والبنك',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
+  compare: 'افحص مكونات الرواتب',
   cancel: 'ألغ معالجة الرواتب',
   roles: [
     'مسير الموظفين المرحل',

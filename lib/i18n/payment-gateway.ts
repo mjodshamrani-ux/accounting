@@ -1,15 +1,15 @@
 const en = {
-  title: 'Payment gateway batch evidence',
+  title: 'Payment gateway reconciliation',
   intro:
-    'Review one settlement batch from sales and refunds to its bank credit.',
-  introDetail: 'Independent fee detail and the gateway summary are read with it; every original record stays visible.',
+    'Trace funds from gateway transactions to their deposit in the bank.',
+  introDetail: 'The comparison covers one settlement batch: its sales, refunds, fees, gateway summary and bank deposit. The original records stay available for review.',
   claim:
     'Consistency within supplied confirmed evidence only. No posting, revenue recognition, fee legitimacy, source authenticity or completeness opinion.',
   family:
     'Review four originals with the exact role headers shown in the examples. Choose the signed or unsigned transaction amount format explicitly. Each original contains one table, with one batch and one functional currency. CSV supports SAR, JPY and KWD; supported native XLSX uses SAR with two decimal places and plain visible cells. Taxes, chargebacks and currency conversion require a separate scope.',
   back: 'Back to supplier workspace',
-  demo: 'Open a synthetic gateway example',
-  signedDemo: 'Open a synthetic signed amount example',
+  demo: 'Try the settlement batch example',
+  signedDemo: 'Try the signed amounts example',
   amountFamily: 'Transaction amount format',
   unsignedFamily: 'Unsigned amount with an explicit type',
   signedFamily: 'Signed amount with an explicit type',
@@ -191,17 +191,17 @@ const en = {
   },
 };
 const ar: typeof en = {
-  title: 'أدلة دفعة بوابة الدفع',
+  title: 'تسوية بوابات الدفع',
   intro:
-    'راجع دفعة تسوية واحدة من المبيعات والمرتجعات إلى الإيداع في البنك.',
-  introDetail: 'تُقرأ معها تفاصيل رسوم مستقلة وملخص البوابة، وتبقى جميع السجلات الأصلية ظاهرة.',
+    'تتبّع حركة الأموال من معاملات البوابة حتى إيداعها في البنك.',
+  introDetail: 'تقتصر المقارنة على دفعة تسوية واحدة، وتشمل المبيعات والمرتجعات والرسوم وملخص البوابة والإيداع البنكي. تبقى السجلات الأصلية متاحة للمراجعة.',
   claim:
     'اتساق ضمن الأدلة المورّدة والمؤكدة فقط؛ لا قيد أو اعتراف بالإيراد أو إثبات مشروعية الرسم أو أصالة المصدر أو اكتماله.',
   family:
     'راجع الأصول الأربعة بعناوين الأدوار الدقيقة الموضحة في الأمثلة، واختر صيغة مبلغ المعاملات الموقّعة أو غير الموقّعة صراحة. جدول لكل أصل ودفعة واحدة وعملة وظيفية واحدة. يدعم CSV العملات SAR وJPY وKWD؛ يستخدم Excel المدعوم عملة SAR بمنزلتين عشريتين وخلايا بسيطة ظاهرة. الضرائب وعمليات الاعتراض على الدفع وتحويل العملات تحتاج نطاقًا مستقلًا.',
   back: 'عُد إلى مساحة المورد',
-  demo: 'افتح مثالًا اصطناعيًا لبوابة الدفع',
-  signedDemo: 'افتح مثالًا اصطناعيًا لمبلغ موقّع',
+  demo: 'جرّب مثال الدفعة',
+  signedDemo: 'جرّب مثال المبالغ بإشاراتها',
   amountFamily: 'صيغة مبلغ المعاملات',
   unsignedFamily: 'مبلغ غير موقّع مع نوع صريح',
   signedFamily: 'مبلغ موقّع مع نوع صريح',
@@ -223,9 +223,9 @@ const ar: typeof en = {
     AMOUNT: 'المبلغ مفقود أو لا يستخدم الصيغة العددية المدعومة.',
     KIND: 'يجب أن يحدد الأصل بيعًا أو مرتجعًا صراحة.',
   },
-  restore: 'استعد جلسة بوابة الدفع',
-  save: 'احفظ جلسة بوابة الدفع',
-  export: 'صدّر أدلة بوابة الدفع',
+  restore: 'استعد جلسة محفوظة',
+  save: 'احفظ الجلسة',
+  export: 'صدّر إلى Excel',
   compare: 'افحص دفعة بوابة الدفع',
   cancel: 'ألغ معالجة بوابة الدفع',
   failed:

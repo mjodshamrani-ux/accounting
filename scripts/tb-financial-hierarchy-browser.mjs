@@ -152,7 +152,9 @@ async function load(page, finh, c) {
     await finh.locator(`[data-finh-scope="${k}"]`).fill(v);
   await finh.locator('[data-finh-scope-confirm]').check();
   await finh
-    .getByRole('button', { name: /Check the statement|افحص القائمة/ })
+    .getByRole('button', {
+      name: /Check the statement of financial position|افحص قائمة المركز المالي/,
+    })
     .click();
   await finh.locator('[data-finh-result], [data-finh-error]').first().waitFor();
   await idle(page);
@@ -353,7 +355,9 @@ try {
           ),
         );
       await idle(page);
-      const check = finh.getByRole('button', { name: 'Check the statement' });
+      const check = finh.getByRole('button', {
+        name: 'Check the statement of financial position',
+      });
       const fileCleared =
         (await finh.locator('[data-finh-result]').count()) === 0 &&
         (await check.isDisabled());

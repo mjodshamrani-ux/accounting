@@ -247,7 +247,7 @@ const labels = {
     pageNumber: 'رقم الصفحة', go: 'انتقل إلى الصفحة', previous: 'صفحة PDF السابقة',
     pageOf: (n, total) => `صفحة PDF ${n} من ${total}`,
     currency: 'العملة', cutoff: 'تاريخ المقارنة', scope: 'عدّل نطاق المقارنة',
-    run: 'تحقق وقارن', workspace: 'مساحة المراجعة',
+    run: 'قارن السجلين', workspace: 'مساحة المراجعة',
   },
   en: {
     supplier: 'Supplier statement', ledger: 'Accounts payable report', confirm: 'Confirm data',

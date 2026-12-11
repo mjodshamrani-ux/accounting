@@ -1,9 +1,12 @@
 const en = {
-  title: 'Several accounts in one run: GL sections and TB pages',
+  title: 'Multi-account comparison',
   intro:
-    'Proposed family gl-tb-sections-1. A GL detail report in sections, each restating its own scope labels, and a trial balance in pages of account and total rows. Each account and its complete dimensions, as written, is decided on its own: the six components and each source’s bridge first, then the comparison. No netting between accounts.',
+    'Compare several accounts between the general ledger and the trial balance in one check.',
+  detail: [
+    'The review reads a general ledger report divided into sections by account scope, and trial balance pages that list the accounts and their totals. Each account, with its full dimensions, is checked on its own: first its six components and whether its balance movement is consistent within each source, then the comparison between the two sources. Differences in one account are never used to offset another.',
+  ],
   limits:
-    'Review only. Decisions, sessions and Excel are not available for this family yet. CSV files only. Nothing is approved here.',
+    'This review accepts CSV files only and does not support recording decisions, saving sessions or exporting to Excel. Its result is not an accounting approval of any kind.',
   gl: 'GL detail in sections (CSV)',
   tb: 'Trial balance in pages (CSV)',
   confirm: 'I confirm this file and its role',
@@ -21,11 +24,11 @@ const en = {
   },
   confirmScope:
     'I confirm this scope for every section and page; account and dimensions come from each section and row',
-  check: 'Check every account',
+  check: 'Check all accounts',
   cancel: 'Cancel account processing',
   failed:
     'The files could not be checked as sections and pages. Review the files, their roles and the scope; the previous state was retained.',
-  run: 'Problems that hold every account',
+  run: 'Reasons the check of all accounts stopped',
   accounts: 'Accounts',
   excludedSections: 'GL sections excluded: another scope',
   excludedPages: 'TB pages excluded: another scope',
@@ -90,11 +93,13 @@ const en = {
   } as Record<string, string>,
 };
 const ar: typeof en = {
-  title: 'عدة حسابات في تشغيل واحد: أقسام GL وصفحات الميزان',
-  intro:
-    'عائلة مقترحة: gl-tb-sections-1. تقرير تفاصيل الأستاذ أقسامًا يعيد كل منها عناوين نطاقه، وميزان مراجعة صفحاتٍ فيها صفوف حسابات ومجاميع. كل حساب بأبعاده الكاملة، كما كُتبا، يُقرر وحده: المكونات الستة وجسر كل مصدر أولًا، ثم المقارنة. ولا تصفية بين الحسابات.',
+  title: 'مقارنة عدة حسابات',
+  intro: 'قارن عدة حسابات بين الأستاذ العام وميزان المراجعة في عملية فحص واحدة.',
+  detail: [
+    'تقرأ المراجعة تقرير الأستاذ العام المقسم بحسب نطاقات الحسابات، وصفحات ميزان المراجعة التي تتضمن الحسابات ومجاميعها. ويُفحص كل حساب بأبعاده الكاملة بصورة مستقلة، ابتداءً من مكوناته الستة واتساق حركة الأرصدة داخل كل مصدر، ثم المقارنة بين المصدرين. ولا تُستخدم فروق حساب لتغطية فروق حساب آخر.',
+  ],
   limits:
-    'للمراجعة فقط. لا قرارات ولا جلسة ولا Excel لهذه العائلة بعد، وملفات CSV وحدها، ولا يُعتمد هنا شيء.',
+    'تقتصر هذه المراجعة على ملفات CSV، ولا تدعم تسجيل القرارات أو حفظ الجلسات أو التصدير إلى Excel. ولا يترتب على نتيجة الفحص أي اعتماد محاسبي.',
   gl: 'تفاصيل الأستاذ أقسامًا (CSV)',
   tb: 'ميزان المراجعة صفحاتٍ (CSV)',
   confirm: 'أؤكد هذا الملف ودوره',
@@ -111,11 +116,11 @@ const ar: typeof en = {
     end: 'نهاية فترة التشغيل (YYYY-MM-DD)',
   },
   confirmScope: 'أؤكد هذا النطاق لكل قسم وصفحة؛ والحساب والأبعاد من كل قسم وصف',
-  check: 'افحص كل حساب',
+  check: 'افحص جميع الحسابات',
   cancel: 'ألغِ معالجة الحسابات',
   failed:
     'تعذر فحص الملفات أقسامًا وصفحات. راجع الملفات وأدوارها والنطاق؛ بقيت الحالة السابقة كما هي.',
-  run: 'مشكلات توقف كل الحسابات',
+  run: 'أسباب توقف فحص جميع الحسابات',
   accounts: 'الحسابات',
   excludedSections: 'أقسام GL مستبعدة: نطاق آخر',
   excludedPages: 'صفحات ميزان مستبعدة: نطاق آخر',

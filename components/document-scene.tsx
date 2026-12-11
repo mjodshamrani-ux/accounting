@@ -580,6 +580,9 @@ export function DocumentScene({
   return (
     <figure
       className="document-scene"
+      // R1: the figure is named by its caption's description alone, not by
+      // every control and sentence the caption also holds.
+      aria-labelledby={`${prefix}-caption`}
       ref={element}
       data-running={running ? 'true' : 'false'}
       data-stage-domain={shown}
@@ -883,7 +886,10 @@ export function DocumentScene({
       </div>
       <figcaption className="document-scene__caption" dir={dir}>
         <span className="document-scene__caption-line">
-          <span className="document-scene__caption-text">
+          <span
+            className="document-scene__caption-text"
+            id={`${prefix}-caption`}
+          >
             {t.scene.illustration}
           </span>
           <span
@@ -955,8 +961,9 @@ function StageSources({
       {(Object.keys(all) as ReconciliationDomain[]).map((candidate) => {
         const current = candidate === domain;
         // Suppliers: the three obstacles, their titles read together as
-        // buttons and the sentence of the one shown under them. The progress
-        // of the acts is not announced; the sentence is read where it stands.
+        // buttons and the sentence of the one shown under them, behind the
+        // example's details (R1). The progress of the acts is not announced;
+        // the sentence is read where it stands.
         if (candidate === 'supplier')
           return (
             <div
@@ -984,19 +991,24 @@ function StageSources({
                   </button>
                 ))}
               </fieldset>
-              <span className="document-scene__act-lines">
-                {acts.acts.map((item, index) => (
-                  <span
-                    key={item.id}
-                    className="document-scene__act-line"
-                    data-act-line={item.id}
-                    data-current={index === act ? 'true' : 'false'}
-                    aria-hidden={index === act ? undefined : 'true'}
-                  >
-                    {item.line}
-                  </span>
-                ))}
-              </span>
+              {/* R1: the sentence of the act shown is the example's detail,
+                  closed at first; opened, it stands where it always did. */}
+              <details className="document-scene__act-details">
+                <summary>{acts.details}</summary>
+                <span className="document-scene__act-lines">
+                  {acts.acts.map((item, index) => (
+                    <span
+                      key={item.id}
+                      className="document-scene__act-line"
+                      data-act-line={item.id}
+                      data-current={index === act ? 'true' : 'false'}
+                      aria-hidden={index === act ? undefined : 'true'}
+                    >
+                      {item.line}
+                    </span>
+                  ))}
+                </span>
+              </details>
             </div>
           );
         return (

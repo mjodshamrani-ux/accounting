@@ -18,6 +18,13 @@ import {
   STOCK_VALUES,
 } from '../lib/reconciliation/inventory-register.ts';
 import { restoreStock } from '../lib/reconciliation/inventory-register-io.ts';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 const root = path.resolve(import.meta.dirname, '..');
 const outRoot =
   process.env.INV_SECTION_BROWSER_DIR ?? path.join(root, 'work/inv1b/browser');
@@ -277,6 +284,7 @@ try {
       fresh.result,
     );
     const assistant = w.locator('[data-domain-evidence-assistant]');
+    await openExplanation(assistant);
     await assistant.locator('[data-evidence-question="amounts"]').click();
     await wait();
     await page.waitForFunction(

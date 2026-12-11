@@ -4,7 +4,7 @@ const copy = {
     close: 'Close separate debit / credit PDF section review',
     title: 'PDF sections · separate debit and credit · SAR 2',
     intro:
-      'Review the original five literal columns and every movement, including zero amounts. This creates a separate derivative and does not approve or attach it to financial reconciliation.',
+      'Review the five original columns as received, and every movement, including zero-amount movements. This path creates a separate derived reading, without financial approval or automatic addition to the reconciliation.',
     source: 'Choose original PDF',
     supplier: 'Supplier',
     ledger: 'Ledger',
@@ -82,7 +82,7 @@ const copy = {
     close: 'إغلاق مراجعة أقسام PDF بمدين ودائن منفصلين',
     title: 'أقسام PDF · مدين ودائن منفصلان · SAR بدقة 2',
     intro:
-      'راجع الأعمدة الأصلية الخمسة حرفياً وكل حركة بما فيها الصفر. تنشئ هذه اللوحة قراءة مشتقة منفصلة دون اعتماد مالي أو إلحاق تلقائي بالتسوية.',
+      'راجع الأعمدة الأصلية الخمسة كما وردت، وجميع الحركات بما فيها الحركات ذات القيمة الصفرية. ينشئ هذا المسار قراءة مشتقة مستقلة، دون اعتماد مالي أو إضافة تلقائية إلى التسوية.',
     source: 'اختر PDF الأصلي',
     supplier: 'المورد',
     ledger: 'دفتر الأستاذ',

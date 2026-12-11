@@ -404,8 +404,8 @@ const reject = {
   },
 };
 const balanceExample = {
-  ar: 'افتح مثال تسوية أرصدة اصطناعيًا',
-  en: 'Open a synthetic balance reconciliation example',
+  ar: 'جرّب مثال تسوية الأرصدة',
+  en: 'Try the balance reconciliation example',
 };
 async function readByField(domain, language) {
   const label = `${domain}/${language}/390`;
@@ -595,7 +595,7 @@ const reopen = {
 };
 const runAfterExample = {
   clearing: { ar: 'افحص المقاصة', en: 'Check clearing' },
-  supplier: { ar: 'تحقق وقارن', en: 'Check and compare' },
+  supplier: { ar: 'قارن السجلين', en: 'Check and compare' },
 };
 const badgesShown = ({ s, rows }) => {
   const rgb = (colour) => colour.match(/[\d.]+/gu).map(Number);

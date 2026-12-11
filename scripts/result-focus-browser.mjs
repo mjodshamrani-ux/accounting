@@ -50,7 +50,7 @@ const browser = await chromium.launch({
 const external = [],
   errors = [];
 const words = {
-  ar: { language: 'AR العربية', example: /مثال/u, run: /تحقق وقارن/u },
+  ar: { language: 'AR العربية', example: /مثال/u, run: /قارن السجلين/u },
   en: {
     language: 'EN English',
     example: /example|sample/iu,
@@ -309,8 +309,8 @@ try {
         ar.getByRole('button', {
           name:
             language === 'en'
-              ? 'Open scope header and details example'
-              : 'افتح مثال رأس نطاق وتفاصيل',
+              ? 'Try the scope and details example'
+              : 'جرّب مثال النطاق والتفاصيل',
           exact: true,
         }),
       );
@@ -342,8 +342,8 @@ try {
         bank.locator('details[data-bank-balance-flow]').getByRole('button', {
           name:
             language === 'en'
-              ? 'Open a synthetic balance reconciliation example'
-              : 'افتح مثال تسوية أرصدة اصطناعيًا',
+              ? 'Try the balance reconciliation example'
+              : 'جرّب مثال تسوية الأرصدة',
           exact: true,
         }),
       );

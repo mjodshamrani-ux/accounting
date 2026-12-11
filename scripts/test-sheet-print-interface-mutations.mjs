@@ -229,14 +229,15 @@ const mutations = [
   {
     id: 'financial-command-left-out',
     file: FINANCIAL,
-    // The command as the workspace writes it, beside its export.
-    from: `          <Button
-            variant="outline"
-            disabled={busy || !result}
-            onClick={paper.print}
-          >
-            {sheetPrintCopy[lang].print}
-          </Button>
+    // The command as the workspace writes it, beside its export, in the
+    // result's save and export group (R3).
+    from: `              <Button
+                variant="outline"
+                disabled={busy || !result}
+                onClick={paper.print}
+              >
+                {sheetPrintCopy[lang].print}
+              </Button>
 `,
     to: '',
     only: ['tb-financial'],
@@ -333,10 +334,14 @@ const mutations = [
     only: ['payroll'],
   },
   {
+    // The command is drawn in the result's save and export group since R3,
+    // so a command open without a result needs the result to outlive a
+    // change: the mutant that only dropped `!result` from the command became
+    // equivalent there (docs/audits/UX-R3.ar.md).
     id: 'payroll-command-open-without-result',
     file: PAYROLL,
-    from: '            disabled={busy || !result}\n            onClick={paper.print}',
-    to: '            disabled={busy}\n            onClick={paper.print}',
+    from: '  function invalidate() {\n    setResult(null);\n',
+    to: '  function invalidate() {\n',
     only: ['payroll'],
   },
 ];

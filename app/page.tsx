@@ -75,6 +75,7 @@ import type { AuditEvent } from '@/lib/reconciliation/types';
 import { AccountingAssistant } from '@/components/accounting-assistant';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ForwardArrow } from '@/components/direction';
+import { workspaceCopy } from '@/lib/i18n/workspace';
 import { useI18n } from '@/lib/i18n/context';
 import type { Messages } from '@/lib/i18n/messages';
 import {
@@ -198,6 +199,7 @@ import {
 import { demoFiles, demoMappings, demoScope } from '@/lib/reconciliation/demo';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { ResultIndex, useResultParts } from '@/components/result-index';
+import { ResultOutputs } from '@/components/result-outputs';
 import { supplierStrip } from '@/lib/alignment-strip';
 // UX-9(c): each workspace's code loads the first time its type is chosen and
 // the workspace then stays mounted, hidden while another type is shown, so its
@@ -909,7 +911,9 @@ export default function App() {
   // index takes the reader back to the strip itself (UX-4).
   // The case list is drawn in the review step alone.
   const resultParts = useResultParts(
-    step === 2 ? ['summary', 'figures', 'cases'] : ['summary', 'figures'],
+    step === 2
+      ? ['summary', 'figures', 'cases', 'outputs']
+      : ['summary', 'figures', 'outputs'],
     { cases: caseList },
   );
   const decidedCase = useRef('');
@@ -2398,6 +2402,14 @@ export default function App() {
                       <div>
                         <strong>{t.app.upload.demoTitle}</strong>
                         <p>{t.app.upload.demoText}</p>
+                        {/* The note every start row gives before an example
+                            opens, described by the example as there. */}
+                        <p
+                          id="supplier-example-note"
+                          data-workspace-example-note
+                        >
+                          {workspaceCopy[lang].exampleNote}
+                        </p>
                       </div>
                     </div>
                     <Button
@@ -2405,7 +2417,9 @@ export default function App() {
                       onClick={loadDemo}
                       disabled={!!busy || !engineReady}
                       aria-describedby={
-                        busy || !engineReady ? 'source-state-0' : undefined
+                        busy || !engineReady
+                          ? 'source-state-0 supplier-example-note'
+                          : 'supplier-example-note'
                       }
                     >
                       {t.app.upload.demoButton}
@@ -2854,18 +2868,6 @@ export default function App() {
               )}
               {result && step >= 2 && (
                 <>
-                  <div className="actions">
-                    <Button
-                      variant="outline"
-                      disabled={!!busy}
-                      onClick={() => void storeSession()}
-                    >
-                      {t.app.results.saveSession}
-                    </Button>
-                    <span className="muted">
-                      {t.app.results.sessionWarning}
-                    </span>
-                  </div>
                   <AlignmentStrip
                     anchor={resultParts.anchor('summary')}
                     strip={supplierStrip(result)}
@@ -2984,10 +2986,6 @@ export default function App() {
                       ))}
                     </output>
                   )}
-                  <AccountingAssistant
-                    result={result}
-                    selectedId={selected || undefined}
-                  />
                   {step === 2 && (
                     <>
                       <InvoiceOverlapReview
@@ -3540,6 +3538,22 @@ export default function App() {
                       </section>
                     </div>
                   )}
+                  <ResultOutputs anchor={resultParts.anchor('outputs')}>
+                    <Button
+                      variant="outline"
+                      disabled={!!busy}
+                      onClick={() => void storeSession()}
+                    >
+                      {t.app.results.saveSession}
+                    </Button>
+                    <span className="muted">
+                      {t.app.results.sessionWarning}
+                    </span>
+                  </ResultOutputs>
+                  <AccountingAssistant
+                    result={result}
+                    selectedId={selected || undefined}
+                  />
                 </>
               )}
               {/* Drawn only while the page prints, wherever the step. */}
@@ -3550,6 +3564,7 @@ export default function App() {
                 <button
                   onClick={togglePrivacy}
                   aria-expanded={privacy}
+                  aria-controls={privacy ? 'privacy-info' : undefined}
                   style={{ textDecoration: 'underline', marginTop: 8 }}
                 >
                   <CircleHelp
@@ -3574,7 +3589,6 @@ export default function App() {
             <BrandMark />
             <BrandWordmark />
           </a>
-          <p>{t.app.shell.tagline}</p>
           <a className="footer-privacy-link" href="#privacy-details">
             {t.app.shell.footerPrivacy}
           </a>

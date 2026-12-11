@@ -10,7 +10,15 @@
 // with itself, plants a faint outline, a faint line along the last row of the
 // page and a one-pixel padding into the candidate, and requires the
 // comparison to see each and to return to zero without it.
+// --declared=hero is for a change the owner declared to the hero, the header
+// and the how-it-works heading only (R1): in both builds the hero is taken out
+// of the page and the header and that heading hidden in place, so everything
+// else, their room included, must still match to the pixel; the three regions
+// of both builds are written beside the report for the owner's review, not
+// compared. With --self-test it also plants an outline in
+// the hero and requires the comparison not to see it.
 //   BASELINE=work/dist-base node scripts/visual-identity-browser.mjs
+//   BASELINE=work/dist-base node scripts/visual-identity-browser.mjs --declared=hero
 //   node scripts/visual-identity-browser.mjs --self-test
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -25,9 +33,15 @@ const root = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const selfTest = args.includes('--self-test');
 const only = args.find((a) => a.startsWith('--domains='));
+const declared = args.includes('--declared=hero');
 assert.ok(
-  args.every((a) => a === '--self-test' || a.startsWith('--domains=')),
-  'flags: --self-test, --domains=a,b',
+  args.every(
+    (a) =>
+      a === '--self-test' ||
+      a.startsWith('--domains=') ||
+      a === '--declared=hero',
+  ),
+  'flags: --self-test, --domains=a,b, --declared=hero',
 );
 assert.ok(
   process.env.BASELINE || selfTest,
@@ -102,7 +116,13 @@ const browser = await chromium.launch({
 const external = [],
   errors = [];
 const words = {
-  ar: { language: 'AR العربية', example: /مثال/u, run: /تحقق وقارن/u },
+  // R2: the supplier's run action was renamed; a comparison across that
+  // change finds it by either name.
+  ar: {
+    language: 'AR العربية',
+    example: /مثال/u,
+    run: /تحقق وقارن|قارن السجلين/u,
+  },
   en: {
     language: 'EN English',
     example: /example|sample/iu,
@@ -181,9 +201,42 @@ async function prepare(page, domain, language) {
   }, selector);
   await settle(page);
 }
+// The declared regions of --declared=hero: drawn for review, then the hero
+// taken out of the page and the header hidden in its place.
+async function declare(page) {
+  // A page captured again (another width, a plant) shows its hero first.
+  await page.evaluate(() =>
+    document.getElementById('visual-identity-declared')?.remove(),
+  );
+  await settle(page);
+  const regions = {};
+  for (const [name, selector] of [
+    ['hero', '.landing-intro'],
+    ['header', '.topbar'],
+    // R1 closure: the how-it-works heading the owner renamed.
+    ['how-heading', '#how-it-works .tarasuf-section-kicker'],
+  ]) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    regions[name] = await page
+      .locator(selector)
+      .screenshot({ animations: 'disabled', caret: 'hide' });
+  }
+  // A region lower in the page leaves it scrolled to a place that differs
+  // between the builds; the whole page is captured from its top.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.id = 'visual-identity-declared';
+    style.textContent =
+      '.landing-intro { display: none !important; } .topbar, #how-it-works .tarasuf-section-kicker { visibility: hidden !important; }';
+    document.head.append(style);
+  });
+  return regions;
+}
 // The whole page, cut into bands no taller than 4000 px, under the height
 // the browser can draw into one image or canvas.
 async function capture(page) {
+  const regions = declared ? await declare(page) : undefined;
   await settle(page);
   const box = await page.evaluate(() => ({
     x: 0,
@@ -207,7 +260,7 @@ async function capture(page) {
         },
       }),
     );
-  return { box, bands };
+  return { box, bands, regions };
 }
 
 const diffContext = await browser.newContext();
@@ -271,6 +324,14 @@ async function differ(a, b) {
 }
 async function compare(name, a, b) {
   const result = { state: name, size: [a.box.width, a.box.height] };
+  if (a.regions && b.regions && !name.startsWith('self-test-'))
+    for (const [region, image] of Object.entries(a.regions)) {
+      const file = (build) =>
+        `${name.replaceAll('/', '-')}-declared-${region}-${build}.png`;
+      await writeFile(path.join(out, file('baseline')), image);
+      await writeFile(path.join(out, file('candidate')), b.regions[region]);
+      (result.declared ??= []).push(file('baseline'), file('candidate'));
+    }
   if (a.box.width !== b.box.width || a.box.height !== b.box.height) {
     result.size.push(b.box.width, b.box.height);
     result.pixels = Math.max(
@@ -316,6 +377,13 @@ const plants = {
     document.querySelector(s).style.paddingBottom = '1px';
   },
 };
+const heroPlant = () => {
+  const style = document.createElement('style');
+  style.id = 'visual-identity-plant-hero';
+  style.textContent =
+    '.hero-title { outline: 1px solid rgb(254 254 254) !important; }';
+  document.head.append(style);
+};
 const unplant = (s) => {
   document.getElementById('visual-identity-plant')?.remove();
   document.getElementById('visual-identity-plant-line')?.remove();
@@ -325,6 +393,7 @@ const unplant = (s) => {
 let failure;
 const report = {
   mode: selfTest ? 'self-test' : 'comparison',
+  declared: declared ? ['hero', 'header', 'how-heading'] : [],
   synthetic: true,
   chromium: browser.version(),
   builds: {
@@ -414,6 +483,25 @@ try {
             removed.pixels,
             0,
             `without the ${plant} plant the comparison returns to zero`,
+          );
+        }
+        if (declared) {
+          // The declared hero is out of the comparison: a change in it alone
+          // is not seen, while the plants above outside it were.
+          await page.evaluate(heroPlant);
+          const inHero = await compare(
+            `self-test-hero/${domain}/${language}/${widths[0]}`,
+            shots.baseline[0],
+            await capture(page),
+          );
+          report.states.push(inHero);
+          assert.equal(
+            inHero.pixels,
+            0,
+            'a change inside the declared hero is not compared',
+          );
+          await page.evaluate(() =>
+            document.getElementById('visual-identity-plant-hero')?.remove(),
           );
         }
       }
