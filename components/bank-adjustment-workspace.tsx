@@ -22,6 +22,8 @@ import { useI18n } from '@/lib/i18n/context';
 import { bankAdjustmentCopy } from '@/lib/i18n/bank-adjustment';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { money } from '@/lib/reconciliation/core';
 import { type BankInput, type BankResult } from '@/lib/reconciliation/bank';
 import {
@@ -235,6 +237,12 @@ export function BankAdjustmentWorkspace({
   }
   async function upload(index: number, blob: File) {
     if (blob.size > MAX_FILE_BYTES || !/\.(csv|xlsx)$/i.test(blob.name)) {
+      recordQciPreReadRejection({
+        workspace: 'bank',
+        subfamily: 'bank-adjustment',
+        file: blob,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setFailed(true);
       return;
     }
@@ -651,7 +659,17 @@ export function BankAdjustmentWorkspace({
           </Button>
         </>
       )}
-      {failed && <p role="alert">{t.failed}</p>}
+      {failed && (
+        <>
+          <p role="alert">{t.failed}</p>
+          <QciDiagnosticReport
+            workspace="bank"
+            subfamily="bank-adjustment"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <>
           <h3
@@ -663,6 +681,14 @@ export function BankAdjustmentWorkspace({
             {t.status[result.status]}
           </h3>
           <WorkspaceExampleResult shown={example.active} />
+          <QciDiagnosticReport
+            workspace="bank"
+            subfamily="bank-adjustment"
+            variant="result"
+            phase="review"
+            resultStatus={result.status}
+            exampleState={example.active ? 'example' : 'real'}
+          />
           <DomainEvidenceAssistant
             result={result}
             snapshot={() => ({

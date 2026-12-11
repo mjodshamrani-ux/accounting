@@ -22,6 +22,8 @@ import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
 import { money } from '@/lib/reconciliation/core';
 import { currencyPrecision } from '@/lib/reconciliation/currency-precision';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import type { CashbookColumns } from '@/lib/reconciliation/bank-cashbook-map';
 import {
   CashbookColumnsPanel,
@@ -344,6 +346,12 @@ export function useBankStatement() {
       invalidate();
       if (role === 'cashbook') setLayout(null);
       if (file.size > limit || !formats.test(file.name)) {
+        recordQciPreReadRejection({
+          workspace: 'bank',
+          subfamily: 'bank-statement-pdf',
+          file,
+          maxBytes: limit,
+        });
         setFailure({ kind: 'other', detail: file.name });
         return;
       }
@@ -703,14 +711,21 @@ export function BankStatementResults({
         </Button>
       )}
       {s.failure && (
-        <p role="alert" data-bank-statement-failure={s.failure.kind}>
-          {c.errors[s.failure.kind]}{' '}
-          {s.failure.detail && (
-            <>
-              {c.errorDetail}: <bdi dir="ltr">{s.failure.detail}</bdi>
-            </>
-          )}
-        </p>
+        <>
+          <p role="alert" data-bank-statement-failure={s.failure.kind}>
+            {c.errors[s.failure.kind]}{' '}
+            {s.failure.detail && (
+              <>
+                {c.errorDetail}: <bdi dir="ltr">{s.failure.detail}</bdi>
+              </>
+            )}
+          </p>
+          <QciDiagnosticReport
+            workspace="bank"
+            subfamily="bank-statement-pdf"
+            variant="error"
+          />
+        </>
       )}
       {s.cashbook && (s.layout || s.cashbook.columns) && (
         <CashbookColumnsPanel key={s.cashbook.sha256} s={s} locked={locked} />
@@ -917,6 +932,13 @@ function Result({
       >
         {c.status[r.status]}
       </h2>
+      <QciDiagnosticReport
+        workspace="bank"
+        subfamily="bank-statement-pdf"
+        variant="result"
+        phase="review"
+        resultStatus={r.status}
+      />
       {!r.match.held && (
         <p className="bank-source-basis" data-bank-statement-counts>
           {c.counts(

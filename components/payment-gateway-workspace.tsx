@@ -8,6 +8,8 @@ import { useEvidenceThread } from '@/hooks/use-evidence-thread';
 import { gatewayThread, type GatewayTable } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
@@ -310,7 +312,14 @@ export function GatewayWorkspace({
   async function upload(file: File, source: number) {
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error('PG_SOURCE');
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'gateway',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error('PG_SOURCE');
+        }
         return workerTask<SourceFile>(
           'gateway-read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -694,11 +703,18 @@ export function GatewayWorkspace({
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && (
-          <p role="alert">
-            {error.startsWith('PG_') || error.startsWith('BANK_NATIVE_DISPLAY')
-              ? copy.failed
-              : engineText(error)}
-          </p>
+          <>
+            <p role="alert">
+              {error.startsWith('PG_') || error.startsWith('BANK_NATIVE_DISPLAY')
+                ? copy.failed
+                : engineText(error)}
+            </p>
+            <QciDiagnosticReport
+              workspace="gateway"
+              variant="error"
+              exampleState={example.active ? 'example' : 'real'}
+            />
+          </>
         )}
         {result && (
           <section className="workspace-results">
@@ -717,6 +733,13 @@ export function GatewayWorkspace({
               sides={[copy.roles[0], copy.roles[3]]}
               decimals={result.decimals}
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="gateway"
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <p>

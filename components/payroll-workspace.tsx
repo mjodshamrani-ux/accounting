@@ -14,6 +14,8 @@ import { useEvidenceThread } from '@/hooks/use-evidence-thread';
 import { payrollBankThread, payrollThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import {
@@ -334,7 +336,14 @@ export function PayrollWorkspace({
   async function upload(file: File, source: number) {
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error('PAYROLL_SOURCE');
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'payroll',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error('PAYROLL_SOURCE');
+        }
         return workerTask<SourceFile>(
           'payroll-read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -717,7 +726,16 @@ export function PayrollWorkspace({
           </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
-        {error && <p role="alert">{copy.failed}</p>}
+        {error && (
+          <>
+            <p role="alert">{copy.failed}</p>
+            <QciDiagnosticReport
+              workspace="payroll"
+              variant="error"
+              exampleState={example.active ? 'example' : 'real'}
+            />
+          </>
+        )}
         {result && (
           <section className="workspace-results">
             <h2
@@ -738,6 +756,13 @@ export function PayrollWorkspace({
                 copy.components[key as keyof typeof copy.components] ?? key
               }
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="payroll"
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <p>

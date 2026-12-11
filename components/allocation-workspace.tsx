@@ -25,6 +25,8 @@ import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
 import { parseMoney } from '@/lib/reconciliation/core';
 import { Amount } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { allocationStrip } from '@/lib/alignment-strip';
@@ -324,6 +326,11 @@ export function AllocationWorkspace({
   async function upload(side: 0 | 1 | 2, f: File) {
     cancelPending();
     if (!f.size || f.size > MAX_FILE_BYTES || !/\.(csv|xlsx)$/i.test(f.name)) {
+      recordQciPreReadRejection({
+        workspace: 'allocation',
+        file: f,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setFailed(true);
       return;
     }
@@ -704,7 +711,16 @@ export function AllocationWorkspace({
           {t.readValueLedger}
         </Button>
       </fieldset>
-      {failed && <p role="alert">{t.failure}</p>}
+      {failed && (
+        <>
+          <p role="alert">{t.failure}</p>
+          <QciDiagnosticReport
+            workspace="allocation"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <section data-testid="allocation-result">
           <h2
@@ -722,6 +738,13 @@ export function AllocationWorkspace({
             sides={[t.sides[0], t.sides[1]]}
             decimals={result.decimals}
             state={result.status === 'ready' ? t.ready : t.sourceError}
+          />
+          <QciDiagnosticReport
+            workspace="allocation"
+            variant="result"
+            phase="review"
+            resultStatus={result.status}
+            exampleState={example.active ? 'example' : 'real'}
           />
           <ResultIndex map={resultParts} />
           <p id={statusId} data-testid="allocation-status">

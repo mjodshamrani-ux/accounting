@@ -1,5 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { clearingStrip } from '@/lib/alignment-strip';
@@ -336,6 +338,11 @@ export function ClearingWorkspace({
       uploaded.size > MAX_FILE_BYTES ||
       !/\.(csv|xlsx)$/i.test(uploaded.name)
     ) {
+      recordQciPreReadRejection({
+        workspace: 'clearing',
+        file: uploaded,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setError(true);
       return;
     }
@@ -698,6 +705,13 @@ export function ClearingWorkspace({
             </WorkspaceAdvanced>
           </section>
         )}
+        {error && (
+          <QciDiagnosticReport
+            workspace="clearing"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        )}
         {result && (
           <section
             className="surface pad stack"
@@ -718,6 +732,17 @@ export function ClearingWorkspace({
               sides={[t.upload]}
               decimals={result.decimals}
               reason={(code) => t.reason[code as keyof typeof t.reason] ?? code}
+            />
+            <QciDiagnosticReport
+              workspace="clearing"
+              variant="result"
+              phase="review"
+              resultStatus={
+                result.inventory.some((r) => r.kind === 'error')
+                  ? 'source-error'
+                  : 'ready'
+              }
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <div

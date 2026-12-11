@@ -1,0 +1,112 @@
+/* Local-only QCI-1 diagnostic report trigger and preview panel.
+   Uses existing workspace tokens only (zero extra palette entries, UX-8) and
+   never prints on reconciliation sheets (UX-6(d)). */
+.qci-report {
+  margin-block: 0.5rem 0.75rem;
+}
+
+.qci-report__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.qci-report__prompt {
+  font-size: 0.875rem;
+  color: var(--text-label);
+}
+
+.qci-report__trigger {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+.qci-report__dialog {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  color: inherit;
+  margin-block-start: 0.5rem;
+  margin-inline: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-quiet);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.qci-report__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.qci-report__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.qci-report__reasons {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.qci-report__reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.qci-report__preview-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.qci-report__privacy {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-label);
+}
+
+.qci-report__json {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.qci-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.qci-report__actions button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+@media print {
+  .qci-report {
+    display: none !important;
+  }
+}

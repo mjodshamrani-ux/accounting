@@ -1,0 +1,260 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useI18n } from '@/lib/i18n/context';
+import { qciReportCopy } from '@/lib/i18n/qci-report';
+import {
+  classifyQciVisibleResult,
+  qciLifecycle,
+  serializeQciDiagnosticReport,
+  type QciEngineVersion,
+  type QciErrorCode,
+  type QciExampleState,
+  type QciOperation,
+  type QciPhase,
+  type QciReportCategory,
+  type QciStatus,
+  type QciSubfamily,
+  type QciWorkspace,
+} from '@/lib/qci/index';
+import './qci-diagnostic-report.css';
+
+export type QciDiagnosticReportProps = {
+  workspace: QciWorkspace;
+  variant: 'error' | 'result';
+  operation?: QciOperation;
+  phase?: QciPhase;
+  subfamily?: QciSubfamily;
+  status?: QciStatus;
+  code?: QciErrorCode;
+  engineVersion?: QciEngineVersion;
+  resultStatus?: string;
+  exampleState?: QciExampleState;
+};
+
+type SelectableReason = 'wrong_match' | 'missed_match' | 'balance_issue';
+
+export function QciDiagnosticReport({
+  workspace,
+  variant,
+  operation,
+  phase,
+  subfamily,
+  status,
+  code,
+  engineVersion,
+  resultStatus,
+  exampleState,
+}: QciDiagnosticReportProps) {
+  const { lang } = useI18n();
+  const copy = qciReportCopy[lang];
+  const titleId = useId();
+  const reasonGroupName = useId();
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [reason, setReason] = useState<QciReportCategory>(
+    variant === 'error' ? 'error_report' : 'wrong_match',
+  );
+  const [, setStoreTick] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    const unsubscribe = qciLifecycle.subscribe(() =>
+      setStoreTick((tick) => tick + 1),
+    );
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        requestAnimationFrame(() => triggerRef.current?.focus());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const built = (() => {
+    if (!open) return null;
+    try {
+      const visible =
+        variant === 'result' && resultStatus !== undefined
+          ? classifyQciVisibleResult(resultStatus)
+          : null;
+      const report = qciLifecycle.buildReportForWorkspace({
+        workspace,
+        category_code: reason,
+        operation,
+        phase,
+        subfamily,
+        status: visible ? visible.status : status,
+        code: visible ? visible.code : code,
+        engine_version: engineVersion,
+        example_state: exampleState,
+      });
+      return {
+        workspace: report.workspace,
+        serialized: serializeQciDiagnosticReport(report),
+      };
+    } catch {
+      return null;
+    }
+  })();
+  const serialized = built?.serialized ?? '';
+  const safeDownloadWorkspace = built?.workspace ?? 'app';
+
+  const handleOpen = () => {
+    setCopied(false);
+    setDownloaded(false);
+    setReason(variant === 'error' ? 'error_report' : 'wrong_match');
+    setOpen(true);
+  };
+
+  const handleClose = () => {
+    setOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  };
+
+  const handleCopy = async () => {
+    if (!serialized) return;
+    try {
+      if (
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function'
+      ) {
+        await navigator.clipboard.writeText(serialized);
+        setCopied(true);
+      }
+    } catch {
+      // Explicit Download remains available if clipboard permission is unavailable.
+    }
+  };
+
+  const handleDownload = () => {
+    if (!serialized) return;
+    const blob = new Blob([serialized], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tarasuf-diagnostic-${safeDownloadWorkspace}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setDownloaded(true);
+  };
+
+  const reasonOptions: ReadonlyArray<{
+    id: SelectableReason;
+    label: string;
+  }> = [
+    { id: 'wrong_match', label: copy.wrongMatch },
+    { id: 'missed_match', label: copy.missedMatch },
+    { id: 'balance_issue', label: copy.balanceIssue },
+  ];
+
+  return (
+    <div
+      className="qci-report"
+      data-qci-report={workspace}
+      data-qci-variant={variant}
+    >
+      <div className="qci-report__bar">
+        {variant === 'result' && (
+          <span className="qci-report__prompt">{copy.resultPrompt}</span>
+        )}
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="outline"
+          size="sm"
+          className="qci-report__trigger"
+          data-qci-report-trigger
+          aria-expanded={open}
+          onClick={() => (open ? handleClose() : handleOpen())}
+        >
+          {variant === 'error' ? copy.errorReport : copy.reportAction}
+        </Button>
+      </div>
+      {open && (
+        <dialog
+          open
+          className="qci-report__dialog"
+          aria-labelledby={titleId}
+          data-qci-report-dialog
+        >
+          <div className="qci-report__header">
+            <h4 className="qci-report__title" id={titleId}>
+              {copy.dialogTitle}
+            </h4>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-qci-close
+              onClick={handleClose}
+            >
+              {copy.close}
+            </Button>
+          </div>
+          {variant === 'result' && (
+            <fieldset className="qci-report__reasons">
+              <legend className="sr-only">{copy.dialogTitle}</legend>
+              {reasonOptions.map((option) => (
+                <label key={option.id} className="qci-report__reason">
+                  <input
+                    type="radio"
+                    name={reasonGroupName}
+                    value={option.id}
+                    checked={reason === option.id}
+                    onChange={() => {
+                      setReason(option.id);
+                      setCopied(false);
+                      setDownloaded(false);
+                    }}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <p className="qci-report__preview-label">{copy.preview}</p>
+          <p className="qci-report__privacy">{copy.privacyNotice}</p>
+          <pre
+            className="qci-report__json"
+            dir="ltr"
+            data-qci-report-json
+          >
+            {serialized}
+          </pre>
+          <div className="qci-report__actions">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-qci-copy
+              data-copied={copied ? 'true' : 'false'}
+              onClick={() => void handleCopy()}
+            >
+              {copy.copy}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-qci-download
+              data-downloaded={downloaded ? 'true' : 'false'}
+              onClick={handleDownload}
+            >
+              {copy.download}
+            </Button>
+          </div>
+        </dialog>
+      )}
+    </div>
+  );
+}

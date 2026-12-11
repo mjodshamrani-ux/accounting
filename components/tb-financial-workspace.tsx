@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useResultFocus } from '@/components/result-focus';
 import { Amount, Figures } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
@@ -302,7 +304,14 @@ export function FinancialWorkspace({
   async function upload(file: File, source: number) {
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error(t.financial.fileExceeds8MB);
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'tb-financial',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error(t.financial.fileExceeds8MB);
+        }
         return workerTask<SourceFile>(
           'read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -652,11 +661,18 @@ export function FinancialWorkspace({
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && (
-          <p role="alert">
-            {error.startsWith('TB_FIN_')
-              ? t.financial.theOperationCouldNotCompleteReviewTheSource
-              : engineText(error)}
-          </p>
+          <>
+            <p role="alert">
+              {error.startsWith('TB_FIN_')
+                ? t.financial.theOperationCouldNotCompleteReviewTheSource
+                : engineText(error)}
+            </p>
+            <QciDiagnosticReport
+              workspace="tb-financial"
+              variant="error"
+              exampleState={example.active ? 'example' : 'real'}
+            />
+          </>
         )}
         {result && (
           <section className="workspace-results">
@@ -675,6 +691,13 @@ export function FinancialWorkspace({
               sides={[t.financial.roles[0], t.financial.roles[3]]}
               decimals={result.decimals}
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="tb-financial"
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <p>

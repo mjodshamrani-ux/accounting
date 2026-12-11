@@ -24,6 +24,8 @@ import { useEvidenceThread } from '@/hooks/use-evidence-thread';
 import { glTbThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { glTbStrip } from '@/lib/alignment-strip';
@@ -231,6 +233,11 @@ export function GlTbWorkspace({
   }
   async function upload(side: 0 | 1, blob: File) {
     if (blob.size > MAX_FILE_BYTES || !/\.(csv|xlsx)$/i.test(blob.name)) {
+      recordQciPreReadRejection({
+        workspace: 'gl-tb',
+        file: blob,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setFailed(true);
       return;
     }
@@ -564,7 +571,16 @@ export function GlTbWorkspace({
           {t.cancel}
         </Button>
       )}
-      {failed && <p role="alert">{t.failure}</p>}
+      {failed && (
+        <>
+          <p role="alert">{t.failure}</p>
+          <QciDiagnosticReport
+            workspace="gl-tb"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <section data-testid="gl-tb-result">
           <h2
@@ -585,6 +601,13 @@ export function GlTbWorkspace({
               t.components[key as keyof typeof t.components] ?? key
             }
             state={t.status[result.status]}
+          />
+          <QciDiagnosticReport
+            workspace="gl-tb"
+            variant="result"
+            phase="review"
+            resultStatus={result.status}
+            exampleState={example.active ? 'example' : 'real'}
           />
           <ResultIndex map={resultParts} />
           <p id={statusId} data-testid="gl-tb-status">

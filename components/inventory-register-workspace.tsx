@@ -29,6 +29,8 @@ import { useEffect, useId, useRef, useState, useMemo, type ReactNode } from 'rea
 import { useResultFocus } from '@/components/result-focus';
 import { Amount, Quantity } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import {
@@ -563,7 +565,15 @@ export function StockWorkspace({
     if (source === 0 && /\.pdf$/i.test(file.name)) {
       await perform(
         async (signal) => {
-          if (file.size > MAX_FILE_BYTES) throw Error('STOCK_SOURCE');
+          if (file.size > MAX_FILE_BYTES) {
+            recordQciPreReadRejection({
+              workspace: 'stock',
+              subfamily: 'stock-pdf',
+              file,
+              maxBytes: MAX_FILE_BYTES,
+            });
+            throw Error('STOCK_SOURCE');
+          }
           return workerTask<StockPdfPreview>(
             'stock-pdf-read',
             { name: file.name, buffer: await file.arrayBuffer() },
@@ -583,7 +593,14 @@ export function StockWorkspace({
     }
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error('STOCK_SOURCE');
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'stock',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error('STOCK_SOURCE');
+        }
         return workerTask<SourceFile>(
           'stock-read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -1034,6 +1051,14 @@ export function StockWorkspace({
             {pdfCopy.failed} <bdi>{error}</bdi>
           </p>
         )}
+        {error && (
+          <QciDiagnosticReport
+            workspace="stock"
+            subfamily={pdf ? 'stock-pdf' : 'default'}
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        )}
         {result && (
           <section className="workspace-results">
             <h2
@@ -1051,6 +1076,14 @@ export function StockWorkspace({
               sides={[copy.roles[0], copy.roles[3]]}
               decimals={result.decimals}
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="stock"
+              subfamily={result.pdfEvidence ? 'stock-pdf' : 'default'}
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             {result.pdfEvidence &&

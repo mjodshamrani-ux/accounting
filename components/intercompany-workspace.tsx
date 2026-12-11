@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useResultFocus } from '@/components/result-focus';
 import { Amount, Figures } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
@@ -322,7 +324,14 @@ export function IntercompanyWorkspace({
   async function upload(file: File, source: number) {
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error('IC_SOURCE');
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'intercompany',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error('IC_SOURCE');
+        }
         return workerTask<SourceFile>(
           'intercompany-read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -651,11 +660,18 @@ export function IntercompanyWorkspace({
         </div>
         <SheetPrint sheet={paper.sheet} />
         {error && (
-          <p role="alert">
-            {error.startsWith('IC_') || error.startsWith('BANK_NATIVE_DISPLAY')
-              ? copy.failed
-              : engineText(error)}
-          </p>
+          <>
+            <p role="alert">
+              {error.startsWith('IC_') || error.startsWith('BANK_NATIVE_DISPLAY')
+                ? copy.failed
+                : engineText(error)}
+            </p>
+            <QciDiagnosticReport
+              workspace="intercompany"
+              variant="error"
+              exampleState={example.active ? 'example' : 'real'}
+            />
+          </>
         )}
         {result && (
           <section className="workspace-results">
@@ -675,6 +691,13 @@ export function IntercompanyWorkspace({
               decimals={result.decimals}
               reason={status}
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="intercompany"
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <p>

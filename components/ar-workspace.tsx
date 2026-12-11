@@ -1,5 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { arStrip } from '@/lib/alignment-strip';
@@ -373,6 +375,12 @@ export function ArWorkspace({
       file.size > MAX_FILE_BYTES ||
       !(pdf || /\.(csv|xlsx)$/i.test(file.name))
     ) {
+      recordQciPreReadRejection({
+        workspace: 'ar',
+        subfamily: pdf ? 'ar-statement-pdf' : 'default',
+        file,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setError(true);
       return;
     }
@@ -839,7 +847,16 @@ export function ArWorkspace({
           </Button>
         </output>
       )}
-      {error && <p role="alert">{t.error}</p>}
+      {error && (
+        <>
+          <p role="alert">{t.error}</p>
+          <QciDiagnosticReport
+            workspace="ar"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <section>
           <h2 {...resultParts.anchor('summary')} ref={resultHeading} tabIndex={-1} data-result-heading="result">{t.results}</h2>
@@ -850,6 +867,13 @@ export function ArWorkspace({
             decimals={result.decimals}
             reason={(code) => t.reason[code as keyof typeof t.reason] ?? code}
             missing={t.unavailableTotal}
+          />
+          <QciDiagnosticReport
+            workspace="ar"
+            variant="result"
+            phase="review"
+            resultStatus={result.status}
+            exampleState={example.active ? 'example' : 'real'}
           />
           <ResultIndex map={resultParts} />
           <p>{t.coverage}</p>

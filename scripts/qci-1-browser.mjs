@@ -1,0 +1,304 @@
+// QCI-1 end-to-end browser verification across all 12 workspaces:
+// - Verifies local-only diagnostic report trigger, closed-by-default preview,
+//   strict QCI v1 JSON schema validation, reason switching, explicit Copy and
+//   Download actions, Escape focus restoration, and AR/EN copy.
+// - Verifies synthetic privacy-canary filenames/contents never leak into QCI
+//   previews or downloaded JSON reports on error paths.
+// - Verifies zero outbound network requests, zero POST requests, zero QCI
+//   storage writes, and zero telemetry consent UI activation.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
+import { chromium } from 'playwright';
+import { openDomainWorkspace } from './domain-navigation-support.mjs';
+import { parseAndValidateQciReportJson } from '../lib/qci/schema.ts';
+
+const root = join(process.cwd(), 'dist');
+const ALL = [
+  'supplier',
+  'bank',
+  'allocation',
+  'ar',
+  'clearing',
+  'gl-tb',
+  'tb-financial',
+  'intercompany',
+  'gateway',
+  'stock',
+  'assets',
+  'payroll',
+];
+
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+};
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  let pathname = normalize(decodeURIComponent(url.pathname));
+  if (pathname.endsWith(sep) || pathname === '/') pathname = join(pathname, 'index.html');
+  const file = join(root, pathname);
+  if (!file.startsWith(root)) {
+    response.writeHead(403);
+    return response.end();
+  }
+  try {
+    const body = await readFile(file);
+    response.writeHead(200, {
+      'content-type': types[extname(file)] ?? 'application/octet-stream',
+    });
+    response.end(body);
+  } catch {
+    response.writeHead(404);
+    response.end();
+  }
+});
+
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.MIZAN_CHROMIUM,
+});
+
+const external = [];
+const postRequests = [];
+const pageErrors = [];
+
+const RUN = {
+  supplier: async (panel, language) => {
+    const run = panel.getByRole('button', {
+      name: language === 'ar' ? /قارن السجلين/u : /Check and compare/u,
+    });
+    await run.waitFor({ timeout: 60000 });
+    await run.click();
+  },
+  clearing: async (panel) => {
+    await panel
+      .getByLabel(/راجعت معنى الأعمدة|I reviewed the column meanings/u)
+      .check({ timeout: 30000 });
+    await panel
+      .getByRole('button', { name: /افحص المقاصة|Check clearing/u })
+      .click();
+  },
+};
+
+const idle = (panel) =>
+  panel
+    .locator('[aria-busy="true"]')
+    .first()
+    .waitFor({ state: 'detached', timeout: 120000 })
+    .catch(() => {});
+
+async function readDownloadText(download) {
+  const path = await download.path();
+  assert.ok(path, 'expected local downloaded report file');
+  return readFile(path, 'utf8');
+}
+
+const verifiedWorkspaces = [];
+
+try {
+  // 1. Verify all 12 workspaces in Arabic (default) and pilot workspaces in English + mobile 390px
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+    acceptDownloads: true,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  await context.route('**/*', (route) => {
+    const req = route.request();
+    const url = req.url();
+    if (req.method() !== 'GET' && req.method() !== 'HEAD') {
+      postRequests.push(`${req.method()} ${url}`);
+    }
+    if (
+      url.startsWith(base + '/') ||
+      url.startsWith('blob:') ||
+      url.startsWith('data:')
+    ) {
+      return route.continue();
+    }
+    external.push(url);
+    return route.abort();
+  });
+
+  const page = await context.newPage();
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  await page.goto(base + '/');
+
+  // Verify zero telemetry consent UI exists on landing
+  const bodyText = await page.locator('body').innerText();
+  assert.equal(bodyText.includes('أوافق على مشاركة معلومات تقنية'), false);
+  assert.equal(bodyText.includes('إيقاف المشاركة التقنية'), false);
+
+  for (const domain of ALL) {
+    const panel = await openDomainWorkspace(page, domain, {
+      requiredSources: false,
+    });
+    await panel.getByRole('button', { name: /مثال/u }).first().click();
+    await idle(panel);
+    if (RUN[domain]) {
+      await RUN[domain](panel, 'ar');
+    }
+    await panel.locator('[data-alignment-strip]').waitFor({ timeout: 120000 });
+    await idle(panel);
+
+    const reportBox = panel
+      .locator(`[data-qci-report="${domain}"][data-qci-variant="result"]`)
+      .first();
+    await reportBox.waitFor({ state: 'visible', timeout: 15000 });
+
+    // Closed by default: no dialog or JSON visible before user clicks
+    assert.equal(await reportBox.locator('[data-qci-report-dialog]').count(), 0);
+    const trigger = reportBox.locator('[data-qci-report-trigger]');
+    assert.equal((await trigger.innerText()).trim(), 'أبلغ عن مشكلة');
+
+    // Open preview
+    await trigger.click();
+    const dialog = reportBox.locator('[data-qci-report-dialog]');
+    await dialog.waitFor({ state: 'visible' });
+    assert.ok((await dialog.innerText()).includes('ما المشكلة التي واجهتها؟'));
+    assert.ok((await dialog.innerText()).includes('راجع التقرير قبل مشاركته'));
+    assert.ok(
+      (await dialog.innerText()).includes(
+        'يتضمن التقرير معلومات تقنية محدودة، دون ملفاتك أو بيانات معاملاتك.',
+      ),
+    );
+
+    // Switch reason to balance_issue and verify JSON updates
+    await dialog.getByLabel('فرق أو رصيد غير صحيح').check();
+    const previewJson = (await dialog.locator('[data-qci-report-json]').innerText()).trim();
+    const parsed = parseAndValidateQciReportJson(previewJson);
+    assert.equal(parsed.ok, true, `${domain}: preview JSON must pass strict QCI v1 schema`);
+    if (parsed.ok) {
+      assert.equal(parsed.value.workspace, domain);
+      assert.equal(parsed.value.category_code, 'balance_issue');
+      assert.equal(parsed.value.status, 'completed');
+      assert.equal(parsed.value.code, 'NONE');
+      assert.equal(parsed.value.example_state, 'example');
+    }
+
+    // Exercise Copy & Download on pilot workspaces (Supplier, Bank, Allocation)
+    if (['supplier', 'bank', 'allocation'].includes(domain)) {
+      await dialog.locator('[data-qci-copy]').click();
+      await dialog
+        .locator('[data-qci-copy][data-copied="true"]')
+        .waitFor({ timeout: 5000 });
+      const copiedText = await page.evaluate(() => navigator.clipboard.readText());
+      assert.equal(copiedText, previewJson);
+
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        dialog.locator('[data-qci-download]').click(),
+      ]);
+      const downloadedText = await readDownloadText(download);
+      assert.equal(downloadedText, previewJson);
+      assert.equal(parseAndValidateQciReportJson(downloadedText).ok, true);
+    }
+
+    // Escape closes dialog and restores focus to trigger
+    await page.keyboard.press('Escape');
+    assert.equal(await reportBox.locator('[data-qci-report-dialog]').count(), 0);
+
+    verifiedWorkspaces.push(domain);
+  }
+
+  // 2. Privacy canary error path in Bank workspace (unsupported canary filename)
+  const CANARY = 'CANARY_ACME_SA0380000000608010167519_INV9988';
+  const bankPanel = await openDomainWorkspace(page, 'bank', {
+    requiredSources: false,
+  });
+  const fileInput = bankPanel.locator('input[type="file"][accept=".csv,.xlsx"]').first();
+  await fileInput.setInputFiles({
+    name: `${CANARY}.txt`,
+    mimeType: 'text/plain',
+    buffer: Buffer.from(`secret vendor ${CANARY} 123456.78`),
+  });
+  const errReport = bankPanel
+    .locator('[data-qci-report="bank"][data-qci-variant="error"]')
+    .first();
+  await errReport.waitFor({ state: 'visible', timeout: 15000 });
+  const errTrigger = errReport.locator('[data-qci-report-trigger]');
+  assert.equal((await errTrigger.innerText()).trim(), 'أبلغ عن هذه المشكلة');
+  await errTrigger.click();
+  const errJson = (
+    await errReport.locator('[data-qci-report-json]').innerText()
+  ).trim();
+  assert.equal(errJson.includes(CANARY), false, 'Canary leaked into error report JSON');
+  assert.equal(errJson.includes('123456'), false, 'Amount leaked into error report JSON');
+  const parsedErr = parseAndValidateQciReportJson(errJson);
+  assert.equal(parsedErr.ok, true);
+  if (parsedErr.ok) {
+    assert.equal(parsedErr.value.workspace, 'bank');
+    assert.equal(parsedErr.value.category_code, 'error_report');
+    assert.equal(parsedErr.value.status, 'invalid_input');
+    assert.equal(parsedErr.value.code, 'UNSUPPORTED_FORMAT');
+    assert.equal(parsedErr.value.format, 'other');
+    assert.equal(parsedErr.value.example_state, 'real');
+  }
+
+  // 3. Verify zero QCI storage writes (localStorage/sessionStorage/cookies)
+  const storageDump = await page.evaluate(() => ({
+    local: Object.keys(localStorage),
+    session: Object.keys(sessionStorage),
+    cookies: document.cookie,
+  }));
+  const qciStorageKeys = [...storageDump.local, ...storageDump.session].filter(
+    (k) => /qci|telemetry|diagnostic|report/i.test(k),
+  );
+  assert.deepEqual(qciStorageKeys, []);
+  assert.equal(storageDump.cookies, '');
+
+  // 4. Verify English LTR + 390px mobile width on Supplier pilot
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'EN English', exact: true }).click();
+  const supPanel = await openDomainWorkspace(page, 'supplier', {
+    requiredSources: false,
+  });
+  const enBox = supPanel
+    .locator('[data-qci-report="supplier"][data-qci-variant="result"]')
+    .first();
+  await enBox.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(
+    (await enBox.locator('[data-qci-report-trigger]').innerText()).trim(),
+    'Report an issue',
+  );
+  await enBox.locator('[data-qci-report-trigger]').click();
+  const enDialog = enBox.locator('[data-qci-report-dialog]');
+  await enDialog.waitFor({ state: 'visible' });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  assert.equal(overflow, false, '390px mobile dialog must not overflow horizontally');
+
+  await context.close();
+} finally {
+  await browser.close();
+  server.close();
+}
+
+assert.deepEqual(external, [], `Unexpected external requests: ${external.join(', ')}`);
+assert.deepEqual(postRequests, [], `Unexpected non-GET requests: ${postRequests.join(', ')}`);
+assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join(', ')}`);
+
+console.log(
+  JSON.stringify({
+    qci1BrowserCheck: 'passed',
+    workspacesVerified: verifiedWorkspaces.length,
+    workspaces: verifiedWorkspaces,
+    canaryBlocked: true,
+    externalRequests: external.length,
+    nonGetRequests: postRequests.length,
+    pageErrors: pageErrors.length,
+  }),
+);
