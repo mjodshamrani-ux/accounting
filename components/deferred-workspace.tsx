@@ -8,7 +8,9 @@ import {
 } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { Button } from './ui/button';
+import { QciDiagnosticReport } from './qci-diagnostic-report';
 import { useI18n } from '@/lib/i18n/context';
+import { qciLifecycle, type QciWorkspace } from '@/lib/qci/index';
 
 // UX-9(c): the code of a workspace loads the first time its type is chosen;
 // then the workspace stays mounted, hidden while another type is shown, so
@@ -31,7 +33,11 @@ function WorkspaceLoading() {
   );
 }
 
-function WorkspaceLoadFailed() {
+function WorkspaceLoadFailed({
+  workspace = 'app',
+}: {
+  workspace?: QciWorkspace;
+}) {
   const { t } = useI18n();
   return (
     <section className="workspace" data-workspace-load-failed>
@@ -42,6 +48,15 @@ function WorkspaceLoadFailed() {
       <Button variant="outline" onClick={() => window.location.reload()}>
         {t.app.shell.workspaceReload}
       </Button>
+      <QciDiagnosticReport
+        workspace={workspace}
+        variant="error"
+        operation="startup"
+        phase="load"
+        status="internal_fault"
+        code="WORKSPACE_LOAD_FAILED"
+        engineVersion="unknown"
+      />
     </section>
   );
 }
@@ -57,14 +72,27 @@ function Loaded({ onReady }: { onReady?: () => void }) {
 
 export function deferredWorkspace<P extends object>(
   load: () => Promise<ComponentType<P>>,
+  workspace: QciWorkspace = 'app',
 ) {
+  const FailedView = () => <WorkspaceLoadFailed workspace={workspace} />;
   const make = (): LazyExoticComponent<ComponentType<P>> =>
     lazy(() =>
       load().then(
         (component) => ({ default: component }),
-        () => ({
-          default: WorkspaceLoadFailed as unknown as ComponentType<P>,
-        }),
+        () => {
+          qciLifecycle.recordImmediateFailure({
+            workspace,
+            operation: 'startup',
+            phase: 'load',
+            subfamily: 'default',
+            status: 'internal_fault',
+            code: 'WORKSPACE_LOAD_FAILED',
+            engine_version: 'unknown',
+          });
+          return {
+            default: FailedView as unknown as ComponentType<P>,
+          };
+        },
       ),
     );
   // One load per workspace: a resolved load is reused when the workspace

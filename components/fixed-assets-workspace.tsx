@@ -15,6 +15,8 @@ import { useEvidenceThread } from '@/hooks/use-evidence-thread';
 import { assetThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import {
@@ -325,7 +327,14 @@ export function AssetWorkspace({
   async function upload(file: File, source: number) {
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error('ASSET_SOURCE');
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'assets',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error('ASSET_SOURCE');
+        }
         return workerTask<SourceFile>(
           'asset-read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -345,38 +354,51 @@ export function AssetWorkspace({
     );
   }
   async function demo() {
-    await perform(async (signal) => {
-      const f: SourceFile[] = [];
-      for (let i = 0; i < 4; i++)
-        f.push(
-          await workerTask<SourceFile>(
-            'asset-read',
-            {
-              name: `source-${i}.csv`,
-              buffer: new TextEncoder().encode(assetDemo[i]).buffer,
-            },
-            signal,
-          ),
-        );
-      const s: AssetInput = {
-        files: f as AssetInput['files'],
-        readings: readings().map((r) => ({
-          ...r,
-          confirmed: true,
-        })) as AssetInput['readings'],
-        scope: { ...assetDemoScope, confirmed: true },
-        completeness: {
-          confirmed: true,
-          reference: copy.syntheticRef,
-          note: copy.syntheticNote,
-        },
-        events: [],
-      };
-      return workerTask<{
-        state: AssetInput;
-        result: AssetResult;
-      }>('asset-reconcile', s, signal);
-    }, showExample);
+    await perform(
+      (signal) =>
+        qciLifecycle.runLogicalOperation(
+          {
+            workspace: 'assets',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async () => {
+            const f: SourceFile[] = [];
+            for (let i = 0; i < 4; i++)
+              f.push(
+                await workerTask<SourceFile>(
+                  'asset-read',
+                  {
+                    name: `source-${i}.csv`,
+                    buffer: new TextEncoder().encode(assetDemo[i]).buffer,
+                  },
+                  signal,
+                ),
+              );
+            const s: AssetInput = {
+              files: f as AssetInput['files'],
+              readings: readings().map((r) => ({
+                ...r,
+                confirmed: true,
+              })) as AssetInput['readings'],
+              scope: { ...assetDemoScope, confirmed: true },
+              completeness: {
+                confirmed: true,
+                reference: copy.syntheticRef,
+                note: copy.syntheticNote,
+              },
+              events: [],
+            };
+            return workerTask<{
+              state: AssetInput;
+              result: AssetResult;
+            }>('asset-reconcile', s, signal);
+          },
+        ),
+      showExample,
+    );
   }
   // The decision platform (UX-3): after a decision the focus returns to the
   // line that holds the state, not to the page.
@@ -729,7 +751,16 @@ export function AssetWorkspace({
           </Button>
         </div>
         <SheetPrint sheet={paper.sheet} />
-        {error && <p role="alert">{copy.failed}</p>}
+        {error && (
+          <>
+            <p role="alert">{copy.failed}</p>
+            <QciDiagnosticReport
+              workspace="assets"
+              variant="error"
+              exampleState={example.active ? 'example' : 'real'}
+            />
+          </>
+        )}
         {result && (
           <section className="workspace-results" data-asset-result>
             <h2
@@ -750,6 +781,13 @@ export function AssetWorkspace({
                 copy.components[key as keyof typeof copy.components] ?? key
               }
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="assets"
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <p>

@@ -34,11 +34,15 @@ jobs:
       - run: pnpm typecheck
       - name: Verify Claude Code skills, rules, hook settings and their references
         run: pnpm test:claude-skills
+      - name: Verify Antigravity hook settings and negative controls
+        run: pnpm test:agents-hooks
       - name: Verify integrated family CI syntax and required gate wiring offline
         run: pnpm test:source-families:ci
       - run: pnpm test
         env:
           RUNNING_SESSION_REPORT_DIR: ${{ runner.temp }}/running-balance-session
+      - name: Verify QCI-1 schema, lifecycle, deduplication, and privacy canaries
+        run: pnpm test:qci
       - run: pnpm test:mutation-runner
       - name: Check every mutation and fault anchor once, after a planted self-test
         run: pnpm test:mutation-anchors
@@ -316,6 +320,8 @@ jobs:
         run: pnpm test:browser:stage-watchdog:self-test
       - name: In a transaction's review, the PDF review and the image reader, every closed button says what opens it, and after a decision the focus is on what it changed, in view; closing a transaction's review returns to its opener (UX-3)
         run: pnpm test:browser:review-platform
+      - name: Verify QCI-1 local diagnostic report preview, empty-file classification, workspace isolation, and privacy canaries across all twelve workspaces
+        run: pnpm test:browser:qci
       - name: Verify native Chrome section families and qualified currencies
         env:
           MIZAN_CHROMIUM: /usr/bin/google-chrome

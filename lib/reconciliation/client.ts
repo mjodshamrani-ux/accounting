@@ -1,5 +1,6 @@
 import { createWorkerClient } from './worker-client.ts';
 import type { ProcessingProgress } from './processing-progress.ts';
+import { qciLifecycle, tagQciError } from '../qci/index.ts';
 
 // The engine's text is its own file (worker-engine.ts, UX-9). Its request
 // starts as soon as this module runs, before the first page is drawn, and
@@ -15,13 +16,25 @@ function loadEngine() {
     },
     (error: unknown) => {
       loading = null;
+      if (error instanceof Error) {
+        tagQciError(error, 'ENGINE_LOAD_FAILED', 'internal_fault');
+      }
+      qciLifecycle.recordImmediateFailure({
+        workspace: 'app',
+        operation: 'startup',
+        phase: 'load',
+        subfamily: 'default',
+        status: 'internal_fault',
+        code: 'ENGINE_LOAD_FAILED',
+        engine_version: 'unknown',
+      });
       throw error;
     },
   );
   return loading;
 }
 void loadEngine().catch(() => undefined);
-const client = createWorkerClient(() => new Engine!());
+const client = createWorkerClient(() => new Engine!(), undefined, qciLifecycle);
 /** A request before the engine has loaded waits for it; once loaded, a request
  *  reaches the client in the same turn, so its payload is captured as before. */
 export function workerTask<T>(

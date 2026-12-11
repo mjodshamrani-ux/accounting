@@ -1,5 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import {
   ResultIndex,
   useResultParts,
@@ -331,6 +333,11 @@ export function BankWorkspace({
   }
   async function upload(side: 0 | 1, blob: File) {
     if (blob.size > MAX_FILE_BYTES || !/\.(csv|xlsx)$/i.test(blob.name)) {
+      recordQciPreReadRejection({
+        workspace: 'bank',
+        file: blob,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setFailed('general');
       return;
     }
@@ -513,23 +520,34 @@ export function BankWorkspace({
                 <WorkspaceExampleButton
                   hidden={mode !== 'movements'}
                   onClick={() =>
-                    perform(async (signal) => {
-                      const sources: SourceFile[] = [];
-                      for (const demo of bankDemo())
-                        sources.push(await workerTask('read', demo, signal));
-                      showExample(
-                        await workerTask(
-                          'bank-reconcile',
-                          {
-                            files: sources,
-                            readings: bankDemoReadings,
-                            scope: bankDemoScope,
-                            events: [],
-                          },
-                          signal,
-                        ),
-                      );
-                    })
+                    perform((signal) =>
+                      qciLifecycle.runLogicalOperation(
+                        {
+                          workspace: 'bank',
+                          operation: 'compare',
+                          phase: 'compare',
+                          subfamily: 'default',
+                          example_state: 'example',
+                        },
+                        async () => {
+                          const sources: SourceFile[] = [];
+                          for (const demo of bankDemo())
+                            sources.push(await workerTask('read', demo, signal));
+                          showExample(
+                            await workerTask(
+                              'bank-reconcile',
+                              {
+                                files: sources,
+                                readings: bankDemoReadings,
+                                scope: bankDemoScope,
+                                events: [],
+                              },
+                              signal,
+                            ),
+                          );
+                        },
+                      ),
+                    )
                   }
                 >
                   {t.sample}
@@ -785,9 +803,16 @@ export function BankWorkspace({
             </Button>
           )}
           {mode === 'movements' && failed && (
-            <p role="alert">
-              {failed === 'native-display' ? t.displayFailed : t.failed}
-            </p>
+            <>
+              <p role="alert">
+                {failed === 'native-display' ? t.displayFailed : t.failed}
+              </p>
+              <QciDiagnosticReport
+                workspace="bank"
+                variant="error"
+                exampleState={example.active ? 'example' : 'real'}
+              />
+            </>
           )}
           {mode === 'movements' && result && (
             <>
@@ -808,6 +833,13 @@ export function BankWorkspace({
                 reason={(code) =>
                   (t.reasons as Record<string, string>)[code] ?? code
                 }
+              />
+              <QciDiagnosticReport
+                workspace="bank"
+                variant="result"
+                phase="review"
+                resultStatus={result.status}
+                exampleState={example.active ? 'example' : 'real'}
               />
               <p className="result-related">
                 <a

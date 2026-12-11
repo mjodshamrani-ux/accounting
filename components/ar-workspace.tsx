@@ -1,5 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { arStrip } from '@/lib/alignment-strip';
@@ -373,6 +375,12 @@ export function ArWorkspace({
       file.size > MAX_FILE_BYTES ||
       !(pdf || /\.(csv|xlsx)$/i.test(file.name))
     ) {
+      recordQciPreReadRejection({
+        workspace: 'ar',
+        subfamily: pdf ? 'ar-statement-pdf' : 'default',
+        file,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setError(true);
       return;
     }
@@ -474,50 +482,72 @@ export function ArWorkspace({
           <div className="clearing-actions workspace-toolbar">
             <WorkspaceExampleButton variant="outline"
               onClick={() =>
-                perform(async (signal) => {
-                  const source: SourceFile[] = [];
-                  for (const demo of arDemo())
-                    source.push(await workerTask('read', demo, signal));
-                  showExample(
-                    await workerTask(
-                      'ar-reconcile',
-                      {
-                        files: source,
-                        readings: arDemoReadings,
-                        scope: arDemoScope,
-                        events: [],
-                      },
-                      signal,
-                    ),
-                  );
-                })
+                perform((signal) =>
+                  qciLifecycle.runLogicalOperation(
+                    {
+                      workspace: 'ar',
+                      operation: 'compare',
+                      phase: 'compare',
+                      subfamily: 'default',
+                      example_state: 'example',
+                    },
+                    async () => {
+                      const source: SourceFile[] = [];
+                      for (const demo of arDemo())
+                        source.push(await workerTask('read', demo, signal));
+                      showExample(
+                        await workerTask(
+                          'ar-reconcile',
+                          {
+                            files: source,
+                            readings: arDemoReadings,
+                            scope: arDemoScope,
+                            events: [],
+                          },
+                          signal,
+                        ),
+                      );
+                    },
+                  ),
+                )
               }
             >
               {t.sample}
             </WorkspaceExampleButton>
             <WorkspaceExampleButton
               onClick={() =>
-                perform(async (signal) => {
-                  const sources: SourceFile[] = [];
-                  for (const demo of arScopeDemo())
-                    sources.push(await workerTask('read', demo, signal));
-                  const loaded: [ArReading, ArReading] = [
-                    suggestArScopeReading(sources[0], 0),
-                    suggestArScopeReading(sources[1], 1),
-                  ];
-                  setFiles(sources as ArInput['files']);
-                  example.mark(sources);
-                  setReadings(loaded);
-                  card.install(
-                    { ...arScopeDemoScope },
-                    sources,
-                    cardSheets(loaded),
-                    cardBlocksOf(sources, loaded),
-                    cardHeadersOf(sources, loaded),
-                  );
-                  invalidate();
-                  revealLoaded();
-                })
+                perform((signal) =>
+                  qciLifecycle.runLogicalOperation(
+                    {
+                      workspace: 'ar',
+                      operation: 'read',
+                      phase: 'read',
+                      subfamily: 'ar-scope-details',
+                      example_state: 'example',
+                    },
+                    async () => {
+                      const sources: SourceFile[] = [];
+                      for (const demo of arScopeDemo())
+                        sources.push(await workerTask('read', demo, signal));
+                      const loaded: [ArReading, ArReading] = [
+                        suggestArScopeReading(sources[0], 0),
+                        suggestArScopeReading(sources[1], 1),
+                      ];
+                      setFiles(sources as ArInput['files']);
+                      example.mark(sources);
+                      setReadings(loaded);
+                      card.install(
+                        { ...arScopeDemoScope },
+                        sources,
+                        cardSheets(loaded),
+                        cardBlocksOf(sources, loaded),
+                        cardHeadersOf(sources, loaded),
+                      );
+                      invalidate();
+                      revealLoaded();
+                    },
+                  ),
+                )
               }
             >
               {t.scopeSample}
@@ -839,7 +869,16 @@ export function ArWorkspace({
           </Button>
         </output>
       )}
-      {error && <p role="alert">{t.error}</p>}
+      {error && (
+        <>
+          <p role="alert">{t.error}</p>
+          <QciDiagnosticReport
+            workspace="ar"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <section>
           <h2 {...resultParts.anchor('summary')} ref={resultHeading} tabIndex={-1} data-result-heading="result">{t.results}</h2>
@@ -850,6 +889,20 @@ export function ArWorkspace({
             decimals={result.decimals}
             reason={(code) => t.reason[code as keyof typeof t.reason] ?? code}
             missing={t.unavailableTotal}
+          />
+          <QciDiagnosticReport
+            workspace="ar"
+            variant="result"
+            phase="review"
+            resultStatus={
+              result.status ??
+              (result.inventory.some((r) => r.kind === 'error')
+                ? 'source-error'
+                : result.cases.every((c) => c.status === 'matched')
+                  ? 'matched'
+                  : 'review')
+            }
+            exampleState={example.active ? 'example' : 'real'}
           />
           <ResultIndex map={resultParts} />
           <p>{t.coverage}</p>
