@@ -35907,8 +35907,8 @@
     },
     {
       "path": "docs/CURRENT-PLAN.ar.md",
-      "bytes": 79466,
-      "sha256": "bdc6cba6d59993cd3babb6190c8f7f05f94b846c2e6e1e1bf2a18d4dc5df75dd",
+      "bytes": 79198,
+      "sha256": "667f5ad70e82478dab39bd6ce313242a0b7ec0179aac86bbdaf52a9fdfa312b1",
       "kind": "text"
     },
     {
@@ -36132,6 +36132,12 @@
       "sha256": "dae3ffd94a6cef120007eb7fe9c9cdd926dddb09cfd90dac815095a8d68b92a5"
     },
     {
+      "path": "docs/audits/QCI-0.ar.md",
+      "bytes": 29977,
+      "sha256": "5e61b96088783680f5ee88615d40ed4315779c91bd4d647e2a09f11d75f03516",
+      "kind": "text"
+    },
+    {
       "path": "docs/audits/UX-P0-BASELINE.ar.md",
       "bytes": 34959,
       "sha256": "ed92a0ff9c398ecd32c70a0e842435db35c3d18f512d9957b3f01ac1b3de8fa8",
@@ -36211,15 +36217,15 @@
     },
     {
       "path": "docs/roadmap/README.ar.md",
-      "bytes": 9665,
-      "sha256": "dd6a38e89f54a045467e9e06e9b73dea3f2964947f7c3fcfcf92d72301bb6049",
+      "bytes": 9795,
+      "sha256": "b6cb3b997e1c7e52da94670341d985e905930d56c8133ed66b3f8fe82015cc83",
       "kind": "text"
     },
     {
       "path": "docs/roadmap/accounts-privacy-business.ar.md",
       "kind": "text",
-      "bytes": 48369,
-      "sha256": "37ff104fa96f25042d1a418282c6cd024e6b67dc62d156cf762b774674c33ca3"
+      "bytes": 48503,
+      "sha256": "61b96fbc21683b26a1960174aa37b595ad42b80419cfdb2db3fc770379f50c7c"
     },
     {
       "path": "docs/roadmap/ai-local-assistant.ar.md",
@@ -36295,8 +36301,8 @@
     },
     {
       "path": "docs/roadmap/quality-continuous-improvement.ar.md",
-      "bytes": 49439,
-      "sha256": "ecb006bac91497f276fbd0b3e23d633f42c97a876013ae4f3053fc3f140c4295",
+      "bytes": 49937,
+      "sha256": "7f7b4e8d7e0d0488a094ea71b7551896539778799de8faf49956b9021b179104",
       "kind": "text"
     },
     {
