@@ -23,7 +23,7 @@ import { bankAdjustmentCopy } from '@/lib/i18n/bank-adjustment';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { money } from '@/lib/reconciliation/core';
 import { type BankInput, type BankResult } from '@/lib/reconciliation/bank';
 import {
@@ -386,64 +386,75 @@ export function BankAdjustmentWorkspace({
           <div className="gl-tb-actions workspace-toolbar">
             <WorkspaceExampleButton
               onClick={() =>
-                perform(async (signal) => {
-                  const f: SourceFile[] = [];
-                  for (const [i, text] of adjustmentDemoSources.entries())
-                    f.push(
-                      await workerTask(
-                        'read',
-                        {
-                          name: `synthetic-balance-${i}.csv`,
-                          buffer: new TextEncoder().encode(text).buffer,
+                perform((signal) =>
+                  qciLifecycle.runLogicalOperation(
+                    {
+                      workspace: 'bank',
+                      operation: 'compare',
+                      phase: 'compare',
+                      subfamily: 'bank-adjustment',
+                      example_state: 'example',
+                    },
+                    async () => {
+                      const f: SourceFile[] = [];
+                      for (const [i, text] of adjustmentDemoSources.entries())
+                        f.push(
+                          await workerTask(
+                            'read',
+                            {
+                              name: `synthetic-balance-${i}.csv`,
+                              buffer: new TextEncoder().encode(text).buffer,
+                            },
+                            signal,
+                          ),
+                        );
+                      const state: BankAdjustmentInput = {
+                        balance: {
+                          bank: {
+                            files: [f[0], f[1]],
+                            readings: bankDemoReadings,
+                            scope: bankDemoScope,
+                            events: [],
+                          },
+                          files: [f[2], f[3]],
+                          readings: BANK_BALANCE_ROLES.map((role) => ({
+                            role,
+                            sheet: 0,
+                            family: BANK_BALANCE_VERSION,
+                            perspective: 'company-cash',
+                            confirmed: true,
+                          })) as BankBalanceInput['readings'],
+                          coverage: {
+                            basis: 'movement-date',
+                            boundary: 'end-of-day',
+                            openingAsOf: '2026-08-31',
+                            closingAsOf: '2026-09-30',
+                            confirmed: true,
+                          },
                         },
-                        signal,
-                      ),
-                    );
-                  const state: BankAdjustmentInput = {
-                    balance: {
-                      bank: {
-                        files: [f[0], f[1]],
-                        readings: bankDemoReadings,
-                        scope: bankDemoScope,
+                        files: [f[4], f[5]],
+                        readings: ADJUSTMENT_ROLES.map((role) => ({
+                          role,
+                          sheet: 0,
+                          family: ADJUSTMENT_VERSION,
+                          perspective: 'company-cash',
+                          confirmed: true,
+                        })) as BankAdjustmentInput['readings'],
+                        completeness: {
+                          confirmed: true,
+                          reference: 'SYNTHETIC coverage',
+                          note: 'Supplied original synthetic endpoint inventory reviewed; no field validation',
+                        },
                         events: [],
-                      },
-                      files: [f[2], f[3]],
-                      readings: BANK_BALANCE_ROLES.map((role) => ({
-                        role,
-                        sheet: 0,
-                        family: BANK_BALANCE_VERSION,
-                        perspective: 'company-cash',
-                        confirmed: true,
-                      })) as BankBalanceInput['readings'],
-                      coverage: {
-                        basis: 'movement-date',
-                        boundary: 'end-of-day',
-                        openingAsOf: '2026-08-31',
-                        closingAsOf: '2026-09-30',
-                        confirmed: true,
-                      },
+                      };
+                      const v = await workerTask<{
+                        state: BankAdjustmentInput;
+                        result: BankAdjustmentResult;
+                      }>('bank-adjustment-reconcile', state, signal);
+                      if (!signal.aborted) showExample(v);
                     },
-                    files: [f[4], f[5]],
-                    readings: ADJUSTMENT_ROLES.map((role) => ({
-                      role,
-                      sheet: 0,
-                      family: ADJUSTMENT_VERSION,
-                      perspective: 'company-cash',
-                      confirmed: true,
-                    })) as BankAdjustmentInput['readings'],
-                    completeness: {
-                      confirmed: true,
-                      reference: 'SYNTHETIC coverage',
-                      note: 'Supplied original synthetic endpoint inventory reviewed; no field validation',
-                    },
-                    events: [],
-                  };
-                  const v = await workerTask<{
-                    state: BankAdjustmentInput;
-                    result: BankAdjustmentResult;
-                  }>('bank-adjustment-reconcile', state, signal);
-                  if (!signal.aborted) showExample(v);
-                })
+                  ),
+                )
               }
             >
               {t.demo}

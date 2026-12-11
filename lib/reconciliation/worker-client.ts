@@ -80,6 +80,37 @@ export function createWorkerClient(
           const buckets = extractSafePayloadBuckets(payload);
           const workspace =
             action === 'read' ? qciStore.getActiveWorkspace() : qciMeta.workspace;
+          const activeScope = qciStore.getActiveLogicalScope?.();
+          if (activeScope && activeScope.workspace === workspace) {
+            const recordBuckets = () => {
+              if (buckets.format !== 'unknown')
+                activeScope.observedFormat = buckets.format;
+              if (buckets.size_bucket !== 'unknown')
+                activeScope.observedSizeBucket = buckets.size_bucket;
+              if (buckets.row_bucket !== 'unknown')
+                activeScope.observedRowBucket = buckets.row_bucket;
+            };
+            return {
+              nonce: activeScope.handle.nonce,
+              complete() {
+                recordBuckets();
+                return false;
+              },
+              fail(error, override) {
+                recordBuckets();
+                if (!activeScope.firstError) {
+                  activeScope.firstError = {
+                    error,
+                    override: {
+                      ...override,
+                      phase: override?.phase ?? qciMeta.phase,
+                    },
+                  };
+                }
+                return false;
+              },
+            };
+          }
           return qciStore.beginAttempt({
             workspace,
             operation: qciMeta.operation,

@@ -182,6 +182,8 @@ try {
     assert.equal(parsed.ok, true, `${domain}: preview JSON must pass strict QCI v1 schema`);
     if (parsed.ok) {
       assert.equal(parsed.value.workspace, domain);
+      assert.equal(parsed.value.operation, 'compare');
+      assert.equal(parsed.value.subfamily, 'default');
       assert.equal(parsed.value.category_code, 'balance_issue');
       assert.equal(parsed.value.status, 'completed');
       assert.equal(parsed.value.code, 'NONE');
@@ -244,11 +246,36 @@ try {
     verifiedWorkspaces.push(domain);
   }
 
-  // 2. Privacy canary error path in Bank workspace (unsupported canary filename)
+  // 2. Verify successful Save does NOT overwrite Bank visible result attribution (operation remains 'compare'),
+  //    then verify privacy canary error path in Bank workspace (unsupported canary filename).
   const CANARY = 'CANARY_ACME_SA0380000000608010167519_INV9988';
   const bankPanel = await openDomainWorkspace(page, 'bank', {
     requiredSources: false,
   });
+  const saveBtn = bankPanel.getByRole('button', { name: /حفظ الجلسة/u }).first();
+  if (await saveBtn.isVisible()) {
+    await Promise.all([
+      page.waitForEvent('download'),
+      saveBtn.click(),
+    ]);
+    await idle(bankPanel);
+    const bankResBox = bankPanel
+      .locator('[data-qci-report="bank"][data-qci-variant="result"]')
+      .first();
+    await bankResBox.locator('[data-qci-report-trigger]').click();
+    const afterSaveParsed = parseAndValidateQciReportJson(
+      (await bankResBox.locator('[data-qci-report-json]').innerText()).trim(),
+    );
+    assert.equal(afterSaveParsed.ok, true);
+    if (afterSaveParsed.ok) {
+      assert.equal(afterSaveParsed.value.workspace, 'bank');
+      assert.equal(afterSaveParsed.value.operation, 'compare');
+      assert.equal(afterSaveParsed.value.subfamily, 'default');
+      assert.equal(afterSaveParsed.value.status, 'completed');
+      assert.equal(afterSaveParsed.value.code, 'NONE');
+    }
+    await page.keyboard.press('Escape');
+  }
   const fileInput = bankPanel.locator('input[type="file"][accept=".csv,.xlsx"]').first();
   await fileInput.setInputFiles({
     name: `${CANARY}.txt`,

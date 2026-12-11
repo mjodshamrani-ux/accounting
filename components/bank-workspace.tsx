@@ -1,7 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import {
   ResultIndex,
   useResultParts,
@@ -520,23 +520,34 @@ export function BankWorkspace({
                 <WorkspaceExampleButton
                   hidden={mode !== 'movements'}
                   onClick={() =>
-                    perform(async (signal) => {
-                      const sources: SourceFile[] = [];
-                      for (const demo of bankDemo())
-                        sources.push(await workerTask('read', demo, signal));
-                      showExample(
-                        await workerTask(
-                          'bank-reconcile',
-                          {
-                            files: sources,
-                            readings: bankDemoReadings,
-                            scope: bankDemoScope,
-                            events: [],
-                          },
-                          signal,
-                        ),
-                      );
-                    })
+                    perform((signal) =>
+                      qciLifecycle.runLogicalOperation(
+                        {
+                          workspace: 'bank',
+                          operation: 'compare',
+                          phase: 'compare',
+                          subfamily: 'default',
+                          example_state: 'example',
+                        },
+                        async () => {
+                          const sources: SourceFile[] = [];
+                          for (const demo of bankDemo())
+                            sources.push(await workerTask('read', demo, signal));
+                          showExample(
+                            await workerTask(
+                              'bank-reconcile',
+                              {
+                                files: sources,
+                                readings: bankDemoReadings,
+                                scope: bankDemoScope,
+                                events: [],
+                              },
+                              signal,
+                            ),
+                          );
+                        },
+                      ),
+                    )
                   }
                 >
                   {t.sample}

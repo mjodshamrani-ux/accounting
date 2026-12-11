@@ -26,7 +26,7 @@ import { parseMoney } from '@/lib/reconciliation/core';
 import { Amount } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { allocationStrip } from '@/lib/alignment-strip';
@@ -410,21 +410,37 @@ export function AllocationWorkspace({
     const ownedReadings = structuredClone(allocationDemoReadings),
       ownedScope = structuredClone(allocationDemoScope);
     invalidate();
-    return perform(async (signal) => {
-      const nativeFiles: SourceFile[] = [];
-      for (const request of requests)
-        nativeFiles.push(await workerTask('read', request, signal));
-      return workerTask<{ state: AllocationInput; result: AllocationResult }>(
-        'allocation-reconcile',
-        {
-          files: nativeFiles,
-          readings: ownedReadings,
-          scope: ownedScope,
-          events: [],
-        },
-        signal,
-      );
-    }, showExample);
+    return perform(
+      (signal) =>
+        qciLifecycle.runLogicalOperation(
+          {
+            workspace: 'allocation',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async () => {
+            const nativeFiles: SourceFile[] = [];
+            for (const request of requests)
+              nativeFiles.push(await workerTask('read', request, signal));
+            return workerTask<{
+              state: AllocationInput;
+              result: AllocationResult;
+            }>(
+              'allocation-reconcile',
+              {
+                files: nativeFiles,
+                readings: ownedReadings,
+                scope: ownedScope,
+                events: [],
+              },
+              signal,
+            );
+          },
+        ),
+      showExample,
+    );
   }
   function restoreSession(f: File) {
     invalidate();

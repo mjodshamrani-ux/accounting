@@ -9,7 +9,7 @@ import { gatewayThread, type GatewayTable } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
@@ -339,44 +339,57 @@ export function GatewayWorkspace({
     );
   }
   async function demo(signed = false) {
-    await perform(async (signal) => {
-      const f: SourceFile[] = [];
-      for (let i = 0; i < 4; i++)
-        f.push(
-          await workerTask<SourceFile>(
-            'gateway-read',
-            {
-              name: `${signed ? 'signed' : 'pending'}-${i}.csv`,
-              buffer: new TextEncoder().encode(
-                (signed ? gatewaySignedDemo : gatewayDemo)[i],
-              ).buffer,
-            },
-            signal,
-          ),
-        );
-      const s: GatewayInput = {
-        files: f as GatewayInput['files'],
-        readings: readings().map((r, i) => ({
-          ...r,
-          family: signed && i === 0 ? PG_SIGNED_VERSION : PG_VERSION,
-          confirmed: true,
-        })) as GatewayInput['readings'],
-        scope: {
-          ...(signed ? gatewaySignedDemoScope : gatewayDemoScope),
-          confirmed: true,
-        },
-        completeness: {
-          confirmed: true,
-          reference: 'Synthetic inventory attestation',
-          note: 'Synthetic supplied inventory reviewed; not field evidence',
-        },
-        events: [],
-      };
-      return workerTask<{
-        state: GatewayInput;
-        result: GatewayResult;
-      }>('gateway-reconcile', s, signal);
-    }, showExample);
+    await perform(
+      (signal) =>
+        qciLifecycle.runLogicalOperation(
+          {
+            workspace: 'gateway',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async () => {
+            const f: SourceFile[] = [];
+            for (let i = 0; i < 4; i++)
+              f.push(
+                await workerTask<SourceFile>(
+                  'gateway-read',
+                  {
+                    name: `${signed ? 'signed' : 'pending'}-${i}.csv`,
+                    buffer: new TextEncoder().encode(
+                      (signed ? gatewaySignedDemo : gatewayDemo)[i],
+                    ).buffer,
+                  },
+                  signal,
+                ),
+              );
+            const s: GatewayInput = {
+              files: f as GatewayInput['files'],
+              readings: readings().map((r, i) => ({
+                ...r,
+                family: signed && i === 0 ? PG_SIGNED_VERSION : PG_VERSION,
+                confirmed: true,
+              })) as GatewayInput['readings'],
+              scope: {
+                ...(signed ? gatewaySignedDemoScope : gatewayDemoScope),
+                confirmed: true,
+              },
+              completeness: {
+                confirmed: true,
+                reference: 'Synthetic inventory attestation',
+                note: 'Synthetic supplied inventory reviewed; not field evidence',
+              },
+              events: [],
+            };
+            return workerTask<{
+              state: GatewayInput;
+              result: GatewayResult;
+            }>('gateway-reconcile', s, signal);
+          },
+        ),
+      showExample,
+    );
   }
   // The decision platform (UX-3): after a decision the focus returns to the
   // line that holds the state, not to the page.

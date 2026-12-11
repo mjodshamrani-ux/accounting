@@ -1087,3 +1087,260 @@ void test('Logical-operation counting, deduplication, and diagnostic attribution
   );
   assert.equal(qciReportCopy.ar.reasonOther, 'مشكلة أخرى');
 });
+
+void test('Planted regressions: multi-request logical counting, result/subfamily attribution, and authoritative visible-result allowlist', async () => {
+  const store = createQciLifecycleStore();
+
+  // 1. Multi-request workflow (4x read + 1x compare) counts as ONE logical operation
+  const validCsvSheet = {
+    name: 'S1',
+    rows: [
+      ['date', 'amount'],
+      ['2026-07-01', '100'],
+    ],
+    formulaRows: [],
+    hiddenRows: [],
+  };
+  const multiClient = createWorkerClient(
+    () =>
+      makeMockPort((msg, port) => {
+        if (msg.action === 'ready') {
+          emitMsg(port, {
+            channel: WORKER_CHANNEL,
+            id: msg.id,
+            action: 'ready',
+            ok: true,
+            value: { version: ENGINE_VERSION },
+          });
+          return;
+        }
+        const reqName =
+          msg.payload &&
+          typeof msg.payload === 'object' &&
+          'name' in msg.payload &&
+          typeof (msg.payload as { name: unknown }).name === 'string'
+            ? (msg.payload as { name: string }).name
+            : 'source.csv';
+        queueMicrotask(() => {
+          emitMsg(port, {
+            channel: WORKER_CHANNEL,
+            id: msg.id,
+            action: msg.action,
+            ok: true,
+            value:
+              msg.action === 'read'
+                ? {
+                    name: reqName,
+                    original: new ArrayBuffer(1),
+                    sha256: 'c'.repeat(64),
+                    sheets: [validCsvSheet],
+                  }
+                : { status: 'ready' },
+          });
+        });
+      }),
+    5000,
+    store,
+  );
+
+  store.setActiveWorkspace('supplier');
+  await store.runLogicalOperation(
+    {
+      workspace: 'supplier',
+      operation: 'compare',
+      phase: 'compare',
+      subfamily: 'default',
+      example_state: 'example',
+    },
+    async () => {
+      for (let i = 0; i < 4; i++) {
+        await multiClient.request('read', {
+          name: `pending-${i}.csv`,
+          buffer: new ArrayBuffer(32),
+        });
+      }
+      await multiClient.request('compare', {});
+    },
+  );
+
+  const multiCounts = store.getLogicalOperationCounts();
+  assert.equal(multiCounts.started, 1);
+  assert.equal(multiCounts.terminal, 1);
+  assert.equal(multiCounts.byStatus.completed, 1);
+  assert.deepEqual(multiCounts.byWorkspace.supplier, {
+    started: 1,
+    terminal: 1,
+  });
+  const multiEvents = store.getEvents();
+  assert.equal(multiEvents.length, 2);
+  assert.equal(multiEvents[0]!.attempt_nonce, multiEvents[1]!.attempt_nonce);
+  assert.equal(multiEvents[1]!.operation, 'compare');
+  assert.equal(multiEvents[1]!.format, 'csv');
+  assert.equal(multiCounts.deduplicated, 0);
+
+  // Inner worker failure inside multi-request logical operation settles ONCE with exact typed error
+  let failOnSecond = 0;
+  const failMidClient = createWorkerClient(
+    () =>
+      makeMockPort((msg, port) => {
+        failOnSecond += 1;
+        const reqName =
+          msg.payload &&
+          typeof msg.payload === 'object' &&
+          'name' in msg.payload &&
+          typeof (msg.payload as { name: unknown }).name === 'string'
+            ? (msg.payload as { name: string }).name
+            : 'first.csv';
+        if (failOnSecond === 1) {
+          queueMicrotask(() => {
+            emitMsg(port, {
+              channel: WORKER_CHANNEL,
+              id: msg.id,
+              action: msg.action,
+              ok: true,
+              value: {
+                name: reqName,
+                original: new ArrayBuffer(1),
+                sha256: 'd'.repeat(64),
+                sheets: [validCsvSheet],
+              },
+            });
+          });
+          return;
+        }
+        queueMicrotask(() => {
+          (port.onerror as ((ev: Event) => void) | null)?.(new Event('error'));
+        });
+      }),
+    5000,
+    store,
+  );
+  await assert.rejects(
+    store.runLogicalOperation(
+      {
+        workspace: 'supplier',
+        operation: 'compare',
+        phase: 'compare',
+        subfamily: 'default',
+        example_state: 'example',
+      },
+      async () => {
+        await failMidClient.request('read', {
+          name: 'first.csv',
+          buffer: new ArrayBuffer(32),
+        });
+        await failMidClient.request('read', {
+          name: 'second.csv',
+          buffer: new ArrayBuffer(64),
+        });
+      },
+    ),
+  );
+  const afterMidFail = store.getLogicalOperationCounts();
+  assert.equal(afterMidFail.started, 2);
+  assert.equal(afterMidFail.terminal, 2);
+  assert.equal(afterMidFail.deduplicated, 0);
+  assert.equal(afterMidFail.byStatus.worker_fault, 1);
+  const midFailEvent = store.getEvents().at(-1)!;
+  assert.equal(midFailEvent.phase, 'read');
+  assert.equal(midFailEvent.code, 'WORKER_CRASH');
+  assert.equal(midFailEvent.format, 'csv');
+
+  // 2. latestResult must NOT be overwritten by read/save/export or another subfamily
+  store.clear();
+  store
+    .beginAttempt({
+      workspace: 'bank',
+      operation: 'compare',
+      phase: 'compare',
+      subfamily: 'default',
+      example_state: 'real',
+    })
+    .complete();
+  // Subsequent save, export, and read complete cleanly
+  for (const op of ['save', 'export', 'read'] as const) {
+    store
+      .beginAttempt({
+        workspace: 'bank',
+        operation: op,
+        phase: op,
+        subfamily: 'default',
+        example_state: 'real',
+      })
+      .complete();
+  }
+  // Secondary subfamily compare completes cleanly
+  store
+    .beginAttempt({
+      workspace: 'bank',
+      operation: 'compare',
+      phase: 'compare',
+      subfamily: 'bank-statement-pdf',
+      example_state: 'example',
+    })
+    .complete();
+
+  const defaultBankResult = store.buildReportForWorkspace({
+    workspace: 'bank',
+    category_code: 'wrong_match',
+    reportContext: 'result',
+    subfamily: 'default',
+  });
+  assert.equal(defaultBankResult.operation, 'compare');
+  assert.equal(defaultBankResult.subfamily, 'default');
+  assert.equal(defaultBankResult.example_state, 'real');
+
+  const pdfBankResult = store.buildReportForWorkspace({
+    workspace: 'bank',
+    category_code: 'missed_match',
+    reportContext: 'result',
+    subfamily: 'bank-statement-pdf',
+  });
+  assert.equal(pdfBankResult.operation, 'compare');
+  assert.equal(pdfBankResult.subfamily, 'bank-statement-pdf');
+  assert.equal(pdfBankResult.example_state, 'example');
+
+  // 3. classifyQciVisibleResult requires authoritative completion evidence; unrecognized -> unknown
+  for (const unrecognized of [
+    undefined,
+    '',
+    'pending',
+    'partial',
+    'draft',
+    'missing',
+    'empty',
+    'held',
+    'blocked',
+    'unverified',
+    'unrecognized-future-status',
+  ]) {
+    assert.deepEqual(classifyQciVisibleResult(unrecognized), {
+      status: 'unknown',
+      code: 'UNKNOWN',
+    });
+  }
+  assert.deepEqual(classifyQciVisibleResult('source-error'), {
+    status: 'blocked_by_contract',
+    code: 'READ_FAILED',
+  });
+  for (const okStatus of [
+    'ready',
+    'matched',
+    'review',
+    'cleared',
+    'reviewed',
+    'consistent',
+    'consistent-with-evidence',
+    'reconciled-with-evidence',
+    'movements-consistent',
+    'balances-consistent',
+    'difference',
+    'inconsistent',
+    'needs-review',
+  ]) {
+    assert.deepEqual(classifyQciVisibleResult(okStatus), {
+      status: 'completed',
+      code: 'NONE',
+    });
+  }
+});

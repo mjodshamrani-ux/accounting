@@ -16,7 +16,7 @@ import { assetThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import {
@@ -354,38 +354,51 @@ export function AssetWorkspace({
     );
   }
   async function demo() {
-    await perform(async (signal) => {
-      const f: SourceFile[] = [];
-      for (let i = 0; i < 4; i++)
-        f.push(
-          await workerTask<SourceFile>(
-            'asset-read',
-            {
-              name: `source-${i}.csv`,
-              buffer: new TextEncoder().encode(assetDemo[i]).buffer,
-            },
-            signal,
-          ),
-        );
-      const s: AssetInput = {
-        files: f as AssetInput['files'],
-        readings: readings().map((r) => ({
-          ...r,
-          confirmed: true,
-        })) as AssetInput['readings'],
-        scope: { ...assetDemoScope, confirmed: true },
-        completeness: {
-          confirmed: true,
-          reference: copy.syntheticRef,
-          note: copy.syntheticNote,
-        },
-        events: [],
-      };
-      return workerTask<{
-        state: AssetInput;
-        result: AssetResult;
-      }>('asset-reconcile', s, signal);
-    }, showExample);
+    await perform(
+      (signal) =>
+        qciLifecycle.runLogicalOperation(
+          {
+            workspace: 'assets',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async () => {
+            const f: SourceFile[] = [];
+            for (let i = 0; i < 4; i++)
+              f.push(
+                await workerTask<SourceFile>(
+                  'asset-read',
+                  {
+                    name: `source-${i}.csv`,
+                    buffer: new TextEncoder().encode(assetDemo[i]).buffer,
+                  },
+                  signal,
+                ),
+              );
+            const s: AssetInput = {
+              files: f as AssetInput['files'],
+              readings: readings().map((r) => ({
+                ...r,
+                confirmed: true,
+              })) as AssetInput['readings'],
+              scope: { ...assetDemoScope, confirmed: true },
+              completeness: {
+                confirmed: true,
+                reference: copy.syntheticRef,
+                note: copy.syntheticNote,
+              },
+              events: [],
+            };
+            return workerTask<{
+              state: AssetInput;
+              result: AssetResult;
+            }>('asset-reconcile', s, signal);
+          },
+        ),
+      showExample,
+    );
   }
   // The decision platform (UX-3): after a decision the focus returns to the
   // line that holds the state, not to the page.

@@ -27,12 +27,12 @@ All QCI-1 code is strictly local, strictly in-memory, fail-closed on validation,
 ### Error-Classification & Attribution Invariants
 
 1. **Empty-file classification:** Zero-byte files (`size <= 0`) classify as `status: 'invalid_input'`, `code: 'EMPTY_FILE'` (distinct from `INPUT_FILE_LIMIT` for `size > maxBytes` and `UNSUPPORTED_FORMAT` for non-empty rejected extensions).
-2. **Logical-operation counting & deduplication:** Each logical user/worker attempt emits at most one `started` and one `terminal` event per 128-bit `attempt_nonce`. `ready` control handshakes, `REQUEST_BUSY` rejections, PDF progress updates, duplicate settlement calls, and stale/late replies after cancellation emit zero additional logical attempts.
-3. **Attribution across retries, cancellations, workspace switches, and stale results:**
-   - A successful retry supersedes older failures for that workspace so a subsequent local UI error without a failing worker call never inherits a stale timeout or crash code.
-   - A cancelled operation (`REQUEST_CANCELLED`) or failed replacement upload never overwrites the visible completed result's attribution for `variant="result"`.
+2. **Logical-operation counting & deduplication:** Each logical user/worker attempt emits at most one `started` and one `terminal` event per 128-bit `attempt_nonce`. Multi-request workflows (such as multi-file example/compare flows and `stock-pdf` multi-step restore across the 11 multi-request workspaces) execute inside `qciLifecycle.runLogicalOperation(...)` so all sequential inner `workerTask` calls settle under a single logical attempt (`started: 1, terminal: 1, deduplicated: 0`) while preserving the failing step's phase and quantized file buckets. `ready` control handshakes, `REQUEST_BUSY` rejections, PDF progress updates, duplicate settlement calls, and stale/late replies after cancellation emit zero additional logical attempts.
+3. **Attribution across retries, cancellations, workspace switches, subfamilies, and stale results:**
+   - A successful retry (including a successful `read` retry) updates `latestCompletedSeq` and supersedes older failures for that workspace so a subsequent local UI error without a failing worker call never inherits a stale timeout or crash code.
+   - Visible result attribution (`latestResultBySubfamily`) records only completed `compare` and `restore` operations keyed by `subfamily` (`default`, `bank-statement-pdf`, `bank-adjustment`, `stock-pdf`, etc.), so subsequent `read`, `save`, `export`, `decision`, or `assistant` calls, cancelled operations, or other subfamilies never overwrite the visible result's diagnostic attribution.
    - Generic `'read'` requests capture their workspace at attempt start and settle strictly under that workspace even if the user switches tabs mid-flight; other workspaces receive zero cross-contamination.
-   - Transport `ok: true` with visible `source-error` / `held` / `blocked` result states is never misclassified as clean completion (`classifyQciVisibleResult`).
+   - `classifyQciVisibleResult` enforces a closed allowlist of authoritative engine completion statuses (`ready`, `matched`, `review`, `cleared`, `reviewed`, `consistent`, `consistent-with-evidence`, `reconciled-with-evidence`, `movements-consistent`, `balances-consistent`, `difference`, `inconsistent`, `needs-review`), maps `source-error` to `blocked_by_contract / READ_FAILED`, and preserves `unknown / UNKNOWN` for `held`, `blocked`, `missing`, `empty`, `undefined`, or any unrecognized status.
 
 ---
 
@@ -61,8 +61,8 @@ Measured locally on Node `v24.19.0`, pnpm `11.19.0`, Playwright `1.62.1` (`chrom
 | Metric | Before QCI-1 (`b3201c87` / `f549345c`) | After QCI-1 | Notes |
 | --- | --- | --- | --- |
 | `pnpm test:startup-weight` files | 15 | 15 | Unchanged |
-| `pnpm test:startup-weight` raw bytes | `1,891,003 B` | `1,924,858 B` | `+33,855 B` |
-| `pnpm test:startup-weight` gzip bytes | `569,011 B` | `577,749 B` | `+8,738 B` (`72,251 B` below `650,000 B` budget) |
+| `pnpm test:startup-weight` raw bytes | `1,891,003 B` | `1,926,336 B` | `+35,333 B` |
+| `pnpm test:startup-weight` gzip bytes | `569,011 B` | `578,218 B` | `+9,207 B` (`71,782 B` below `650,000 B` budget) |
 | `dist/assets/worker-engine-Dl_L39DM.js` | `5,174.73 kB` (`1,552.96 kB` gzip) | `5,174.73 kB` (`1,552.96 kB` gzip) | **0 B delta (byte-for-byte unchanged)** |
 | `pnpm test:browser:performance` (20k CSV / XLSX) | — | `11.32s` CSV / `21.59s` XLSX | All 8 stages completed & exports verified |
 
@@ -78,6 +78,6 @@ Measured locally on Node `v24.19.0`, pnpm `11.19.0`, Playwright `1.62.1` (`chrom
 
 ## 6. Remaining Limitations & Open Gates Before QCI-2
 
-1. **Live Antigravity IDE host-loop hook check:** `.agents/hooks.json` and `.agents/hooks/protect-recorded-evidence.mjs` passed automated tests (`pnpm test:agents-hooks`) and direct real-path negative controls (`deny` on frozen originals, `ask` on recorded oracles/results, `{}` on ordinary/new files), but live IDE host-loop interception of `edit_file`/`write_file` requires opening this repository as the active workspace in Antigravity IDE (no workspace was mounted in the implementation session).
-2. **Full remote GitHub Actions CI & consolidated draft PR:** Pending GitHub authentication on the developer machine to push `feat/qci-1`, open one consolidated draft PR against `main`, and observe all remote CI jobs pass on the final head commit.
+1. **Live Antigravity IDE host-loop hook enforcement (unverified):** `.agents/hooks.json` and `.agents/hooks/protect-recorded-evidence.mjs` passed automated tests (`pnpm test:agents-hooks`, 6/6) and direct script-level negative controls (`deny` on frozen originals, `ask` on recorded oracles/results, `{}` on ordinary/new files), but **live Antigravity IDE host-loop interception of `edit_file`/`write_file` remains unverified** because no active workspace was mounted in the implementation session.
+2. **Remote CI on PR #50:** Remote GitHub Actions CI passed 62/62 required jobs on `f62abb05` (`deploy` skipped on PRs); this targeted final-review commit is pushed to PR #50 for full remote CI verification on its exact head.
 3. **Out of scope for QCI-1 (strictly inactive):** No telemetry network transmission, no opt-in consent UI, no backend ingestion/D1/Workers, no CSP changes, and no QCI-2..QCI-7 implementation.

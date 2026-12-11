@@ -98,7 +98,7 @@ export function QciDiagnosticReport({
         reportContext: variant,
         operation,
         phase,
-        subfamily,
+        subfamily: variant === 'result' ? (subfamily ?? 'default') : subfamily,
         status: visible ? visible.status : status,
         code: visible ? visible.code : code,
         engine_version: engineVersion,

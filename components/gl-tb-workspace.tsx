@@ -25,7 +25,7 @@ import { glTbThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { glTbStrip } from '@/lib/alignment-strip';
@@ -307,44 +307,66 @@ export function GlTbWorkspace({
           <div className="gl-tb-actions workspace-toolbar">
             <WorkspaceExampleButton
               onClick={() =>
-                perform(async (signal) => {
-                  const source: SourceFile[] = [];
-                  for (const demo of glTbDemo())
-                    source.push(await workerTask('read', demo, signal));
-                  showExample(
-                    await workerTask(
-                      'gl-tb-reconcile',
-                      {
-                        files: source,
-                        readings: glDemoReadings,
-                        scope: glDemoScope,
-                      },
-                      signal,
-                    ),
-                  );
-                })
+                perform((signal) =>
+                  qciLifecycle.runLogicalOperation(
+                    {
+                      workspace: 'gl-tb',
+                      operation: 'compare',
+                      phase: 'compare',
+                      subfamily: 'default',
+                      example_state: 'example',
+                    },
+                    async () => {
+                      const source: SourceFile[] = [];
+                      for (const demo of glTbDemo())
+                        source.push(await workerTask('read', demo, signal));
+                      showExample(
+                        await workerTask(
+                          'gl-tb-reconcile',
+                          {
+                            files: source,
+                            readings: glDemoReadings,
+                            scope: glDemoScope,
+                          },
+                          signal,
+                        ),
+                      );
+                    },
+                  ),
+                )
               }
             >
               {t.sample}
             </WorkspaceExampleButton>
             <WorkspaceExampleButton
               onClick={() =>
-                perform(async (signal) => {
-                  const source: SourceFile[] = [];
-                  for (const demo of glTbDemo(true))
-                    source.push(await workerTask('read', demo, signal));
-                  showExample(
-                    await workerTask(
-                      'gl-tb-reconcile',
-                      {
-                        files: source,
-                        readings: glVerticalDemoReadings,
-                        scope: glDemoScope,
-                      },
-                      signal,
-                    ),
-                  );
-                })
+                perform((signal) =>
+                  qciLifecycle.runLogicalOperation(
+                    {
+                      workspace: 'gl-tb',
+                      operation: 'compare',
+                      phase: 'compare',
+                      subfamily: 'default',
+                      example_state: 'example',
+                    },
+                    async () => {
+                      const source: SourceFile[] = [];
+                      for (const demo of glTbDemo(true))
+                        source.push(await workerTask('read', demo, signal));
+                      showExample(
+                        await workerTask(
+                          'gl-tb-reconcile',
+                          {
+                            files: source,
+                            readings: glVerticalDemoReadings,
+                            scope: glDemoScope,
+                          },
+                          signal,
+                        ),
+                      );
+                    },
+                  ),
+                )
               }
             >
               {t.sampleVertical}

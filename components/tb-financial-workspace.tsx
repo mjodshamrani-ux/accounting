@@ -4,7 +4,7 @@ import { useResultFocus } from '@/components/result-focus';
 import { Amount, Figures } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { recordQciPreReadRejection } from '@/lib/qci/index';
+import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
@@ -331,53 +331,66 @@ export function FinancialWorkspace({
     );
   }
   async function demo() {
-    await perform(async (signal) => {
-      const f: SourceFile[] = [];
-      for (let i = 0; i < 4; i++)
-        f.push(
-          await workerTask<SourceFile>(
-            'read',
-            {
-              name: `whole-post-closing-${i}.csv`,
-              buffer: new TextEncoder().encode(financialDemo[i]).buffer,
-            },
-            signal,
-          ),
-        );
-      const s: FinancialInput = {
-        files: f as FinancialInput['files'],
-        readings: readings().map((r) => ({
-          ...r,
-          confirmed: true,
-        })) as FinancialInput['readings'],
-        scope: {
-          entity: 'Synthetic Financial Owner',
-          ledger: 'Primary Book',
-          currency: 'SAR',
-          currencyBasis: 'functional',
-          postingStatus: 'posted',
-          postingLayer: 'actual',
-          start: '2026-09-01',
-          end: '2026-09-30',
-          asOf: '2026-09-30',
-          chartVersion: 'CHART-1',
-          mapVersion: 'MAP-1',
-          closingBasis: 'post-closing',
-          confirmed: true,
-        },
-        completeness: {
-          confirmed: true,
-          reference: 'Synthetic inventory attestation',
-          note: 'Synthetic supplied inventory reviewed; not field evidence',
-        },
-        events: [],
-      };
-      return workerTask<{ state: FinancialInput; result: FinancialResult }>(
-        'tb-financial-reconcile',
-        s,
-        signal,
-      );
-    }, showExample);
+    await perform(
+      (signal) =>
+        qciLifecycle.runLogicalOperation(
+          {
+            workspace: 'tb-financial',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async () => {
+            const f: SourceFile[] = [];
+            for (let i = 0; i < 4; i++)
+              f.push(
+                await workerTask<SourceFile>(
+                  'read',
+                  {
+                    name: `whole-post-closing-${i}.csv`,
+                    buffer: new TextEncoder().encode(financialDemo[i]).buffer,
+                  },
+                  signal,
+                ),
+              );
+            const s: FinancialInput = {
+              files: f as FinancialInput['files'],
+              readings: readings().map((r) => ({
+                ...r,
+                confirmed: true,
+              })) as FinancialInput['readings'],
+              scope: {
+                entity: 'Synthetic Financial Owner',
+                ledger: 'Primary Book',
+                currency: 'SAR',
+                currencyBasis: 'functional',
+                postingStatus: 'posted',
+                postingLayer: 'actual',
+                start: '2026-09-01',
+                end: '2026-09-30',
+                asOf: '2026-09-30',
+                chartVersion: 'CHART-1',
+                mapVersion: 'MAP-1',
+                closingBasis: 'post-closing',
+                confirmed: true,
+              },
+              completeness: {
+                confirmed: true,
+                reference: 'Synthetic inventory attestation',
+                note: 'Synthetic supplied inventory reviewed; not field evidence',
+              },
+              events: [],
+            };
+            return workerTask<{ state: FinancialInput; result: FinancialResult }>(
+              'tb-financial-reconcile',
+              s,
+              signal,
+            );
+          },
+        ),
+      showExample,
+    );
   }
   // The decision platform (UX-3): after a decision on a statement line the
   // focus returns to that line's heading, which holds its state, on the page
