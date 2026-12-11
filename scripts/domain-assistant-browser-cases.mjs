@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { openDomainWorkspace } from './domain-navigation-support.mjs';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 export async function verifyDomainAssistant(
   page,
   url,
@@ -71,6 +78,7 @@ export async function verifyDomainAssistant(
         ? page.locator('[data-domain-evidence-assistant]').first()
         : w.locator('[data-domain-evidence-assistant]');
     await assistant.waitFor();
+    await openExplanation(assistant);
     for (const k of ['status', 'amounts', 'sources', 'next']) {
       const b = assistant.locator(`[data-evidence-question="${k}"]`);
       await b.waitFor({ state: 'visible' });
@@ -89,13 +97,14 @@ export async function verifyDomainAssistant(
     await assistant.getByRole('button', { name: 'Ask', exact: true }).click();
     await assistant.locator('[data-evidence-answer="unsupported"]').waitFor();
     assert.equal(await assistant.locator('[data-evidence-fact]').count(), 0);
+    await openExplanation(assistant);
     await assistant.locator('[data-evidence-question="amounts"]').click();
     const numeric = await assistant
       .locator('[data-evidence-fact]')
       .allTextContents();
     await page.getByRole('button', { name: 'AR العربية', exact: true }).click();
     await assistant
-      .getByRole('heading', { name: 'شرح أدلة النتيجة', exact: true })
+      .locator(':scope > summary', { hasText: 'تفسير النتيجة' })
       .waitFor();
     const translated = await assistant
       .locator('[data-evidence-fact]')

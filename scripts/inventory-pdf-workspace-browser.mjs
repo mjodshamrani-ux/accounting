@@ -23,6 +23,13 @@ import {
   openWorkspaceDisclosures,
   workspaceSource,
 } from './domain-navigation-support.mjs';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 const root = path.resolve(import.meta.dirname, '..'),
   dist = path.join(root, 'dist');
 const output =
@@ -451,6 +458,7 @@ try {
     for (const next of ['en', 'ar']) {
       await language(next);
       const e = domainEvidenceCopy(next);
+      await openExplanation(w.locator('[data-domain-evidence-assistant]'));
       await w.locator('[data-evidence-question="amounts"]').click();
       await wait();
       await w.locator('[data-evidence-answer="amounts"]').waitFor();
@@ -469,9 +477,12 @@ try {
         await w.locator('[data-evidence-fact="supportedRegister"]').count(),
         1,
       );
+      // The explanation's title is its summary since R3 closure.
       assert.ok(
         await w
-          .getByRole('heading', { name: e.title, exact: true })
+          .locator('[data-domain-evidence-assistant] > summary', {
+            hasText: e.title,
+          })
           .isVisible(),
       );
     }

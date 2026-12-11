@@ -4,6 +4,13 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { openDomainWorkspace } from './domain-navigation-support.mjs';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 const root = path.resolve('dist'),
   out = path.resolve(
     process.argv.find((a) => a.startsWith('--out='))?.slice(6) ??
@@ -84,6 +91,7 @@ try {
   await demo.click();
   const a = page.locator('[data-domain-evidence-assistant]');
   await a.waitFor();
+  await openExplanation(a);
   await a.locator('[data-evidence-question="amounts"]').click();
   await a
     .getByLabel('Question about the result', { exact: true })
@@ -112,6 +120,7 @@ try {
     '',
   );
   checks.resultReplacementClearsSynchronously = true;
+  await openExplanation(a);
   await a.locator('[data-evidence-question="sources"]').click();
   // The scope's fields are folded under the card (UX-5(d)).
   const gatewayFields = page.locator(
@@ -138,6 +147,7 @@ try {
     .click();
   const b1 = page.locator('[data-domain-evidence-assistant]').first();
   await b1.waitFor();
+  await openExplanation(b1);
   await b1.locator('[data-evidence-question="status"]').click();
   await page.evaluate(() => (globalThis.reviewWorkerDelay = 600));
   await page

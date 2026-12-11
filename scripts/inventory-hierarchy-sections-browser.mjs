@@ -15,6 +15,13 @@ import {
   STOCK_FIELDS,
   STOCK_SCOPE_HEADERS,
 } from '../lib/reconciliation/inventory-register.ts';
+
+// The result explanation is folded by default (R3 closure); a reader opens it
+// by its summary before asking.
+const openExplanation = async (assistant) => {
+  if (!(await assistant.evaluate((d) => d.open)))
+    await assistant.locator(':scope > summary').click();
+};
 const root = path.resolve(import.meta.dirname, '..');
 const outRoot =
   process.env.INV_HIERARCHY_BROWSER_DIR ??
@@ -216,6 +223,7 @@ try {
     let fresh = await compare();
     assert.equal(fresh.result.financial, truth.financial);
     const assistant = w.locator('[data-domain-evidence-assistant]');
+    await openExplanation(assistant);
     await assistant.locator('[data-evidence-question="sources"]').click();
     await assistant.locator('[data-evidence-answer="sources"]').waitFor();
     assert.deepEqual(

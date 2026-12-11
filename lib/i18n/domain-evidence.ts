@@ -164,7 +164,7 @@ export function domainEvidenceCopy(lang: 'ar' | 'en') {
             'Record ID',
             'Source hash',
           ],
-    title: ['شرح أدلة النتيجة', 'Explain result evidence'][i],
+    title: ['تفسير النتيجة', 'Result explanation'][i],
     intro: [
       'شرح حتمي من الحساب الحالي. لا يفترض سببًا للفرق ولا يكتب قيدًا أو يمنح اعتمادًا.',
       'Deterministic explanation from the current calculation. It infers no cause of a difference, posts no entry and grants no approval.',

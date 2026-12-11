@@ -11,7 +11,8 @@
 // balance and financial position), the strip and the heading still say so
 // before anything else. The bank's balances and items keep their own place:
 // the result offers a way to them by their name, and that way opens them
-// without running anything. No request leaves the page.
+// without running anything. The result explanation is folded by default under
+// its one heading and opens from the keyboard. No request leaves the page.
 //
 // Synthetic examples only; no financial truth is asserted here. The engines,
 // decisions, sessions and exports keep their own gates.
@@ -88,12 +89,14 @@ const words = {
     example: /مثال/u,
     outputs: 'الحفظ والتصدير',
     balance: 'تسوية الأرصدة وبنود البنك',
+    explanation: 'تفسير النتيجة',
   },
   en: {
     language: 'EN English',
     example: /example|sample/iu,
     outputs: 'Save and export',
     balance: 'Bank balances and reconciliation items',
+    explanation: 'Result explanation',
   },
 };
 // What a workspace runs after its example, where the example alone does not.
@@ -336,6 +339,30 @@ async function check(domain, language, width) {
   assert.ok(focus.inView, `${stage}: the group is in view`);
   if (typed !== null)
     assert.equal(await field.inputValue(), typed, `${stage}: the typed reason is kept`);
+
+  // The result explanation: folded by default under its one heading, opened
+  // from the keyboard on its summary with the focus kept there, its four
+  // questions then open (R3 closure). The supplier's own result assistant
+  // keeps its trigger.
+  if (domain !== 'supplier') {
+    const explanation = panel.locator('details[data-domain-evidence-assistant]');
+    assert.equal(await explanation.count(), 1, `${stage}: one result explanation`);
+    assert.equal(await explanation.evaluate((d) => d.open), false, `${stage}: folded by default`);
+    const summary = explanation.locator(':scope > summary');
+    assert.equal((await summary.innerText()).trim(), words[language].explanation, `${stage}: named «${words[language].explanation}»`);
+    assert.equal(await explanation.locator('h1, h2, h3, h4').count(), 0, `${stage}: no second heading inside`);
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await explanation.evaluate((d) => d.open), true, `${stage}: Enter opens it`);
+    assert.ok(
+      await summary.evaluate((el) => el === document.activeElement),
+      `${stage}: the focus stays on its summary`,
+    );
+    const questions = explanation.locator('[data-evidence-question]');
+    assert.equal(await questions.count(), 4, `${stage}: the four questions`);
+    for (const q of await questions.all())
+      assert.ok((await q.isVisible()) && (await q.isEnabled()), `${stage}: a question is open`);
+  }
 
   // The bank's balances and items: named in the result, opened by its way,
   // not run by it.
