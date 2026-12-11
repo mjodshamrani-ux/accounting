@@ -35907,8 +35907,8 @@
     },
     {
       "path": "docs/CURRENT-PLAN.ar.md",
-      "bytes": 78453,
-      "sha256": "b83c0964ae23460600e78d744598d1076913fa3d22e1f3259842b0b37967a4fd",
+      "bytes": 79466,
+      "sha256": "bdc6cba6d59993cd3babb6190c8f7f05f94b846c2e6e1e1bf2a18d4dc5df75dd",
       "kind": "text"
     },
     {
@@ -36211,15 +36211,15 @@
     },
     {
       "path": "docs/roadmap/README.ar.md",
-      "bytes": 8957,
-      "sha256": "08100043e9fea3bee7e5e2afa34144fc6b5730101ac60e2b238250ba9fcac0e2",
+      "bytes": 9665,
+      "sha256": "dd6a38e89f54a045467e9e06e9b73dea3f2964947f7c3fcfcf92d72301bb6049",
       "kind": "text"
     },
     {
       "path": "docs/roadmap/accounts-privacy-business.ar.md",
       "kind": "text",
-      "bytes": 47786,
-      "sha256": "cf6b5a20a3c4dcb702153c55510032b19e8ba84917c092b309aa182b09c134a9"
+      "bytes": 48369,
+      "sha256": "37ff104fa96f25042d1a418282c6cd024e6b67dc62d156cf762b774674c33ca3"
     },
     {
       "path": "docs/roadmap/ai-local-assistant.ar.md",
@@ -36291,6 +36291,12 @@
       "path": "docs/roadmap/payroll.ar.md",
       "bytes": 5025,
       "sha256": "b71fd095cbfca1597f4f3bd32a37c4e8d47972e845bb31e786bc077898ad565d",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/quality-continuous-improvement.ar.md",
+      "bytes": 49439,
+      "sha256": "ecb006bac91497f276fbd0b3e23d633f42c97a876013ae4f3053fc3f140c4295",
       "kind": "text"
     },
     {
