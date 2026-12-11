@@ -107,7 +107,7 @@ export function DomainEvidenceAssistant({
     // warning or decision requirement of its own; its summary is its only
     // heading.
     <details
-      className="surface pad result-explanation"
+      className="result-explanation"
       data-domain-evidence-assistant
       {...anchor}
       aria-busy={checking}
