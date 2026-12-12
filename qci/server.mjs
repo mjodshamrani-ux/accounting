@@ -8,6 +8,8 @@ import { seed as loadExamples } from './ui/seed.mjs';
 import { createAccess } from './access.mjs';
 import { founderRoutes, listen, participantRoutes } from './gateway.mjs';
 
+import { createTechnicalStore } from './technical/store.mjs';
+
 const js = 'text/javascript; charset=utf-8';
 const source = path => readFile(new URL(path, import.meta.url));
 let compiled;
@@ -44,17 +46,19 @@ async function assets() {
   ])));
 }
 
-const switches = ['intake', 'tracking', 'admin', 'manage'];
+const switches = ['intake', 'tracking', 'admin', 'manage', 'technical', 'bridge', 'reliability'];
 export async function startPreview({
   seed = false, now = Date.now, dailyLimit = 500, filename = ':memory:', identity,
-  disabled = [],
+  disabled = [], technical = false, technicalLimit = 500,
 } = {}) {
-  if (!Array.isArray(disabled) || disabled.some(k => !switches.includes(k)) ||
+  if (typeof technical !== 'boolean' || !Array.isArray(disabled) || disabled.some(k => !switches.includes(k)) ||
       (seed && filename !== ':memory:')) throw new Error('invalid preview configuration');
   const controls = Object.fromEntries(switches.map(k => [k, !disabled.includes(k)]));
   const [publicAssets, adminAssets] = await assets();
+  adminAssets.set('/technical.js', [await source('ui/technical.js'), js]);
   const { code, ...access } = createAccess(now, identity);
   const store = openStore({ filename, now, dailyLimit });
+  let attempts;
   const listeners = [];
   let timer;
   function disable(key) {
@@ -66,24 +70,33 @@ export async function startPreview({
     clearInterval(timer);
     access.revoke();
     await Promise.all(listeners.map(listener => listener.close()));
+    attempts?.close();
     store.close();
   }
   try {
     store.purge();
+    if (technical || seed) attempts = createTechnicalStore({ now, seed, dailyLimit: technicalLimit });
+    const local = technical
+      ? await (await import('./technical/preview.mjs')).startLocal(listeners, attempts.ingest, controls, now)
+      : {};
     if (seed) loadExamples(store, now);
     const { submit, track, remove, dashboard, update } = store;
     const intake = await listen(publicAssets, participantRoutes({ submit, track, remove }, controls, now));
     listeners.push(intake);
-    const admin = await listen(adminAssets, founderRoutes({ dashboard, update }, access, controls, now));
+    const admin = await listen(adminAssets, founderRoutes({ dashboard, update, reliability: attempts?.snapshot }, access, controls, now));
     listeners.push(admin);
     timer = setInterval(() => {
+      try { attempts?.purge(); }
+      catch {
+        for (const key of ['technical', 'bridge', 'reliability']) disable(key);
+      }
       try { store.purge(); }
       catch {
         switches.forEach(disable);
         process.stderr.write('QCI maintenance failed. Access suspended.\n');
       }
     }, 3_600_000).unref();
-    return { intakeOrigin: intake.origin, adminOrigin: admin.origin, code, disable, close };
+    return { ...local, intakeOrigin: intake.origin, adminOrigin: admin.origin, code, disable, close };
   } catch (error) {
     await close();
     throw error;
@@ -92,11 +105,13 @@ export async function startPreview({
 
 // Opt-in, synthetic, loopback-only preview. Never print a capability or accept it in a URL.
 async function main() {
-  const disabled = process.argv.slice(2).map(arg => {
+  const args = process.argv.slice(2);
+  const technical = args.includes('--technical-preview');
+  const disabled = args.filter(arg => arg !== '--technical-preview').map(arg => {
     if (!arg.startsWith('--disable-')) throw new Error('invalid option');
     return arg.slice(10);
   });
-  const preview = await startPreview({ seed: true, disabled });
+  const preview = await startPreview({ seed: true, disabled, technical });
   let directory;
   let timer;
   async function erase() {
@@ -118,7 +133,8 @@ async function main() {
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
     process.stdout.write(['Local synthetic preview only', preview.intakeOrigin,
-      preview.adminOrigin, 'One-use founder code file (5 minutes) ' + path, ''].join('\n'));
+      preview.adminOrigin, ...(technical ? ['Synthetic application ' + preview.financialOrigin] : []),
+      'One-use founder code file (5 minutes) ' + path, ''].join('\n'));
   } catch {
     await preview.close();
     await erase();

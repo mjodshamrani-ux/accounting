@@ -1,3 +1,4 @@
+import { liveLease, type Lease } from './live.ts';
 import { ENGINE_VERSION } from '../reconciliation/types.ts';
 import { classifyQciError, type QciClassifiedError } from './errors.ts';
 import type { QciActionMeta, QciPayloadBuckets } from './action-map.ts';
@@ -153,6 +154,14 @@ const inactiveAttempt: QciAttemptHandle = Object.freeze({
   fail: () => false,
 });
 
+function emitLive(lease: Lease, event: QciTechnicalAttemptEvent) {
+  try {
+    lease.listener?.(event);
+  } catch {
+    // Never propagate observer faults into the accounting operation.
+  }
+}
+
 export function createQciLifecycleStore() {
   const events: QciTechnicalAttemptEvent[] = [];
   const attributionByWorkspace = new Map<
@@ -265,6 +274,10 @@ export function createQciLifecycleStore() {
         operation: QciOperation;
       })
     | null {
+    // Snapshot before calling the clock, randomness or other listeners. A
+    // terminal never acquires a replacement lease. Startup failures can be
+    // observed after an earlier lazy import and have no provable start here.
+    const lease = liveLease;
     let nonce: string | undefined;
     try {
       nonce = generateNonceHex();
@@ -316,6 +329,7 @@ export function createQciLifecycleStore() {
       return null;
     }
     const owner = attributionByWorkspace.get(initial.workspace);
+    if (lease && initial.operation !== 'startup') emitLive(lease, initial);
     notify();
 
     let settled = false;
@@ -350,7 +364,10 @@ export function createQciLifecycleStore() {
         },
         seq,
       );
-      if (terminal) notify();
+      if (terminal) {
+        if (lease && initial.operation !== 'startup') emitLive(lease, terminal);
+        notify();
+      }
       return terminal !== null;
     };
 

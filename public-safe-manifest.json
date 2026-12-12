@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "bytes": 127609,
-      "sha256": "2ac0b6ef324cc7e7ad285ca7ff58e42dbdf5cd0ce91698e7aab1680148d4ad4a",
+      "bytes": 127875,
+      "sha256": "f506e7398ca4cb5dbecd8f21771acf9c1e47a1b7c61ac417fd81f66102dbadb2",
       "kind": "text"
     },
     {
@@ -35907,8 +35907,8 @@
     },
     {
       "path": "docs/CURRENT-PLAN.ar.md",
-      "bytes": 79706,
-      "sha256": "5069cabe61ae01677020a12ff87e5b18a0c853463761fe7ad166fc26f6ecb76e",
+      "bytes": 79956,
+      "sha256": "27d7ff867d44baa05f580b63646b11f85da3c0bec62b6e419dceba059aacf2ed",
       "kind": "text"
     },
     {
@@ -36705,8 +36705,8 @@
     },
     {
       "path": "lib/reconciliation/client.ts",
-      "bytes": 2381,
-      "sha256": "4f6c4e7c968dd4804cb0ec24642ed81788f239f6c1826681b2c9602346ea53d2",
+      "bytes": 2603,
+      "sha256": "4e3bbeb338a9a364cc673ee7ad82095923d69c1244264fffa28dd932231917ae",
       "kind": "text"
     },
     {
@@ -37455,8 +37455,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 65719,
-      "sha256": "3672e0cbc20a42aae9c4876b51a695c451679d42b50cbe448ddc7d48d0af86e0",
+      "bytes": 66095,
+      "sha256": "d78df2f020b80463d97607fee6f449526b017f86e5527d2097e27290f27e454f",
       "kind": "text"
     },
     {
@@ -37715,8 +37715,8 @@
     },
     {
       "path": "scripts/check-source-family-ci.mjs",
-      "bytes": 23220,
-      "sha256": "a38072f0f69b199208c99e9746261e4d1c93b75721284fdfaa4be214b5fdd63b",
+      "bytes": 23564,
+      "sha256": "670f2f93f4cf279ed51811fa9946d2c0da58637c7c461c43b26214b5cf402eb6",
       "kind": "text"
     },
     {
@@ -74769,8 +74769,8 @@
     },
     {
       "path": "lib/qci/lifecycle.ts",
-      "bytes": 21676,
-      "sha256": "44eb99d1b2778e601421ea1ded52354d24589124da9b64b8c22ceac315c1947f",
+      "bytes": 22353,
+      "sha256": "e8e407fdacb497ca3bfc5e65c347aa56745fa5d88d0b3adfc2e99af327329772",
       "kind": "text"
     },
     {
@@ -74811,8 +74811,8 @@
     },
     {
       "path": "qci/gateway.mjs",
-      "bytes": 7479,
-      "sha256": "b46653586eccdd9c3358119f9ac606ddfc78cf449260adf064c364888c511e89",
+      "bytes": 9109,
+      "sha256": "387f327667b07c63dc058aed7234209e7a95deea47b7c5b2cbdff0cc7a9cac00",
       "kind": "text"
     },
     {
@@ -74823,14 +74823,14 @@
     },
     {
       "path": "qci/isolation.mjs",
-      "bytes": 1892,
-      "sha256": "51de004159517afd2e14e91ed1e8c46f757955002318e2155d23222966f7d257",
+      "bytes": 2198,
+      "sha256": "2cea8c2941907c37466f182f6ba7978caa59e10a805471222234c5d2b583bba7",
       "kind": "text"
     },
     {
       "path": "qci/server.mjs",
-      "bytes": 5138,
-      "sha256": "0d589bb9631a7e0a39a2ec101d1b65490c1ef23a23807e713495fda4bb2ee510",
+      "bytes": 6076,
+      "sha256": "ada34375a758b41b6e2f9106c663ff7f6425e00734704c602dfa5da3cd132e9a",
       "kind": "text"
     },
     {
@@ -74871,8 +74871,8 @@
     },
     {
       "path": "qci/ui/admin.js",
-      "bytes": 27837,
-      "sha256": "b01da2be1466e8aebd83ef47517d58e113a4fb5dade759f7c5a6f00bd1b630d4",
+      "bytes": 28557,
+      "sha256": "db10e9f3a203483d9ffbdc7396234c7e0ca00fad2f5150c73d0831159df28876",
       "kind": "text"
     },
     {
@@ -74907,8 +74907,116 @@
     },
     {
       "path": "qci/ui/style.css",
-      "bytes": 12081,
-      "sha256": "99afa9ae91ee6756d68b61dc016d2e2b5c36293a6c12bbd4fd1e93deb5c8fb43",
+      "bytes": 14605,
+      "sha256": "4169ee1227f5d01ca931dd13092c2a3bf9e11bae0d7ed4ea9007019f0a2e342d",
+      "kind": "text"
+    },
+    {
+      "path": "docs/audits/QCI-5.ar.md",
+      "bytes": 15964,
+      "sha256": "d29243a2a46c1d2f5332104b3983831615642bee3d09d8abf2cd978870b75a11",
+      "kind": "text"
+    },
+    {
+      "path": "lib/qci/live.ts",
+      "bytes": 351,
+      "sha256": "a51f53452f65c202327c651336f679a84b4a833d7c3248238f12b576262e929c",
+      "kind": "text"
+    },
+    {
+      "path": "qci/ui/technical.js",
+      "bytes": 13369,
+      "sha256": "abe5175e62c7c133076a9bc4094178ac57dbc717820fb5bfeb987ebd0dee4553",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/bridge.js",
+      "bytes": 2067,
+      "sha256": "030a9faaea8653b487a3533b6d8cf82a762cf0fdb2e9421b5a6185261da1c50b",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/browser.mjs",
+      "bytes": 7812,
+      "sha256": "52dee97f4912815055f47c06c0914e046787ff6230c20081f9bde2da1d508302",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/channel.mjs",
+      "bytes": 5542,
+      "sha256": "44d0d93a6faa4eb3a8d928475597c034e96e9b9388e5b61429e34623cf91bcd9",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/channel.test.mjs",
+      "bytes": 9219,
+      "sha256": "e314905eb5faff4894f25da56cb5081c9023c7ee0188223543f350027e97f0eb",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/dashboard.mjs",
+      "bytes": 6633,
+      "sha256": "88cc9356eccdce861ab86dace9990f955dc3a9253b3a239b217f895d2c7f065d",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/entry.js",
+      "bytes": 4097,
+      "sha256": "061d34035d747fefc03ceb09d1f4f27b45d81cd70276940679ff37f6f5829ca7",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/live.ts",
+      "bytes": 401,
+      "sha256": "acc9467075f53fabab0bb17c341ce3804041d506f4b3efbc38c72028ec53cd3e",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/metrics.mjs",
+      "bytes": 5580,
+      "sha256": "ee16d2a50549b91a3b4d4556558791049165f31db26b15a83700f2dc1eeb7436",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/preview.mjs",
+      "bytes": 4173,
+      "sha256": "03aa73a4bd4510d6a54b0f232d28b345c2f432fe7edad71ffa1625b43fdb2747",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/privacy.css",
+      "bytes": 827,
+      "sha256": "f53856051a02547704b53cd92b8b77c64b0e00701f42a82339df39c810b9dd80",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/protocol.mjs",
+      "bytes": 1350,
+      "sha256": "75f4ad711081ab0fd4316b9db822b4b804b5aec0421d299c9308d8af45fc04dd",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/seed.mjs",
+      "bytes": 1584,
+      "sha256": "a2e2c6570a1fed7f83ffa632bd28b6d510b8bd7a6fc7dd2cb3bd5a8812514dc0",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/store.mjs",
+      "bytes": 4289,
+      "sha256": "88bd0dd3eaca19026138990a76bb6737845194d56d3ad52225d619477c42f02d",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/store.test.mjs",
+      "bytes": 14076,
+      "sha256": "f45fb67bcd6c3739e91b9a42540a1059f90e59924ae4593aaaf41a6e36d4311b",
+      "kind": "text"
+    },
+    {
+      "path": "qci/technical/workspaces.mjs",
+      "bytes": 11055,
+      "sha256": "7e16fa90128344f2ef3950e1a1c09b9a7b4cddaa53513bde629e7f793e74073c",
       "kind": "text"
     }
   ],

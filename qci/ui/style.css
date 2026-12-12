@@ -303,6 +303,74 @@ li { padding-block: 16px; border-block-start: 1px solid var(--border); }
   .facts { gap: 6px; }
   .overview button { flex-wrap: wrap; gap: 2px 6px; }
 }
+/* Private founder view. Bar lengths use the observed starts in each release. */
+[data-reliability] { color: var(--accent); }
+.reliability { gap: 14px; }
+.reliability > p { color: var(--muted); font-size: .92rem; }
+.reliability .field { max-inline-size: 38rem; }
+.reliability .facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr));
+  margin-block-start: 8px;
+}
+.reliability .cohort, .reliability .repeated {
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: .9rem;
+}
+.reliability .cohort { background: var(--quiet); }
+.cohort > .group strong { color: var(--accent); }
+.reliability .repeated { border-inline-start: 4px solid var(--warning); background: #fff6e5; }
+.repeated strong, .repeatDay strong { color: var(--warning); }
+.repeatDay { font-size: .89rem; }
+.releases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.releases .panel > .group { font-weight: 600; }
+.completion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: .9rem;
+  background: var(--tint);
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.completion strong { font-size: 1.4rem; color: var(--accent); }
+.completion code { margin-inline-start: auto; }
+.releases h3 { font-size: 1rem; margin: 0 0 4px; }
+.distribution { padding-block-start: 10px; border-block-start: 1px solid var(--border); }
+.distribution dl > div, .distribution dd {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+}
+.distribution dl > div { grid-template-columns: 1fr 1fr; padding-block: 2px; }
+.distribution dt { color: var(--text); }
+.distribution dd {
+  grid-template-columns: minmax(0, 1fr) minmax(3ch, auto);
+  font-size: .9rem;
+  text-align: end;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.distribution meter { inline-size: 100%; block-size: 1rem; }
+.distribution meter::-webkit-meter-bar { background: var(--border); border: 0; }
+.distribution meter::-webkit-meter-optimum-value { background: var(--primary); }
+.distribution meter::-moz-meter-bar { background: var(--primary); }
+.percentiles { font-weight: 600; font-size: .86rem; }
+.percentiles code { color: var(--accent); }
+.reliability details p { margin-block-start: 10px; font-size: .9rem; }
+@media (max-width: 32rem) {
+  .reliability .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .releases .titleRow { gap: 4px; }
+  .completion code { margin-inline-start: 0; }
+  .distribution dl > div { grid-template-columns: 3fr 2fr; }
+}
+
 @media print {
   body { display: none; }
 }

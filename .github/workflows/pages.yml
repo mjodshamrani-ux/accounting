@@ -45,6 +45,8 @@ jobs:
         run: pnpm test:qci
       - name: Verify QCI-2 isolated gateway, authorization, migrations, retention and erasure
         run: pnpm test:qci:gateway
+      - name: Verify QCI-5 opt-in delivery, replay, retention and aggregate privacy
+        run: pnpm test:qci:technical
       - run: pnpm test:mutation-runner
       - name: Check every mutation and fault anchor once, after a planted self-test
         run: pnpm test:mutation-anchors
@@ -326,6 +328,8 @@ jobs:
         run: pnpm test:browser:qci
       - name: Verify QCI-2 synthetic UI, consent and financial bundle isolation
         run: pnpm test:browser:qci:gateway
+      - name: Verify QCI-5 local bridge, consent lifecycle, 12-domain isolation and founder metrics
+        run: pnpm test:browser:qci:technical
       - name: Verify native Chrome section families and qualified currencies
         env:
           MIZAN_CHROMIUM: /usr/bin/google-chrome
