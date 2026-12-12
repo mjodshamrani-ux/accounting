@@ -1,7 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { arStrip } from '@/lib/alignment-strip';
@@ -25,7 +25,11 @@ import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { noteReady } from '@/lib/decision-platform';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import {
+  prepareWorker,
+  runWorkerOperation,
+  workerTaskFor,
+} from '@/lib/reconciliation/client';
 import { money } from '@/lib/reconciliation/core';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import type {
@@ -80,6 +84,8 @@ import './clearing-workspace.css';
 import { SheetPrint, useSheetPrint } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
 import './ar-workspace.css';
+
+const workerTask = workerTaskFor({ workspace: 'ar' });
 const columns = [
   'posting',
   'kind',
@@ -483,7 +489,7 @@ export function ArWorkspace({
             <WorkspaceExampleButton variant="outline"
               onClick={() =>
                 perform((signal) =>
-                  qciLifecycle.runLogicalOperation(
+                  runWorkerOperation(
                     {
                       workspace: 'ar',
                       operation: 'compare',
@@ -491,7 +497,7 @@ export function ArWorkspace({
                       subfamily: 'default',
                       example_state: 'example',
                     },
-                    async () => {
+                    async (workerTask) => {
                       const source: SourceFile[] = [];
                       for (const demo of arDemo())
                         source.push(await workerTask('read', demo, signal));
@@ -517,7 +523,7 @@ export function ArWorkspace({
             <WorkspaceExampleButton
               onClick={() =>
                 perform((signal) =>
-                  qciLifecycle.runLogicalOperation(
+                  runWorkerOperation(
                     {
                       workspace: 'ar',
                       operation: 'read',
@@ -525,7 +531,7 @@ export function ArWorkspace({
                       subfamily: 'ar-scope-details',
                       example_state: 'example',
                     },
-                    async () => {
+                    async (workerTask) => {
                       const sources: SourceFile[] = [];
                       for (const demo of arScopeDemo())
                         sources.push(await workerTask('read', demo, signal));

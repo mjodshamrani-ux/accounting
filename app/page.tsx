@@ -199,7 +199,7 @@ import {
 import { demoFiles, demoMappings, demoScope } from '@/lib/reconciliation/demo';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { supplierStrip } from '@/lib/alignment-strip';
@@ -1266,7 +1266,6 @@ export default function App() {
         ? opened
         : new Set([...opened, next]),
     );
-    qciLifecycle.setActiveWorkspace(next);
     setDomain(next);
   }
   function openFreshAllocation() {

@@ -405,7 +405,11 @@ const required = [
   'test:agents-hooks',
   'test:qci',
   'test:browser:qci',
+  'test:qci:gateway',
+  'test:browser:qci:gateway',
 ];
+assert.equal(pkg.scripts['test:qci:gateway'], 'node --test qci/gateway.test.mjs qci/store/store.test.mjs');
+assert.equal(pkg.scripts['test:browser:qci:gateway'], 'node qci/isolation.mjs && node qci/ui/browser.mjs');
 const deployed = ['build', ...deployGated].flatMap(
   (name) => workflow.jobs[name].steps,
 );

@@ -138,70 +138,68 @@ export type QciPayloadBuckets = Readonly<{
   row_bucket: QciRowBucket;
 }>;
 
-function isObj(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
+// Never execute a caller's property getter, iterator, or byteLength override
+// just because diagnostics are enabled. Metadata work is bounded independently
+// of financial limits. Missing/oversized metadata degrades to unknown.
+function data(record: unknown, key: string | number): unknown {
+  if (record === null || typeof record !== 'object') return undefined;
+  return Object.getOwnPropertyDescriptor(record, key)?.value;
 }
 
-/**
- * Extracts ONLY quantized size/row buckets and a closed extension-based format
- * token from a worker payload. Never retains names, bytes, rows, or references.
- */
+function byteLength(value: unknown): number | undefined {
+  if (!(value instanceof ArrayBuffer)) return undefined;
+  return Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength')
+    ?.get?.call(value) as number | undefined;
+}
+
 export function extractSafePayloadBuckets(payload: unknown): QciPayloadBuckets {
   let format: QciFormat = 'unknown';
   let totalBytes = 0;
   let hasBytes = false;
   let totalRows = 0;
   let hasRows = false;
-
-  const inspectFileLike = (entry: unknown) => {
-    if (!isObj(entry)) return;
-    if (format === 'unknown' && typeof entry.name === 'string') {
-      format = classifyFormatFromFilename(entry.name);
-    }
-    if (entry.buffer instanceof ArrayBuffer) {
-      totalBytes += entry.buffer.byteLength;
-      hasBytes = true;
-    } else if (entry.original instanceof ArrayBuffer) {
-      totalBytes += entry.original.byteLength;
-      hasBytes = true;
-    } else if (typeof entry.bytes === 'number' && Number.isFinite(entry.bytes)) {
-      totalBytes += entry.bytes;
-      hasBytes = true;
-    }
-    if (Array.isArray(entry.sheets)) {
-      for (const sheet of entry.sheets) {
-        if (isObj(sheet) && Array.isArray(sheet.rows)) {
-          totalRows += sheet.rows.length;
-          hasRows = true;
-        }
-      }
-    }
+  let remaining = 1024;
+  const each = (list: unknown, visit: (value: unknown) => void) => {
+    if (!Array.isArray(list)) return;
+    const count = data(list, 'length');
+    if (typeof count !== 'number' || count > remaining) throw Error();
+    remaining -= count;
+    for (let i = 0; i < count; i++) visit(data(list, i));
   };
-
-  try {
-    if (isObj(payload)) {
-      inspectFileLike(payload);
-      if (isObj(payload.file)) inspectFileLike(payload.file);
-      if (isObj(payload.state)) inspectFileLike(payload.state);
-      const fileArrays = [
-        payload.files,
-        isObj(payload.state) ? payload.state.files : undefined,
-        payload.sources,
-        isObj(payload.state) ? payload.state.sources : undefined,
-      ];
-      for (const list of fileArrays) {
-        if (Array.isArray(list)) {
-          for (const item of list) inspectFileLike(item);
-        }
-      }
+  const inspectFileLike = (entry: unknown) => {
+    if (!entry || typeof entry !== 'object') return;
+    if (format === 'unknown')
+      format = classifyFormatFromFilename(data(entry, 'name'));
+    const bytes =
+      byteLength(data(entry, 'buffer')) ??
+      byteLength(data(entry, 'original')) ??
+      data(entry, 'bytes');
+    if (typeof bytes === 'number' && Number.isSafeInteger(bytes) && bytes >= 0) {
+      totalBytes += bytes;
+      hasBytes = true;
     }
+    each(data(entry, 'sheets'), (sheet) => {
+      const rows = data(sheet, 'rows');
+      const count = Array.isArray(rows) ? data(rows, 'length') : undefined;
+      if (typeof count === 'number') {
+        totalRows += count;
+        hasRows = true;
+      }
+    });
+  };
+  try {
+    for (const container of [payload, data(payload, 'state')]) {
+      inspectFileLike(container);
+      inspectFileLike(data(container, 'file'));
+      each(data(container, 'files'), inspectFileLike);
+      each(data(container, 'sources'), inspectFileLike);
+    }
+    return {
+      format,
+      size_bucket: hasBytes ? bucketBytes(totalBytes) : 'unknown',
+      row_bucket: hasRows ? bucketRows(totalRows) : 'unknown',
+    };
   } catch {
     return { format: 'unknown', size_bucket: 'unknown', row_bucket: 'unknown' };
   }
-
-  return {
-    format,
-    size_bucket: hasBytes ? bucketBytes(totalBytes) : 'unknown',
-    row_bucket: hasRows ? bucketRows(totalRows) : 'unknown',
-  };
 }

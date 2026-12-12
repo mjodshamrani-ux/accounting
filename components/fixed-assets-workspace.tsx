@@ -16,7 +16,7 @@ import { assetThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import {
@@ -44,7 +44,7 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
-import { workerTask } from '@/lib/reconciliation/client';
+import { runWorkerOperation, workerTask } from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import {
   ASSET_VERSION,
@@ -356,7 +356,7 @@ export function AssetWorkspace({
   async function demo() {
     await perform(
       (signal) =>
-        qciLifecycle.runLogicalOperation(
+        runWorkerOperation(
           {
             workspace: 'assets',
             operation: 'compare',
@@ -364,7 +364,7 @@ export function AssetWorkspace({
             subfamily: 'default',
             example_state: 'example',
           },
-          async () => {
+          async (workerTask) => {
             const f: SourceFile[] = [];
             for (let i = 0; i < 4; i++)
               f.push(

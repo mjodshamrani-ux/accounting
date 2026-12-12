@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n/context';
-import { qciReportCopy } from '@/lib/i18n/qci-report';
+import { qciCopyAndOpen, qciReportCopy } from '@/lib/i18n/qci-report';
 import {
   classifyQciVisibleResult,
   qciLifecycle,
@@ -17,6 +17,10 @@ import {
   type QciWorkspace,
 } from '@/lib/qci/index';
 import './qci-diagnostic-report.css';
+
+// Approval requires a reviewed source change. Never take a destination from
+// report data, browser storage, URL parameters or runtime configuration.
+const approvedReportOrigin: string | null = null;
 
 export type QciDiagnosticReportProps = {
   workspace: QciWorkspace;
@@ -135,6 +139,16 @@ export function QciDiagnosticReport({
       ) {
         await navigator.clipboard.writeText(serialized);
         setFeedback('copied');
+        if (approvedReportOrigin) {
+          const target = new URL(approvedReportOrigin);
+          if (
+            target.protocol === 'https:' &&
+            target.origin === approvedReportOrigin &&
+            target.origin !== window.location.origin
+          ) {
+            window.open(target.origin, '_blank', 'noopener,noreferrer');
+          }
+        }
         return;
       }
       setFeedback('copy_failed');
@@ -145,18 +159,26 @@ export function QciDiagnosticReport({
 
   const handleDownload = () => {
     if (!serialized) return;
-    const blob = new Blob([serialized], {
-      type: 'application/json;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `tarasuf-diagnostic-${safeDownloadWorkspace}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setFeedback('downloaded');
+    try {
+      const blob = new Blob([serialized], {
+        type: 'application/json;charset=utf-8',
+      });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      try {
+        link.href = url;
+        link.download = `tarasuf-diagnostic-${safeDownloadWorkspace}.json`;
+        document.body.appendChild(link);
+        link.click();
+        setFeedback('downloaded');
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch {
+      // The preview remains usable when local downloads are unavailable.
+      setFeedback('idle');
+    }
   };
 
   const reasonOptions: ReadonlyArray<{
@@ -271,7 +293,7 @@ export function QciDiagnosticReport({
               data-copied={feedback === 'copied' ? 'true' : 'false'}
               onClick={() => void handleCopy()}
             >
-              {copy.copy}
+              {approvedReportOrigin ? qciCopyAndOpen[lang] : copy.copy}
             </Button>
             <Button
               type="button"

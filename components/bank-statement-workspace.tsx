@@ -18,7 +18,7 @@ import { useI18n } from '@/lib/i18n/context';
 import { bankStatementCopy } from '@/lib/i18n/bank-statement';
 import { bankSheetCopy } from '@/lib/i18n/bank-sheet';
 import { bankReviewCopy } from '@/lib/i18n/bank-review';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import { prepareWorker, workerTaskFor } from '@/lib/reconciliation/client';
 import { money } from '@/lib/reconciliation/core';
 import { currencyPrecision } from '@/lib/reconciliation/currency-precision';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
@@ -71,6 +71,11 @@ import {
   toleranceRule,
   type StatementErrorKind,
 } from '@/lib/reconciliation/bank-statement-view';
+
+const workerTask = workerTaskFor({
+  workspace: 'bank',
+  subfamily: 'bank-statement-pdf',
+});
 
 type Role = 'statement' | 'cashbook' | 'previous';
 type Replay =

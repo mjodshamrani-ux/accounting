@@ -1,6 +1,11 @@
 import { createWorkerClient } from './worker-client.ts';
 import type { ProcessingProgress } from './processing-progress.ts';
-import { qciLifecycle, tagQciError } from '../qci/index.ts';
+import {
+  qciLifecycle,
+  tagQciError,
+  type QciAttemptStartInput,
+  type QciWorkerContext,
+} from '../qci/index.ts';
 
 // The engine's text is its own file (worker-engine.ts, UX-9). Its request
 // starts as soon as this module runs, before the first page is drawn, and
@@ -16,9 +21,7 @@ function loadEngine() {
     },
     (error: unknown) => {
       loading = null;
-      if (error instanceof Error) {
-        tagQciError(error, 'ENGINE_LOAD_FAILED', 'internal_fault');
-      }
+      tagQciError(error, 'ENGINE_LOAD_FAILED', 'internal_fault');
       qciLifecycle.recordImmediateFailure({
         workspace: 'app',
         operation: 'startup',
@@ -37,15 +40,29 @@ void loadEngine().catch(() => undefined);
 const client = createWorkerClient(() => new Engine!(), undefined, qciLifecycle);
 /** A request before the engine has loaded waits for it; once loaded, a request
  *  reaches the client in the same turn, so its payload is captured as before. */
-export function workerTask<T>(
-  action: string,
-  payload: unknown,
-  signal?: AbortSignal,
-  onProgress?: (progress: ProcessingProgress) => void,
+export function workerTaskFor(context?: QciWorkerContext) {
+  return function workerTask<T>(
+    action: string,
+    payload: unknown,
+    signal?: AbortSignal,
+    onProgress?: (progress: ProcessingProgress) => void,
+  ): Promise<T> {
+    const send = () =>
+      client.request<T>(action, payload, signal, onProgress, context);
+    return Engine ? send() : loadEngine().then(send);
+  };
+}
+
+export const workerTask = workerTaskFor();
+
+/** The bound task is private to a single callback, including across awaits. */
+export function runWorkerOperation<T>(
+  input: QciAttemptStartInput,
+  run: (task: typeof workerTask) => Promise<T>,
 ): Promise<T> {
-  if (Engine) return client.request<T>(action, payload, signal, onProgress);
-  return loadEngine().then(() =>
-    client.request<T>(action, payload, signal, onProgress),
+  return qciLifecycle.runLogicalOperation(input, (scope) =>
+    run(workerTaskFor(scope)),
   );
 }
+
 export const prepareWorker = () => loadEngine().then(() => client.prepare());

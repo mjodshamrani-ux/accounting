@@ -73,3 +73,10 @@ export const qciReportCopy: Record<
     close: 'Close',
   },
 };
+
+// QCI-2 roadmap wording, separate from the active QCI-1 catalogue.
+// The action is unavailable until a reporting origin is approved.
+export const qciCopyAndOpen = {
+  ar: 'نسخ التقرير وفتح صفحة البلاغ',
+  en: 'Copy report and open reporting page',
+} as const;

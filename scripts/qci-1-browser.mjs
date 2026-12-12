@@ -213,6 +213,10 @@ try {
         }
       }
 
+      assert.equal(await dialog.locator('[data-qci-copy]').textContent(),
+        await page.locator('html').getAttribute('lang') === 'ar' ? 'انسخ التقرير' : 'Copy report');
+      const originalUrl = page.url();
+      const originalPages = page.context().pages().length;
       await dialog.locator('[data-qci-copy]').click();
       await dialog
         .locator('[data-qci-copy][data-copied="true"]')
@@ -221,6 +225,8 @@ try {
         (await dialog.locator('[data-qci-feedback="copied"]').innerText()).trim(),
         'تم نسخ التقرير.',
       );
+      assert.equal(page.url(), originalUrl);
+      assert.equal(page.context().pages().length, originalPages);
       const copiedText = await page.evaluate(() => navigator.clipboard.readText());
       assert.equal(copiedText, previewJson);
 
@@ -403,6 +409,41 @@ try {
   assert.deepEqual(qciStorageKeys, []);
   assert.equal(storageDump.cookies, '');
 
+  // Disable diagnostic entropy on a fresh page. The multi-read bank example
+  // must still compare successfully, with no fallback nonce or invented event.
+  const faultPage = await context.newPage();
+  faultPage.on('pageerror', (err) => pageErrors.push(err.message));
+  await faultPage.goto(base + '/');
+  const faultPanel = await openDomainWorkspace(faultPage, 'bank', {
+    requiredSources: false,
+  });
+  await faultPage.evaluate(() => {
+    window.qciFaults = 0;
+    Object.defineProperty(crypto, 'getRandomValues', {
+      value() {
+        window.qciFaults++;
+        throw Error('synthetic diagnostic entropy outage');
+      },
+    });
+  });
+  await faultPanel.getByRole('button', { name: /مثال/u }).first().click();
+  await faultPanel.locator('[data-alignment-strip]').waitFor({ timeout: 120000 });
+  assert.equal(await faultPage.evaluate(() => window.qciFaults), 1);
+  const faultBox = faultPanel.locator('[data-qci-report="bank"][data-qci-variant="result"]').first();
+  await faultBox.locator('[data-qci-report-trigger]').click();
+  const preview = faultBox.locator('[data-qci-report-json]');
+  const faultReport = parseAndValidateQciReportJson(await preview.innerText());
+  assert.equal(faultReport.ok, true);
+  assert.equal(faultReport.value.operation, 'unknown');
+  assert.equal(faultReport.value.status, 'completed');
+  await faultPage.evaluate(() => {
+    URL.createObjectURL = () => { throw Error('synthetic download outage'); };
+  });
+  await faultBox.locator('[data-qci-download]').click();
+  assert.equal(await faultBox.locator('[data-qci-feedback="downloaded"]').count(), 0);
+  assert.equal(await preview.isVisible(), true);
+  await faultPage.close();
+
   // 4. Verify English LTR + 390px mobile width on Supplier pilot
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'EN English', exact: true }).click();
@@ -441,6 +482,7 @@ console.log(
     workspacesVerified: verifiedWorkspaces.length,
     workspaces: verifiedWorkspaces,
     canaryBlocked: true,
+    accountingSurvivedDiagnosticOutages: true,
     externalRequests: external.length,
     nonGetRequests: postRequests.length,
     pageErrors: pageErrors.length,
