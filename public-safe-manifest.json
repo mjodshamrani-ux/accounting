@@ -74739,14 +74739,14 @@
     },
     {
       "path": "components/qci-diagnostic-report.tsx",
-      "bytes": 9795,
-      "sha256": "2f07fc12abac915fdb22d62b788b11af25b87e38516687c6c6bc54d63d8ce0c6",
+      "bytes": 9653,
+      "sha256": "e2c446428f81e9cffa89fca4ce2f45df2d87509884df2d019093606a08ae34df",
       "kind": "text"
     },
     {
       "path": "lib/i18n/qci-report.ts",
-      "bytes": 2946,
-      "sha256": "3afe6017705cd22933e7e79b6d8ded32252444b934a54910771e853b85a71396",
+      "bytes": 3233,
+      "sha256": "966fcc5d2f142386f53ff35a068769347ba85aa4f0ef4fc1e903b6a864efdd83",
       "kind": "text"
     },
     {

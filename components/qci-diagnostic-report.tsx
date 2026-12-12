@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n/context';
-import { qciReportCopy } from '@/lib/i18n/qci-report';
+import { qciCopyAndOpen, qciReportCopy } from '@/lib/i18n/qci-report';
 import {
   classifyQciVisibleResult,
   qciLifecycle,
@@ -293,11 +293,7 @@ export function QciDiagnosticReport({
               data-copied={feedback === 'copied' ? 'true' : 'false'}
               onClick={() => void handleCopy()}
             >
-              {approvedReportOrigin
-                ? lang === 'ar'
-                  ? 'نسخ التقرير وفتح صفحة البلاغ'
-                  : 'Copy report and open reporting page'
-                : copy.copy}
+              {approvedReportOrigin ? qciCopyAndOpen[lang] : copy.copy}
             </Button>
             <Button
               type="button"
