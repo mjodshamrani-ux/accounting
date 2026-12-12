@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { startPreview } from '../server.mjs';
 import { buildQciDiagnosticReport } from '../../lib/qci/schema.ts';
@@ -73,6 +74,20 @@ async function layout(target, label) {
     await target.screenshot({ path: join(process.env.QCI_PREVIEW_DIR, label + '.png'), fullPage: true });
   }
 }
+async function sizes(target, name) {
+  const original = target.viewportSize();
+  for (const lang of ['en', 'ar']) {
+    await target.click('#language');
+    assert.equal(await target.getAttribute('html', 'dir'), lang === 'en' ? 'ltr' : 'rtl');
+    assert.equal(await target.locator('main h1').count(), 1);
+    for (const width of [320, 390, 1440]) {
+      await target.setViewportSize({ width, height: 844 });
+      await layout(target, name + '-' + lang + '-' + width);
+    }
+  }
+  await target.setViewportSize(original);
+}
+
 async function noStorage(target) {
   const empty = await target.evaluate(async () => !localStorage.length && !sessionStorage.length &&
     !document.cookie && !(await indexedDB.databases()).length && !(await caches.keys()).length);
@@ -107,13 +122,44 @@ try {
   await preview();
   await user.check('#consent');
   await user.click('main button.quiet');
-  await preview();
+  // A complete paste opens the local review, never a submission.
+  await user.locator('#report').evaluate((field, report) => {
+    field.value = JSON.stringify(report);
+    field.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+  }, synthetic);
+  await user.locator('#retained').waitFor();
   await user.setViewportSize({ width: 390, height: 844 });
   assert(await user.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   assert.deepEqual(posts, []);
   const id = await user.textContent('#id');
   const secret = await user.textContent('#secret');
   expectedSecret = secret;
+  const receipt = id + '\n' + secret;
+  await user.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText() { throw new Error('denied'); },
+    } });
+  });
+  await user.focus('#copyReceipt');
+  await user.keyboard.press('Enter');
+  assert.match(await user.textContent('.receipt [role=status]'), /يدويًا/);
+  await user.evaluate(() => {
+    navigator.clipboard.writeText = async value => { window.testReceipt = value; };
+  });
+  await user.click('#copyReceipt');
+  assert(await user.evaluate(expected => window.testReceipt === expected, receipt));
+  const downloadPromise = user.waitForEvent('download');
+  await user.click('#downloadReceipt');
+  const file = await downloadPromise;
+  assert.equal(file.suggestedFilename(), 'tarasuf-receipt.txt');
+  assert((await readFile(await file.path(), 'utf8')) === receipt);
+  await file.delete();
+  assert.deepEqual(posts, []);
+  assert(!await user.isChecked('#retained') && !await user.isChecked('#consent'));
+  await user.check('#retained');
+  assert(await user.isDisabled(submit));
+  await user.uncheck('#retained');
+  await sizes(user, 'receipt');
   await user.check('#consent');
   assert(await user.isDisabled(submit));
   await user.check('#retained');
@@ -136,7 +182,14 @@ try {
     await user.fill('#id', id);
     await user.fill('#secret', secret);
   }
-  await credentials();
+  await user.locator('#id').evaluate(input => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', window.testReceipt);
+    delete window.testReceipt;
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, cancelable: true }));
+  });
+  assert((await user.inputValue('#id')) === id && (await user.inputValue('#secret')) === secret);
+  assert.equal(posts.length, 2);
   await post(user, 'track', () => user.click(submit));
   await user.click('summary.danger');
   await user.click('details button:not(.danger)');
@@ -147,6 +200,17 @@ try {
   await user.click('summary.danger');
   await post(user, 'delete', () => user.click('details button.danger'));
   assert.deepEqual(posts, ['/api/report', '/api/report', '/api/track', '/api/delete']);
+  await preview();
+  await user.check('#retained');
+  await user.check('#consent');
+  await user.route('**/api/report', route => route.fulfill({ status: 409 }), { times: 1 });
+  await post(user, 'report', () => user.click(submit), 409);
+  assert.equal(await user.textContent('#notice'), 'تعذّر تأكيد الطلب. تحقق من حالة البلاغ قبل إعادة الإرسال.');
+  assert.equal(await user.locator(submit).count(), 0);
+  await user.click('#language');
+  assert.match(await user.textContent('#notice'), /not confirmed/);
+  await user.click('#language');
+  await user.click('main button.quiet');
   disable('intake');
   await preview();
   await user.check('#retained');
@@ -164,10 +228,29 @@ try {
   assert.equal(await founder.textContent('tbody tr:first-child .badge'), 'P0');
   assert.equal(await founder.locator('tbody tr').count(), 5);
   assert.equal(await founder.locator('tbody .warn').count(), 1);
+  const totals = async () => founder.locator('.overview strong').allTextContents();
+  assert.deepEqual(await totals(), ['1', '2', '1', '14']);
+  assert.match(await founder.textContent('.health'), /15 \/ 500/);
+  await sizes(founder, 'priorities');
   await layout(founder, 'dashboard');
   await founder.setViewportSize({ width: 390, height: 844 });
   await layout(founder, 'dashboard-mobile');
+  for (const [scope, rows] of [['openP0', 1], ['newIssues', 2], ['recurring', 1], ['today', 5]]) {
+    const selector = '[data-scope=' + scope + ']';
+    await post(founder, 'issues', () => founder.click(selector));
+    assert.equal(await founder.getAttribute(selector, 'aria-pressed'), 'true');
+    assert.equal(await founder.locator('tbody tr').count(), rows);
+    assert.deepEqual(await totals(), ['1', '2', '1', '14']);
+    assert.equal(await founder.locator('.alert').count(), 1);
+    assert(await founder.locator('tbody tr').first().evaluate(row => row.offsetHeight < 260));
+    assert(!await founder.locator('.compactFilters').evaluate(node => node.open));
+  }
+  await founder.setViewportSize({ width: 320, height: 740 });
+  await founder.click('.compactFilters > summary');
+  await layout(founder, 'today-open');
+  await post(founder, 'issues', () => founder.click('[data-scope=today]'));
   await founder.setViewportSize({ width: 1440, height: 960 });
+  await post(founder, 'issues', () => founder.click('.tools > button'));
   await founder.selectOption('#workspace', 'bank');
   await founder.click('.tools summary');
   await founder.selectOption('#app_version', '0.4.61');
@@ -177,7 +260,7 @@ try {
   const fact = key => founder.textContent('[data-field=' + key + ']');
   assert.equal(await fact('app_version'), '0.4.61');
   assert.equal(await fact('count'), '3');
-  assert.equal(await fact('size_bucket'), 'حتى 100 كيلوبايت ثنائي');
+  assert.equal(await fact('size_bucket'), 'حتى 100 KiB');
   assert.equal(await fact('row_bucket'), 'حتى 100 صف');
   assert.equal(await fact('duration_bucket'), 'أقل من ثانية');
   await founder.click('.queue > .group button.quiet');
@@ -190,13 +273,30 @@ try {
   await founder.click('tbody button');
   assert.equal(await fact('count'), '1');
   assert.equal(await fact('app_version'), current.app_version);
-  assert.equal(await fact('size_bucket'), 'من 1 إلى 4 ميبيبايت');
+  assert.equal(await fact('size_bucket'), 'من 1 إلى 4 MiB');
   assert.equal(await fact('row_bucket'), 'من 1,001 إلى 5,000 صف');
   assert.equal(await fact('duration_bucket'), 'من 5 إلى 15 ثانية');
+  await sizes(founder, 'diagnostics');
+  assert(await founder.locator('.detail > section:first-child [data-field=size_bucket]').isVisible());
+  for (const name of ['metadata', 'references', 'history']) {
+    const panel = founder.locator('.' + name);
+    assert(!await panel.evaluate(node => node.open));
+    await panel.locator('summary').click();
+    assert(await panel.locator('dd').first().isVisible());
+    await panel.locator('summary').click();
+  }
+  const checkProgress = async status => {
+    assert.equal(await founder.getAttribute('.progress [aria-current=step]', 'data-status'), status);
+    assert.deepEqual(await founder.locator('.progress [data-next]').evaluateAll(nodes =>
+      nodes.map(n => n.dataset.next)), await founder.locator('#nextStep option').evaluateAll(nodes =>
+      nodes.slice(1).map(n => n.value)));
+  };
+  await checkProgress('reopened');
   await layout(founder, 'repair');
   await founder.selectOption('#nextStep', 'triage');
   await post(founder, 'issues', () => founder.locator('.detail form').first().locator(submit).click());
   assert(posts.includes('/api/update'));
+  await checkProgress('triage');
   assert(await founder.locator('#nextStep option[value=reproduction]').count());
   // Repair evidence is mandatory and reviewed by a person. A record never triggers a release.
   for (const [step, field, value] of [
@@ -209,6 +309,7 @@ try {
     else if (field) await founder.fill('#' + field, value);
     await post(founder, 'issues', () => founder.locator('.detail form').first().locator(submit).click());
     assert.equal(await founder.inputValue('#nextStep'), '');
+    await checkProgress(step);
   }
   assert.equal(await founder.locator('#nextStep option[value=triage]').count(), 1);
   await founder.click('#language');

@@ -26,21 +26,31 @@ const copy = {
   apply: ['تطبيق', 'Apply'],
   reset: ['مسح المرشحات', 'Clear filters'],
   filters: ['مرشحات إضافية', 'More filters'],
+  filter: ['تصفية', 'Filter'],
   all: ['الكل', 'All'],
   days: ['الفترة', 'Period'],
   7: ['آخر 7 أيام', 'Last 7 days'],
   30: ['آخر 30 يومًا', 'Last 30 days'],
   90: ['آخر 90 يومًا', 'Last 90 days'],
-  priorities: ['أولويات الإصلاح الآن', 'Repair priorities'],
-  sample: ['بلاغات المشاركين فقط — عينة غير ممثلة', 'Participant reports only — an unrepresentative sample'],
+  priorities: ['أولويات الإصلاح', 'Repair priorities'],
+  sample: ['تعرض اللوحة البلاغات الواردة فقط، ولا تمثل جميع المستخدمين.', 'Reports received only. They do not represent all users.'],
   service: ['حالة الخدمة', 'Service status'],
   intake: ['استقبال البلاغات', 'Intake'],
   tracking: ['عرض حالة البلاغ', 'Tracking'],
   active: ['متاح', 'On'],
   paused: ['متوقف', 'Off'],
-  budget: ['البلاغات اليوم', 'Reports today'],
+  budget: ['الحصة المستخدمة اليوم', 'Daily quota used'],
   readonly: ['القراءة فقط', 'Read-only'],
-  showUrgent: ['عرض آخر 90 يومًا دون مرشحات', 'View all issues from the last 90 days'],
+  overview: ['كل القضايا المحفوظة قبل التصفية', 'All retained issues before filtering'],
+  openP0: ['قضايا P0 المفتوحة', 'Open P0 issues'],
+  newIssues: ['قضايا جديدة', 'New issues'],
+  recurring: ['قضايا عادت بعد الإصلاح', 'Issues with recurrences'],
+  today: ['بلاغات اليوم (UTC)', 'Today’s reports (UTC)'],
+  metadata: ['تفاصيل تقنية إضافية', 'More technical details'],
+  progress: ['مسار الإصلاح', 'Repair progress'],
+  available: ['الخطوات المتاحة', 'Available transitions'],
+  prior: ['مراجع الدورة السابقة', 'Previous cycle references'],
+  showUrgent: ['عرض قضايا P0 المفتوحة', 'Show open P0 issues'],
   recentMembers: ['يعرض الاختيار أحدث 50 بلاغًا مطابقًا. استخدم المرشحات لتضييق النطاق.', 'The selector lists the latest 50 matching reports. Use filters to narrow the results.'],
   urgent: ['راجع حالات الخطر فورًا. اعزل المسار المتأثر بالتنسيق مع المالك.', 'Review critical risks immediately. Coordinate isolation of the affected workflow with the owner.'],
   scopeInfo: ['العدد وآخر ظهور يخصّان البلاغات المطابقة. تعرض كل مجموعة أحدث بلاغ مطابق لها.', 'Counts and dates reflect matching reports. Each group shows its latest matching report.'],
@@ -59,13 +69,14 @@ const copy = {
   state: ['الحالة والأثر', 'Status and impact'],
   status: ['الحالة', 'Status'],
   assurance: ['العقد والاختبار', 'Contract and test'],
+  references: ['تواريخ القضية ومراجع الإصلاح', 'Issue dates and repair references'],
   owner: ['المسؤول', 'Owner'],
   action: ['الإجراء', 'Action'],
   inspect: ['مراجعة', 'Review'],
   previous: ['السابق', 'Previous'],
   next: ['التالي', 'Next'],
   reported: ['بلاغ غير مثبت', 'Unconfirmed report'],
-  reproduced: ['أُعيد إنتاجها', 'Reproduced'],
+  reproduced: ['تمت إعادة إنتاج المشكلة', 'Reproduced'],
   verified: ['تحقّق المؤسس', 'Founder verified'],
   recurrences: ['عودة بعد الإصلاح', 'Recurrence after repair'],
   financial: ['مالي', 'Financial'],
@@ -90,23 +101,23 @@ const copy = {
   manualEvidence: ['هذه مراجع يسجلها المؤسس يدويًا. لا تنفّذ أي اختبار أو نشر.', 'These are manual founder records. They do not trigger tests or a deployment.'],
   insufficient: ['الأدلة الميدانية غير كافية للحكم على اختفاء المشكلة.', 'Insufficient field evidence to claim the issue is gone.'],
   testRef: ['مرجع الاختبار', 'Test reference'],
-  fixCommit: ['بصمة التعديل', 'Fix commit'],
+  fixCommit: ['معرّف التعديل (Commit)', 'Fix commit'],
   verificationRef: ['مرجع التحقق', 'Verification reference'],
   fixedVersion: ['الإصدار المنشور', 'Released version'],
-  diagnostic: ['تفاصيل أحدث بلاغ مطابق', 'Latest matching report'],
+  diagnostic: ['تفاصيل آخر بلاغ ضمن التصفية', 'Latest matching report'],
   operation: ['العملية', 'Operation'],
   report_status: ['حالة العملية عند الإبلاغ', 'Reported operation status'],
   size_bucket: ['حجم الملف التقريبي', 'File size range'],
-  row_bucket: ['نطاق عدد الصفوف', 'Row count range'],
+  row_bucket: ['عدد الصفوف التقريبي', 'Row count range'],
   duration_bucket: ['مدة العملية التقريبية', 'Duration range'],
   v: ['إصدار بنية البلاغ', 'Report schema version'],
   purpose: ['الغرض', 'Purpose'],
   report: ['بلاغ اختياري', 'Voluntary report'],
-  '<=100KiB': ['حتى 100 كيلوبايت ثنائي', 'Up to 100 KiB'],
-  '100KiB-1MiB': ['من 100 كيلوبايت ثنائي إلى 1 ميبيبايت', '100 KiB to 1 MiB'],
-  '1-4MiB': ['من 1 إلى 4 ميبيبايت', '1 to 4 MiB'],
-  '4-8MiB': ['من 4 إلى 8 ميبيبايت', '4 to 8 MiB'],
-  size_over: ['أكثر من 8 ميبيبايت', 'Over 8 MiB'],
+  '<=100KiB': ['حتى 100 KiB', 'Up to 100 KiB'],
+  '100KiB-1MiB': ['من 100 KiB إلى 1 MiB', '100 KiB to 1 MiB'],
+  '1-4MiB': ['من 1 إلى 4 MiB', '1 to 4 MiB'],
+  '4-8MiB': ['من 4 إلى 8 MiB', '4 to 8 MiB'],
+  size_over: ['أكثر من 8 MiB', 'Over 8 MiB'],
   '<=100': ['حتى 100 صف', 'Up to 100 rows'],
   '101-1000': ['من 101 إلى 1,000 صف', '101 to 1,000 rows'],
   '1001-5000': ['من 1,001 إلى 5,000 صف', '1,001 to 5,000 rows'],
@@ -266,15 +277,21 @@ function filterBar() {
   const expanded = entries.slice(2).some(([key]) => filters[key]);
   function apply() {
     const query = defaults();
+    if (filters.scope) query.scope = filters.scope;
     for (const [key, control] of entries) {
       if (control.value) query[key] = key === 'days' ? Number(control.value) : control.value;
     }
     load(query);
   }
-  return form(apply, el('div', { class: 'filterBar' }, ...controls.slice(0, 2),
+  const controlsForm = form(apply, el('div', { class: 'filterBar' },
+    filters.scope === 'today' ? null : controls[0], controls[1],
     group(submit('apply', ''), button(t('reset'), () => load(defaults()), 'quiet'))),
     el('details', { open: expanded }, el('summary', {}, t('filters')),
       el('div', { class: 'filters' }, ...controls.slice(2))));
+  if (!matchMedia('(max-width: 50rem)').matches) return controlsForm;
+  const period = filters.scope === 'today' ? t('today') : t(filters.days);
+  return el('details', { class: 'compactFilters', open: expanded || Boolean(filters.workspace) },
+    el('summary', {}, t('filter'), ' · ', period), controlsForm);
 }
 
 function health() {
@@ -322,15 +339,28 @@ function issueTable() {
     el('tbody', { role: 'rowgroup' }, ...rows)));
 }
 
+function selectScope(scope) {
+  load(filters.scope === scope ? defaults() : { days: 90, offset: 0, scope });
+}
+
+function overview() {
+  const keys = ['openP0', 'newIssues', 'recurring', 'today'];
+  return el('div', { class: 'overview', role: 'group', 'aria-label': t('overview') },
+    ...keys.map(key => el('button', {
+      type: 'button', 'data-scope': key, 'aria-pressed': String(filters.scope === key),
+      click: () => selectScope(key),
+    }, el('strong', { dir: 'ltr' }, String(snapshot.summary[key])), el('span', {}, t(key)))));
+}
+
 function queue() {
-  const { issues } = snapshot;
+  const { issues, urgent } = snapshot;
   const { offset } = filters;
-  const { urgent } = snapshot;
   return el('div', { class: 'queue' },
     el('div', { class: 'titleRow' },
       el('div', {}, el('h1', {}, t('priorities')), text(t('sample'))), health()),
+    el('div', { class: 'totals' }, note(t('overview')), overview()),
     urgent ? el('div', { class: 'alert', role: 'alert' }, group(t('urgent'),
-      button(t('showUrgent'), () => load({ days: 90, offset: 0 }), 'quiet'))) : null,
+      button(t('showUrgent'), () => load({ days: 90, offset: 0, scope: 'openP0' }), 'quiet'))) : null,
     el('div', { class: 'tools' }, filterBar(), button(t('refresh'), () => load(filters))),
     issues.length ? issueTable() : section(text(t('empty'))),
     group(offset ? button(t('previous'), () => load({ ...filters, offset: offset - 50 })) : null,
@@ -348,10 +378,23 @@ const proofs = {
 };
 const evidence = Object.values(proofs).map(([fieldName]) => fieldName);
 
-function progression(issue) {
-  const allowed = issue.next.filter(status =>
+function available(issue) {
+  return issue.next.filter(status =>
     !(status === 'reproduction' && issue.owner !== 'founder') &&
     !(status === 'root_cause' && issue.classification === 'unknown'));
+}
+
+// Show the current node and actual outgoing edges, never an estimated percentage.
+function progress(issue) {
+  return el('div', { class: 'progress', role: 'group', 'aria-label': t('progress') },
+    el('strong', { 'aria-current': 'step', 'data-status': issue.status }, t(issue.status)),
+    snapshot.canManage ? note(t('available')) : note(t('readonly')),
+    ...(snapshot.canManage ? available(issue).map(status =>
+      el('span', { 'data-next': status }, t(status))) : []));
+}
+
+function progression(issue) {
+  const allowed = available(issue);
   const step = choices('nextStep', [['', t('choose')], ...allowed.map(s => [s, t(s)])], '', true);
   const proof = el('div', {});
   let input = null;
@@ -371,7 +414,8 @@ function progression(issue) {
     const command = { action: 'advance', status: step.value };
     if (input) command[input.id] = input.value;
     update(command);
-  }, field(t('nextStep'), step), proof, group(submit('advance')), note(t('manualEvidence')));
+  }, el('div', { class: 'stepFields' }, field(t('nextStep'), step), proof),
+  group(submit('advance')), note(t('manualEvidence')));
 }
 
 function classify(issue) {
@@ -407,8 +451,13 @@ function grouping(issue) {
 }
 
 function fact(key, value) {
-  if (key === 'fixCommit') return code(value);
+  if (['fixCommit', 'app_version', 'engine_version', 'contract_version'].includes(key) && value !== 'unknown') return code(value);
   const token = value === 'over' ? key.replace('_bucket', '_over') : value;
+  if (key === 'size_bucket') {
+    const parts = t(token).split(/(\d+ [KM]iB)/);
+    return el('span', {}, ...parts.map((part, index) =>
+      index % 2 ? el('bdi', { dir: 'ltr' }, part) : part));
+  }
   return isolate(t(token));
 }
 
@@ -419,7 +468,7 @@ function facts(issue, keys) {
 }
 
 function detail(issue) {
-  const history = el('details', {}, el('summary', {}, t('history')),
+  const history = el('details', { class: 'history' }, el('summary', {}, t('history')),
     issue.history.length ? el('ol', {}, ...issue.history.map(event => el('li', {},
       group(code(event.day), t(event.action), code(event.source.slice(0, 8))),
       facts(event, ['status', 'classification', 'owner', ...evidence])))) : note(t('noHistory')));
@@ -427,19 +476,25 @@ function detail(issue) {
   return el('div', { class: 'queue' },
     group(button(t('back'), () => { selected = null; render(); }, 'quiet'), code(issue.id.slice(0, 8))),
     el('div', { class: 'titleRow' }, el('h1', {}, t(issue.category_code)),
-      group(badge(issue), isolate(t(issue.status)), note(t(issue.confidence)))),
+      group(badge(issue), note(t(issue.confidence)))),
+    progress(issue),
     el('div', { class: 'detail' },
-      section(el('h2', {}, t('decision')), note(t('whole')),
-        snapshot.canManage ? progression(issue) : text(t('readonly')),
-        mayEdit ? classify(issue) : null, mayEdit ? grouping(issue) : null),
       section(el('h2', {}, t(issue.workspace)),
         el('h3', {}, t('diagnostic')),
-        facts(issue, ['category_code', 'operation', 'phase', 'subfamily', 'format', 'example_state',
-          'report_status', 'code', 'size_bucket', 'row_bucket', 'duration_bucket',
-          'app_version', 'engine_version', 'contract_version', 'v', 'purpose']),
+        facts(issue, ['operation', 'phase', 'report_status', 'code', 'subfamily', 'format',
+          'size_bucket', 'row_bucket', 'duration_bucket', 'example_state', 'app_version', 'engine_version']),
+        el('details', { class: 'metadata' }, el('summary', {}, t('metadata')),
+          facts(issue, ['category_code', 'v', 'purpose'])),
         el('h3', {}, t('state')),
-        facts(issue, ['impact', 'count', 'firstDay', 'lastDay', 'recurrences', ...evidence]),
-        note(t('insufficient')), history)));
+        facts(issue, ['impact', 'count', 'recurrences', 'owner']),
+        note(t('insufficient')),
+        el('details', { class: 'references' },
+          el('summary', {}, t(issue.status === 'reopened' ? 'prior' : 'references')),
+          facts(issue, ['firstDay', 'lastDay', 'classification', 'contract_version', ...evidence])),
+        history),
+      snapshot.canManage ? section(el('h2', {}, t('decision')), note(t('whole')),
+        progression(issue), mayEdit ? classify(issue) : null,
+        mayEdit ? grouping(issue) : null) : null));
 }
 
 function render() {

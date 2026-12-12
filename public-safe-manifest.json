@@ -74739,8 +74739,8 @@
     },
     {
       "path": "components/qci-diagnostic-report.tsx",
-      "bytes": 9022,
-      "sha256": "941be207724291f9ef95850eda80363a3e03b8b0c273940574d13ee9b4494bb0",
+      "bytes": 9795,
+      "sha256": "2f07fc12abac915fdb22d62b788b11af25b87e38516687c6c6bc54d63d8ce0c6",
       "kind": "text"
     },
     {
@@ -74781,8 +74781,8 @@
     },
     {
       "path": "scripts/qci-1-browser.mjs",
-      "bytes": 19292,
-      "sha256": "76d751a4066cdd0e1b927a8f4d660b9865fb4b0bab4d70966f0e6536acb8455f",
+      "bytes": 19685,
+      "sha256": "2f7c1dcac6c03b665fcd56a881502302f7ab82b7e6b8ff3557e7c2977bde1706",
       "kind": "text"
     },
     {
@@ -74799,8 +74799,8 @@
     },
     {
       "path": "docs/audits/QCI-2.ar.md",
-      "bytes": 29287,
-      "sha256": "d9fa27616bb7492f734a1b47a4839525c056e777ab59dda6850981b811436efa",
+      "bytes": 34831,
+      "sha256": "32ac8ae184a5b8471afe3ff56125c0c3b1f054763a91fc872ffdd2967c557651",
       "kind": "text"
     },
     {
@@ -74811,8 +74811,8 @@
     },
     {
       "path": "qci/gateway.mjs",
-      "bytes": 7526,
-      "sha256": "b940e92bbb7f7ad2d96c2e75c9ba38aeee4dc0d36a3719199757eedabea13ef9",
+      "bytes": 7479,
+      "sha256": "b46653586eccdd9c3358119f9ac606ddfc78cf449260adf064c364888c511e89",
       "kind": "text"
     },
     {
@@ -74829,20 +74829,20 @@
     },
     {
       "path": "qci/server.mjs",
-      "bytes": 5160,
-      "sha256": "50503170130a6cb4313d92adf280ef3d2c062a7e2293420a92aff23029115498",
+      "bytes": 5138,
+      "sha256": "0d589bb9631a7e0a39a2ec101d1b65490c1ef23a23807e713495fda4bb2ee510",
       "kind": "text"
     },
     {
       "path": "qci/store/index.mjs",
-      "bytes": 6470,
-      "sha256": "33e37a4259b138396647c83fc634e7340d255123017debb6c14e50f9e18978e2",
+      "bytes": 6726,
+      "sha256": "9f295a0c6b9cea452d2165396e01619be8294604e3efe6263d66234d5b478e9c",
       "kind": "text"
     },
     {
       "path": "qci/store/issues.mjs",
-      "bytes": 10900,
-      "sha256": "b6da6443626d68e4b85542916f8b0442ed378c3c6debb49167eafe86f5a528e0",
+      "bytes": 11789,
+      "sha256": "a876107cc375fe4a69518fbfed0f7b573b312c6908c019f8cce8c1f1860ae8ee",
       "kind": "text"
     },
     {
@@ -74859,8 +74859,8 @@
     },
     {
       "path": "qci/store/store.test.mjs",
-      "bytes": 25559,
-      "sha256": "e1346cb952e10f77b4f971d23ddcedf1bc2239b31484d20a52a21759e2d8a84e",
+      "bytes": 27402,
+      "sha256": "fe997093a2516e961372e2b9342b7c04c58b58681e948c626146c71ec7b42711",
       "kind": "text"
     },
     {
@@ -74871,20 +74871,20 @@
     },
     {
       "path": "qci/ui/admin.js",
-      "bytes": 24865,
-      "sha256": "e58067acda3097cb7934ba0ff4391e15f36f17969e2a26ac3d6063bcfe5699e8",
+      "bytes": 27837,
+      "sha256": "b01da2be1466e8aebd83ef47517d58e113a4fb5dade759f7c5a6f00bd1b630d4",
       "kind": "text"
     },
     {
       "path": "qci/ui/browser.mjs",
-      "bytes": 11074,
-      "sha256": "71955df645d2939d6944368e665bc4c0f9c00b2ec96988cd7e55c95e7388ca97",
+      "bytes": 16233,
+      "sha256": "02c6dfe03ac2d34b544a87e5df62dd61a659c33e3cec24a49f572248e8e55d9d",
       "kind": "text"
     },
     {
       "path": "qci/ui/i18n.js",
-      "bytes": 8916,
-      "sha256": "d0f4af5b8d915bab78cfd84c6e84dcfc3fac383634b933d0fbb47ce3cae94493",
+      "bytes": 8942,
+      "sha256": "21a11e91406fd3b287465f73b9c4d8bc5d09493c93439f553553ddd43215ecf0",
       "kind": "text"
     },
     {
@@ -74895,8 +74895,8 @@
     },
     {
       "path": "qci/ui/report.js",
-      "bytes": 13855,
-      "sha256": "61c83ff0e73d89f1c72d4693ca9ebaedc23c11dea96220453d7df9a3c23e37b4",
+      "bytes": 15373,
+      "sha256": "d24afd1e4cf8e01bbabce17232afe2522a52316d70ec7f4b6324d7a8060646b4",
       "kind": "text"
     },
     {
@@ -74907,8 +74907,8 @@
     },
     {
       "path": "qci/ui/style.css",
-      "bytes": 8786,
-      "sha256": "5bb64816af1fb95ca2aaf051f7af2d72ef33e85eece625fd2e92b685a613006b",
+      "bytes": 12081,
+      "sha256": "99afa9ae91ee6756d68b61dc016d2e2b5c36293a6c12bbd4fd1e93deb5c8fb43",
       "kind": "text"
     }
   ],

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { validateQciDiagnosticReport } from '../../lib/qci/schema.ts';
 import { atomic, connect, fields } from './migrations.mjs';
-import { group, list, token, update } from './issues.mjs';
+import { group, list, summary, token, update } from './issues.mjs';
 import { isId, requireValue, retention } from './policy.mjs';
 
 export { StoreError } from './policy.mjs';
@@ -88,6 +88,11 @@ export function openStore({ filename = ':memory:', now = Date.now, dailyLimit = 
       return work(day, instant);
     });
   }
+  function budget(day) {
+    const used = db.prepare('SELECT used FROM ledger.budget WHERE day=?').get(day)?.used ?? 0;
+    const level = [100, 80, 50, 0].find(step => used * 100 >= dailyLimit * step);
+    return { used, limit: dailyLimit, level };
+  }
   const purge = () => execute(() => {}, true);
   try {
     purge();
@@ -116,10 +121,11 @@ export function openStore({ filename = ':memory:', now = Date.now, dailyLimit = 
       "SELECT 1 FROM issues WHERE severity='P0' AND status<>'closed' LIMIT 1",
     ).get())),
     update: command => execute(day => update(db, command, day)),
-    budget: () => execute(day => {
-      const used = db.prepare('SELECT used FROM ledger.budget WHERE day=?').get(day)?.used ?? 0;
-      const level = [100, 80, 50, 0].find(step => used * 100 >= dailyLimit * step);
-      return { used, limit: dailyLimit, level };
+    budget: () => execute(budget),
+    dashboard: (filters = {}) => execute(day => {
+      const issues = list(db, filters, day);
+      const totals = summary(db, day);
+      return { issues, summary: totals, urgent: totals.openP0 > 0, budget: budget(day) };
     }),
     purge,
     close: () => db.close(),

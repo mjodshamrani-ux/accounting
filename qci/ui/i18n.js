@@ -22,7 +22,7 @@ export const shared = {
   supplier: ['الموردون', 'Suppliers'],
   clearing: ['المقاصة', 'Clearing'],
   ar: ['العملاء', 'Customers'],
-  'gl-tb': ['الأستاذ وميزان المراجعة', 'Ledger and trial balance'],
+  'gl-tb': ['دفتر الأستاذ وميزان المراجعة', 'Ledger and trial balance'],
   allocation: ['تخصيص الدفعات', 'Payment allocation'],
   bank: ['البنك', 'Bank'],
   'tb-financial': ['ميزان المراجعة والمركز المالي', 'Trial balance and financial position'],
@@ -33,7 +33,7 @@ export const shared = {
   payroll: ['الرواتب', 'Payroll'],
   workspace: ['المجال', 'Workspace'],
   category_code: ['نوع المشكلة', 'Issue type'],
-  subfamily: ['العائلة الفرعية', 'Subfamily'],
+  subfamily: ['نوع المعالجة', 'Processing type'],
   phase: ['المرحلة', 'Phase'],
   code: ['رمز الخطأ', 'Error code'],
   example_state: ['مصدر البيانات', 'Data source'],
@@ -66,7 +66,7 @@ export const shared = {
   ready: ['جاهز للنشر', 'Ready for release'],
   monitoring: ['منشور وتحت المراقبة', 'Released and monitored'],
   closed: ['مغلق', 'Closed'],
-  reopened: ['أُعيد فتحه', 'Reopened'],
+  reopened: ['قيد المراجعة مجددًا', 'Reopened'],
 };
 
 export const arabic = () => document.documentElement.lang === 'ar';

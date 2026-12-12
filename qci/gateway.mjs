@@ -82,7 +82,7 @@ export function participantRoutes({ submit, track, remove }, controls, now) {
   ]);
 }
 
-export function founderRoutes({ list, update, budget, urgent }, access, controls, now) {
+export function founderRoutes({ dashboard, update }, access, controls, now) {
   const routes = new Map();
   function add(name, limit, handler) {
     routes.set('/api/' + name, {
@@ -106,7 +106,7 @@ export function founderRoutes({ list, update, budget, urgent }, access, controls
     return [200, { ok: true }];
   });
   add('issues', 60, filters => [200, {
-    issues: list(filters), urgent: urgent(), budget: budget(), intakeEnabled: controls.intake,
+    ...dashboard(filters), intakeEnabled: controls.intake,
     trackingEnabled: controls.tracking, canManage: controls.manage,
   }]);
   add('update', 30, body => controls.manage ? [200, update(body)] : [403]);

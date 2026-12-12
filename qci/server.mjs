@@ -71,10 +71,10 @@ export async function startPreview({
   try {
     store.purge();
     if (seed) loadExamples(store, now);
-    const { submit, track, remove, list, update, budget, urgent } = store;
+    const { submit, track, remove, dashboard, update } = store;
     const intake = await listen(publicAssets, participantRoutes({ submit, track, remove }, controls, now));
     listeners.push(intake);
-    const admin = await listen(adminAssets, founderRoutes({ list, update, budget, urgent }, access, controls, now));
+    const admin = await listen(adminAssets, founderRoutes({ dashboard, update }, access, controls, now));
     listeners.push(admin);
     timer = setInterval(() => {
       try { store.purge(); }

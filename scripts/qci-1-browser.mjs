@@ -213,6 +213,10 @@ try {
         }
       }
 
+      assert.equal(await dialog.locator('[data-qci-copy]').textContent(),
+        await page.locator('html').getAttribute('lang') === 'ar' ? 'انسخ التقرير' : 'Copy report');
+      const originalUrl = page.url();
+      const originalPages = page.context().pages().length;
       await dialog.locator('[data-qci-copy]').click();
       await dialog
         .locator('[data-qci-copy][data-copied="true"]')
@@ -221,6 +225,8 @@ try {
         (await dialog.locator('[data-qci-feedback="copied"]').innerText()).trim(),
         'تم نسخ التقرير.',
       );
+      assert.equal(page.url(), originalUrl);
+      assert.equal(page.context().pages().length, originalPages);
       const copiedText = await page.evaluate(() => navigator.clipboard.readText());
       assert.equal(copiedText, previewJson);
 

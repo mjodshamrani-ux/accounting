@@ -18,6 +18,10 @@ import {
 } from '@/lib/qci/index';
 import './qci-diagnostic-report.css';
 
+// Approval requires a reviewed source change. Never take a destination from
+// report data, browser storage, URL parameters or runtime configuration.
+const approvedReportOrigin: string | null = null;
+
 export type QciDiagnosticReportProps = {
   workspace: QciWorkspace;
   variant: 'error' | 'result';
@@ -135,6 +139,16 @@ export function QciDiagnosticReport({
       ) {
         await navigator.clipboard.writeText(serialized);
         setFeedback('copied');
+        if (approvedReportOrigin) {
+          const target = new URL(approvedReportOrigin);
+          if (
+            target.protocol === 'https:' &&
+            target.origin === approvedReportOrigin &&
+            target.origin !== window.location.origin
+          ) {
+            window.open(target.origin, '_blank', 'noopener,noreferrer');
+          }
+        }
         return;
       }
       setFeedback('copy_failed');
@@ -279,7 +293,11 @@ export function QciDiagnosticReport({
               data-copied={feedback === 'copied' ? 'true' : 'false'}
               onClick={() => void handleCopy()}
             >
-              {copy.copy}
+              {approvedReportOrigin
+                ? lang === 'ar'
+                  ? 'نسخ التقرير وفتح صفحة البلاغ'
+                  : 'Copy report and open reporting page'
+                : copy.copy}
             </Button>
             <Button
               type="button"

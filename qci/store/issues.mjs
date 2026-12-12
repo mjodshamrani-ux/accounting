@@ -151,11 +151,33 @@ const filters = {
   engine_version: [...QCI_REPORT_RELEASES_V1.map(release => release.engine), 'unknown'],
 };
 const iso = day => new Date(day * 86400000).toISOString().slice(0, 10);
+// Keep the global counters and their drill-downs on the same predicates.
+// A recurrence count here is a count of issues, never a sum of events.
+const scopes = {
+  openP0: "severity='P0' AND status<>'closed'",
+  newIssues: "status='new'",
+  recurring: 'recurrences>0',
+};
+export function summary(db, day) {
+  return db.prepare(`SELECT
+    count(*) FILTER (WHERE ${scopes.openP0}) AS openP0,
+    count(*) FILTER (WHERE ${scopes.newIssues}) AS newIssues,
+    count(*) FILTER (WHERE ${scopes.recurring}) AS recurring,
+    (SELECT count(*) FROM reports WHERE createdDay=?) AS today
+    FROM issues`).get(day);
+}
 export function list(db, data, day) {
-  const { days = 30, offset = 0, ...selection } = record(data);
+  const { days = 30, offset = 0, scope, ...selection } = record(data);
   requireValue([7, 30, 90].includes(days) && Number.isSafeInteger(offset) && offset >= 0 && offset <= 1000000);
   const terms = ['createdDay >= ?'];
   const params = [day - days + 1];
+  if (scope === 'today') {
+    terms.push('createdDay=?');
+    params.push(day);
+  } else if (scope !== undefined) {
+    requireValue(typeof scope === 'string' && Object.hasOwn(scopes, scope));
+    terms.push(`issue IN (SELECT id FROM issues WHERE ${scopes[scope]})`);
+  }
   for (const [key, value] of Object.entries(selection)) {
     requireValue(Object.hasOwn(filters, key) && typeof value === 'string');
     const domain = filters[key];

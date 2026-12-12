@@ -564,3 +564,41 @@ await test('historical filters project only the matching diagnostic and new buil
   assert.equal(store.remove(old.id, old.secret), true);
   assert.deepEqual(all(), []);
 });
+
+await test('dashboard counts current records across pages, dates and filters independently of charges', t => {
+  const { store, add, change, advanceTime } = setup(t);
+  const handle = add({ category_code: 'wrong_match' });
+  for (const step of repair) change(step === classify ? { ...step, severity: 'P0' } : step);
+  advanceTime(15 * DAY);
+  change(advance('closed'));
+  assert.equal(store.dashboard().summary.openP0, 0);
+  change(advance('reopened'));
+  for (let i = 0; i < 55; i++) add({ code: 'UNKNOWN', status: 'unknown' });
+  advanceTime(20 * DAY);
+  const first = add();
+  add();
+  const totals = { openP0: 1, newIssues: 56, recurring: 1, today: 2 };
+  for (const filters of [{ workspace: 'app' }, { days: 90, offset: 100 }, { scope: 'openP0' }]) {
+    const view = store.dashboard(filters);
+    assert.deepEqual({ ...view.summary }, totals);
+    assert.equal(view.urgent, true);
+    assert.deepEqual(view.issues, []);
+  }
+  for (const scope of ['openP0', 'recurring', 'today', 'newIssues']) {
+    const rows = [0, 50].flatMap(offset => store.dashboard({ scope, days: 90, offset }).issues);
+    const count = scope === 'today' ? rows.reduce((sum, row) => sum + row.count, 0) : rows.length;
+    assert.equal(count, totals[scope]);
+  }
+  for (const scope of ['constructor', '', 0, 'all']) {
+    assert.throws(() => store.dashboard({ scope }), error('invalid'));
+  }
+  assert(store.remove(first.id, first.secret));
+  assert(store.remove(handle.id, handle.secret));
+  const after = store.dashboard();
+  assert.equal(after.budget.used, 2);
+  assert.deepEqual({ ...after.summary }, { ...totals, openP0: 0, recurring: 0, today: 1 });
+  advanceTime(DAY);
+  assert.equal(store.dashboard().summary.today, 0);
+  advanceTime(90 * DAY);
+  assert.deepEqual({ ...store.dashboard().summary }, { openP0: 0, newIssues: 0, recurring: 0, today: 0 });
+});
