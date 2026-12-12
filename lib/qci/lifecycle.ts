@@ -1,5 +1,6 @@
 import { ENGINE_VERSION } from '../reconciliation/types.ts';
-import { classifyQciError } from './errors.ts';
+import { classifyQciError, type QciClassifiedError } from './errors.ts';
+import type { QciActionMeta, QciPayloadBuckets } from './action-map.ts';
 import {
   bucketBytes,
   bucketDurationMs,
@@ -9,6 +10,7 @@ import {
   validateQciAttemptEvent,
   QCI_CONTRACT_VERSION,
   QCI_SCHEMA_VERSION,
+  QCI_STATUS_CODES,
   type QciDiagnosticReport,
   type QciDurationBucket,
   type QciEngineVersion,
@@ -36,34 +38,40 @@ export type QciLogicalOperationCounts = Readonly<{
   deduplicated: number;
   byStatus: Readonly<Record<QciStatus, number>>;
   byWorkspace: Readonly<
-    Partial<Record<QciWorkspace, Readonly<{ started: number; terminal: number }>>>
+    Partial<
+      Record<QciWorkspace, Readonly<{ started: number; terminal: number }>>
+    >
   >;
 }>;
 
 type SequencedEvent = Readonly<{
   seq: number;
-  event: QciTechnicalAttemptEvent;
+  // No event means observation failed. Keep the sequence barrier so an
+  // earlier operation settling late cannot supply this attempt's metadata.
+  event?: QciTechnicalAttemptEvent;
 }>;
 
-type WorkspaceAttributionState = {
-  latestEvent?: QciTechnicalAttemptEvent;
-  latestTerminal?: SequencedEvent;
-  latestError?: SequencedEvent;
-  latestCompletedSeq?: number;
-  latestResultBySubfamily: Map<QciSubfamily, SequencedEvent>;
+type FamilyAttribution = {
+  latest: SequencedEvent;
+  result?: SequencedEvent;
 };
 
-export type QciLogicalScope = {
-  readonly handle: QciAttemptHandle;
-  readonly workspace: QciWorkspace;
-  readonly operation: QciOperation;
-  readonly phase: QciPhase;
-  readonly subfamily: QciSubfamily;
-  observedFormat?: QciFormat;
-  observedSizeBucket?: QciSizeBucket;
-  observedRowBucket?: QciRowBucket;
-  firstError?: { error: unknown; override?: QciAttemptTerminalOverride };
+type WorkspaceAttributionState = {
+  latest?: SequencedEvent;
+  families: Map<QciSubfamily, FamilyAttribution>;
 };
+
+// Only the callback receiving this capability may attach a worker step. It
+// never crosses postMessage and exposes no state, payload, or error object.
+export type QciLogicalScope = (
+  meta: QciActionMeta,
+  buckets: QciPayloadBuckets,
+  genericRead: boolean,
+) => QciAttemptHandle | null;
+
+export type QciWorkerContext =
+  | QciLogicalScope
+  | Readonly<{ workspace: QciWorkspace; subfamily?: QciSubfamily }>;
 
 const AUTHORITATIVE_COMPLETED_RESULT_STATUSES = new Set<string>([
   'ready',
@@ -132,10 +140,18 @@ function generateNonceHex(): string {
 }
 
 function nowMs(): number {
-  return typeof performance !== 'undefined' && typeof performance.now === 'function'
-    ? performance.now()
-    : Date.now();
+  try {
+    return performance.now();
+  } catch {
+    return NaN; // No usable duration. Never mix monotonic and wall clocks.
+  }
 }
+
+const inactiveAttempt: QciAttemptHandle = Object.freeze({
+  nonce: '',
+  complete: () => false,
+  fail: () => false,
+});
 
 export function createQciLifecycleStore() {
   const events: QciTechnicalAttemptEvent[] = [];
@@ -146,8 +162,6 @@ export function createQciLifecycleStore() {
   const seenKeysQueue: string[] = [];
   const seenKeysSet = new Set<string>();
   const listeners = new Set<() => void>();
-  let activeWorkspace: QciWorkspace = 'supplier';
-  let activeLogicalScope: QciLogicalScope | null = null;
   let sequence = 0;
   let startedCount = 0;
   let terminalCount = 0;
@@ -159,7 +173,8 @@ export function createQciLifecycleStore() {
   >();
 
   const notify = () => {
-    for (const listener of listeners) {
+    const snapshot = [...listeners];
+    for (const listener of snapshot) {
       try {
         listener();
       } catch {
@@ -173,16 +188,19 @@ export function createQciLifecycleStore() {
   ): WorkspaceAttributionState => {
     let state = attributionByWorkspace.get(workspace);
     if (!state) {
-      state = { latestResultBySubfamily: new Map() };
+      state = { families: new Map() };
       attributionByWorkspace.set(workspace, state);
     }
     return state;
   };
 
-  const pushEvent = (candidate: unknown): QciTechnicalAttemptEvent | null => {
+  const pushEvent = (
+    candidate: unknown,
+    seq: number,
+  ): QciTechnicalAttemptEvent | null => {
     const validated = validateQciAttemptEvent(candidate);
     if (!validated.ok) return null;
-    const ev = validated.value;
+    const ev = Object.freeze(validated.value);
     const dedupKey = `${ev.attempt_nonce}:${ev.kind}`;
     if (seenKeysSet.has(dedupKey)) {
       deduplicatedCount += 1;
@@ -205,8 +223,12 @@ export function createQciLifecycleStore() {
       terminal: 0,
     };
     const wsState = getOrCreateWorkspaceState(ev.workspace);
-    wsState.latestEvent = ev;
-
+    // Submission order, not completion order. A late failure from an older
+    // attempt must never resurface after a newer retry, even within a family.
+    const entry = { seq, event: ev };
+    if (!wsState.latest || seq >= wsState.latest.seq) wsState.latest = entry;
+    const family = wsState.families.get(ev.subfamily) ?? { latest: entry };
+    if (seq >= family.latest.seq) family.latest = entry;
     if (ev.kind === 'started') {
       startedCount += 1;
       wsCount.started += 1;
@@ -214,28 +236,41 @@ export function createQciLifecycleStore() {
       terminalCount += 1;
       wsCount.terminal += 1;
       statusCounts[ev.status] += 1;
-      const seq = ++sequence;
-      const entry: SequencedEvent = { seq, event: ev };
-      wsState.latestTerminal = entry;
-      if (ev.status === 'completed') {
-        wsState.latestCompletedSeq = seq;
-        if (ev.operation === 'compare' || ev.operation === 'restore') {
-          wsState.latestResultBySubfamily.set(ev.subfamily, entry);
-        }
-      } else if (ev.status !== 'cancelled') {
-        // Record genuine failures/refusals separately from cancellations and
-        // completed results so an active result is not overwritten by a failed
-        // replacement upload, and a cancellation never masquerades as a fault.
-        wsState.latestError = entry;
+      if (
+        ev.status === 'completed' &&
+        (ev.operation === 'compare' || ev.operation === 'restore') &&
+        (!family.result || seq > family.result.seq)
+      ) {
+        family.result = entry;
       }
     }
+    wsState.families.set(ev.subfamily, family);
     workspaceCounts.set(ev.workspace, wsCount);
-    notify();
     return ev;
   };
 
   function beginAttempt(input: QciAttemptStartInput): QciAttemptHandle {
-    const nonce = generateNonceHex();
+    try {
+      return start(input) ?? inactiveAttempt;
+    } catch {
+      // In particular, a browser without usable crypto still runs the task.
+      return inactiveAttempt;
+    }
+  }
+
+  function start(input: QciAttemptStartInput):
+    | (QciAttemptHandle & {
+        workspace: QciWorkspace;
+        subfamily: QciSubfamily;
+        operation: QciOperation;
+      })
+    | null {
+    let nonce: string | undefined;
+    try {
+      nonce = generateNonceHex();
+    } catch {
+      // No substitute identifier. Invalidate stale attribution below.
+    }
     const startedAt = nowMs();
     const base = {
       v: QCI_SCHEMA_VERSION,
@@ -254,13 +289,34 @@ export function createQciLifecycleStore() {
       example_state: input.example_state ?? 'unknown',
     };
 
-    pushEvent({
-      ...base,
-      kind: 'started',
-      status: 'unknown',
-      code: 'NONE',
-      duration_bucket: 'unknown',
-    });
+    const seq = ++sequence;
+    const initial = nonce && pushEvent(
+      {
+        ...base,
+        kind: 'started',
+        status: 'unknown',
+        code: 'NONE',
+        duration_bucket: 'unknown',
+      },
+      seq,
+    );
+    if (!initial) {
+      const state = attributionByWorkspace.get(base.workspace);
+      if (state) {
+        const gap = { seq };
+        state.latest = gap;
+        const family = state.families.get(base.subfamily);
+        if (family) {
+          family.latest = gap;
+          if (base.operation === 'compare' || base.operation === 'restore')
+            family.result = gap;
+        }
+        notify();
+      }
+      return null;
+    }
+    const owner = attributionByWorkspace.get(initial.workspace);
+    notify();
 
     let settled = false;
     const settle = (
@@ -268,6 +324,9 @@ export function createQciLifecycleStore() {
       code: QciErrorCode,
       override?: QciAttemptTerminalOverride,
     ): boolean => {
+      // Clearing a workspace invalidates any handles that might settle later.
+      if (!owner || attributionByWorkspace.get(initial.workspace) !== owner)
+        return false;
       if (settled) {
         deduplicatedCount += 1;
         return false;
@@ -276,29 +335,44 @@ export function createQciLifecycleStore() {
       const elapsed: QciDurationBucket = bucketDurationMs(
         Math.max(0, nowMs() - startedAt),
       );
-      pushEvent({
-        ...base,
-        phase: override?.phase ?? base.phase,
-        format: override?.format ?? base.format,
-        size_bucket: override?.size_bucket ?? base.size_bucket,
-        row_bucket: override?.row_bucket ?? base.row_bucket,
-        example_state: override?.example_state ?? base.example_state,
-        kind: 'terminal',
-        status: override?.status ?? status,
-        code: override?.code ?? code,
-        duration_bucket: elapsed,
-      });
-      return true;
+      const terminal = pushEvent(
+        {
+          ...base,
+          phase: override?.phase ?? base.phase,
+          format: override?.format ?? base.format,
+          size_bucket: override?.size_bucket ?? base.size_bucket,
+          row_bucket: override?.row_bucket ?? base.row_bucket,
+          example_state: override?.example_state ?? base.example_state,
+          kind: 'terminal',
+          status: override?.status ?? status,
+          code: override?.code ?? code,
+          duration_bucket: elapsed,
+        },
+        seq,
+      );
+      if (terminal) notify();
+      return terminal !== null;
     };
 
     return {
-      nonce,
+      nonce: initial.attempt_nonce,
+      workspace: initial.workspace,
+      subfamily: initial.subfamily,
+      operation: initial.operation,
       complete(override) {
-        return settle('completed', 'NONE', override);
+        try {
+          return settle('completed', 'NONE', override);
+        } catch {
+          return false;
+        }
       },
       fail(error, override) {
-        const classified = classifyQciError(error);
-        return settle(classified.status, classified.code, override);
+        try {
+          const classified = classifyQciError(error);
+          return settle(classified.status, classified.code, override);
+        } catch {
+          return false;
+        }
       },
     };
   }
@@ -346,22 +420,7 @@ export function createQciLifecycleStore() {
   function getLatestForWorkspace(
     workspace: QciWorkspace,
   ): QciTechnicalAttemptEvent | undefined {
-    return attributionByWorkspace.get(workspace)?.latestEvent;
-  }
-
-  function getLatestResultEntry(
-    wsState: WorkspaceAttributionState | undefined,
-    subfamily?: QciSubfamily,
-  ): SequencedEvent | undefined {
-    if (!wsState) return undefined;
-    if (subfamily) {
-      return wsState.latestResultBySubfamily.get(subfamily);
-    }
-    let best: SequencedEvent | undefined;
-    for (const entry of wsState.latestResultBySubfamily.values()) {
-      if (!best || entry.seq > best.seq) best = entry;
-    }
-    return best;
+    return attributionByWorkspace.get(workspace)?.latest?.event;
   }
 
   function buildReportForWorkspace(input: {
@@ -383,32 +442,25 @@ export function createQciLifecycleStore() {
     const context: 'error' | 'result' =
       input.reportContext ??
       (input.category_code === 'error_report' ? 'error' : 'result');
-    const wsState = attributionByWorkspace.get(input.workspace);
-    const matchingResult = getLatestResultEntry(wsState, input.subfamily);
-
-    // Separate error and result attribution strictly:
-    // - Error context uses the latest workspace error ONLY when no newer
-    //   completed attempt (including a successful read retry) superseded it.
-    // - Result context binds strictly to the visible result's compare/restore
-    //   and subfamily so subsequent read/save/export calls or other subfamilies
-    //   never overwrite visible result attribution.
-    let latestRelevant: QciTechnicalAttemptEvent | undefined;
-    if (context === 'error') {
-      if (
-        wsState?.latestError &&
-        (wsState.latestCompletedSeq === undefined ||
-          wsState.latestError.seq > wsState.latestCompletedSeq)
-      ) {
-        latestRelevant = wsState.latestError.event;
-      }
-    } else if (matchingResult) {
-      latestRelevant = matchingResult.event;
-    } else if (
-      input.status === 'blocked_by_contract' &&
-      wsState?.latestError
-    ) {
-      latestRelevant = wsState.latestError.event;
-    }
+    const workspace = attributionByWorkspace.get(input.workspace);
+    const family = workspace?.families.get(input.subfamily ?? 'default');
+    // An unscoped workspace alert (e.g. a failed stock PDF replacement)
+    // describes the attempted source, even when the old result is still visible.
+    const latest = input.subfamily
+      ? family?.latest.event
+      : workspace?.latest?.event;
+    // A blocked visible result still belongs to compare/restore, never to a
+    // subsequent failed upload. A new attempt invalidates a previous error.
+    const latestRelevant =
+      context === 'result'
+        ? family?.result?.event
+        : latest?.kind === 'terminal' &&
+            latest.status !== 'completed' &&
+            latest.status !== 'cancelled' &&
+            (!input.operation || input.operation === latest.operation) &&
+            (!input.code || input.code === latest.code)
+          ? latest
+          : undefined;
 
     const derivedStatus: QciStatus =
       input.status ??
@@ -431,7 +483,9 @@ export function createQciLifecycleStore() {
       status: derivedStatus,
       code: derivedCode,
       engine_version:
-        input.engine_version ?? latestRelevant?.engine_version ?? ENGINE_VERSION,
+        input.engine_version ??
+        latestRelevant?.engine_version ??
+        ENGINE_VERSION,
       format: input.format ?? latestRelevant?.format ?? 'unknown',
       size_bucket:
         input.size_bucket ?? latestRelevant?.size_bucket ?? 'unknown',
@@ -443,9 +497,7 @@ export function createQciLifecycleStore() {
         latestRelevant?.kind === 'terminal' &&
         latestRelevant.example_state !== 'unknown'
           ? latestRelevant.example_state
-          : (input.example_state ??
-            latestRelevant?.example_state ??
-            'unknown'),
+          : (input.example_state ?? latestRelevant?.example_state ?? 'unknown'),
     });
   }
 
@@ -470,68 +522,105 @@ export function createQciLifecycleStore() {
     notify();
   }
 
+  function openScope(input: QciAttemptStartInput) {
+    const handle = start(input);
+    if (!handle) return null;
+    const { workspace, subfamily, operation } = handle;
+    let closed = false;
+    let failure: (QciClassifiedError & { phase: QciPhase }) | undefined;
+    const observed: QciAttemptTerminalOverride = {};
+    const scope: QciLogicalScope = (meta, buckets, genericRead) => {
+      if (closed) return null;
+      // Restoring a PDF register also replays its CSV companions through
+      // stock-read. They belong to this restore, never to a separate upload.
+      const companionRead =
+        workspace === 'stock' && subfamily === 'stock-pdf' &&
+        operation === 'restore' && meta.workspace === workspace &&
+        meta.subfamily === 'default' && meta.operation === 'read';
+      if (
+        !genericRead && !companionRead &&
+        (meta.workspace !== workspace || meta.subfamily !== subfamily)
+      ) {
+        return beginAttempt({ ...meta, ...buckets });
+      }
+      const observe = () => {
+        if (buckets.format !== 'unknown') observed.format = buckets.format;
+        if (buckets.size_bucket !== 'unknown')
+          observed.size_bucket = buckets.size_bucket;
+        if (buckets.row_bucket !== 'unknown')
+          observed.row_bucket = buckets.row_bucket;
+      };
+      return {
+        nonce: handle.nonce,
+        complete() {
+          if (!closed && !failure) observe();
+          return false;
+        },
+        fail(error, override) {
+          if (!closed && !failure) {
+            observe();
+            // Snapshot closed tokens now. Never retain an Error, its cause,
+            // diagnosis, stack or a reference to a mutable override object.
+            const { code, status } = override ?? {};
+            const classified =
+              typeof code === 'string' &&
+              typeof status === 'string' &&
+              Object.hasOwn(QCI_STATUS_CODES, status) &&
+              QCI_STATUS_CODES[status].has(code)
+                ? { code, status }
+                : classifyQciError(error);
+            failure = { ...classified, phase: meta.phase };
+          }
+          return false;
+        },
+      };
+    };
+    return {
+      scope,
+      finish(ok: boolean, error?: unknown) {
+        closed = true;
+        if (failure) handle.fail(null, { ...observed, ...failure });
+        else if (ok) handle.complete(observed);
+        else handle.fail(error, observed);
+      },
+    };
+  }
+
   async function runLogicalOperation<T>(
     input: QciAttemptStartInput,
-    fn: () => Promise<T>,
+    fn: (scope: QciLogicalScope) => Promise<T>,
   ): Promise<T> {
-    if (activeLogicalScope) {
-      return fn();
-    }
-    const handle = beginAttempt(input);
-    const scope: QciLogicalScope = {
-      handle,
-      workspace: input.workspace,
-      operation: input.operation,
-      phase: input.phase,
-      subfamily: input.subfamily ?? 'default',
-    };
-    activeLogicalScope = scope;
-    const bucketOverride = (): QciAttemptTerminalOverride => ({
-      format: scope.observedFormat,
-      size_bucket: scope.observedSizeBucket,
-      row_bucket: scope.observedRowBucket,
-    });
+    let operation: ReturnType<typeof openScope> = null;
     try {
-      const value = await fn();
-      if (scope.firstError) {
-        handle.fail(scope.firstError.error, {
-          ...bucketOverride(),
-          ...scope.firstError.override,
-        });
-      } else {
-        handle.complete(bucketOverride());
+      operation = openScope(input);
+    } catch {
+      // The callback always runs exactly once, even if setup failed.
+    }
+    const finish = (ok: boolean, error?: unknown) => {
+      try {
+        operation?.finish(ok, error);
+      } catch {
+        // Never replace a business result or rejection with an observer fault.
       }
+    };
+    try {
+      const value = await fn(operation?.scope ?? (() => null));
+      finish(true);
       return value;
     } catch (error) {
-      if (scope.firstError) {
-        handle.fail(scope.firstError.error, {
-          ...bucketOverride(),
-          ...scope.firstError.override,
-        });
-      } else {
-        handle.fail(error, bucketOverride());
-      }
+      finish(false, error);
       throw error;
-    } finally {
-      if (activeLogicalScope === scope) {
-        activeLogicalScope = null;
-      }
     }
   }
 
   return {
     beginAttempt,
     runLogicalOperation,
-    getActiveLogicalScope: (): QciLogicalScope | null => activeLogicalScope,
     recordImmediateFailure,
     getLatestForWorkspace,
     buildReportForWorkspace,
     getLogicalOperationCounts,
     clearWorkspace,
-    setActiveWorkspace: (workspace: QciWorkspace) => {
-      activeWorkspace = workspace;
-    },
-    getActiveWorkspace: (): QciWorkspace => activeWorkspace,
     getEvents: (): readonly QciTechnicalAttemptEvent[] => [...events],
     clear: () => {
       events.length = 0;
@@ -544,8 +633,6 @@ export function createQciLifecycleStore() {
       terminalCount = 0;
       deduplicatedCount = 0;
       statusCounts = createEmptyStatusCounts();
-      activeLogicalScope = null;
-      activeWorkspace = 'supplier';
       notify();
     },
     subscribe: (listener: () => void) => {

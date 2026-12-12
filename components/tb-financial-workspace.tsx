@@ -4,7 +4,7 @@ import { useResultFocus } from '@/components/result-focus';
 import { Amount, Figures } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { EvidenceSections } from '@/components/evidence-sections';
@@ -30,7 +30,7 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
-import { workerTask } from '@/lib/reconciliation/client';
+import { runWorkerOperation, workerTaskFor } from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import {
   FINANCIAL_VERSION,
@@ -68,6 +68,8 @@ import {
   useDecisionFocus,
 } from './decision-platform';
 import type { AcceptBlock } from '@/lib/decision-platform';
+
+const workerTask = workerTaskFor({ workspace: 'tb-financial' });
 const emptyScope = (): FinancialScope => ({
   entity: '',
   ledger: '',
@@ -333,7 +335,7 @@ export function FinancialWorkspace({
   async function demo() {
     await perform(
       (signal) =>
-        qciLifecycle.runLogicalOperation(
+        runWorkerOperation(
           {
             workspace: 'tb-financial',
             operation: 'compare',
@@ -341,7 +343,7 @@ export function FinancialWorkspace({
             subfamily: 'default',
             example_state: 'example',
           },
-          async () => {
+          async (workerTask) => {
             const f: SourceFile[] = [];
             for (let i = 0; i < 4; i++)
               f.push(

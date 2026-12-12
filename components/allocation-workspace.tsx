@@ -21,12 +21,16 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import {
+  prepareWorker,
+  runWorkerOperation,
+  workerTaskFor,
+} from '@/lib/reconciliation/client';
 import { parseMoney } from '@/lib/reconciliation/core';
 import { Amount } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { allocationStrip } from '@/lib/alignment-strip';
@@ -57,6 +61,8 @@ import type {
 import { SheetPrint, useSheetPrint } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
 import './workspace-record.css';
+
+const workerTask = workerTaskFor({ workspace: 'allocation' });
 
 type AllocationScopeField = (typeof ALLOCATION_SCOPE_FIELDS)[number];
 // What the card may put in each field (UX-5(d)): the snapshot date takes
@@ -412,7 +418,7 @@ export function AllocationWorkspace({
     invalidate();
     return perform(
       (signal) =>
-        qciLifecycle.runLogicalOperation(
+        runWorkerOperation(
           {
             workspace: 'allocation',
             operation: 'compare',
@@ -420,7 +426,7 @@ export function AllocationWorkspace({
             subfamily: 'default',
             example_state: 'example',
           },
-          async () => {
+          async (workerTask) => {
             const nativeFiles: SourceFile[] = [];
             for (const request of requests)
               nativeFiles.push(await workerTask('read', request, signal));

@@ -1,7 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import {
   ResultIndex,
   useResultParts,
@@ -47,7 +47,11 @@ import {
 } from './bank-statement-workspace';
 import { workspaceCopy } from '@/lib/i18n/workspace';
 import { pageOfRow } from '@/lib/record-page';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import {
+  prepareWorker,
+  runWorkerOperation,
+  workerTaskFor,
+} from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import { money } from '@/lib/reconciliation/core';
 import {
@@ -79,6 +83,8 @@ import './workspace-record.css';
 import { SheetPrint, useSheetPrint } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
 import './bank-workspace.css';
+
+const workerTask = workerTaskFor({ workspace: 'bank' });
 const freshScope = (): BankScope => ({
   ...bankDemoScope,
   entity: '',
@@ -521,7 +527,7 @@ export function BankWorkspace({
                   hidden={mode !== 'movements'}
                   onClick={() =>
                     perform((signal) =>
-                      qciLifecycle.runLogicalOperation(
+                      runWorkerOperation(
                         {
                           workspace: 'bank',
                           operation: 'compare',
@@ -529,7 +535,7 @@ export function BankWorkspace({
                           subfamily: 'default',
                           example_state: 'example',
                         },
-                        async () => {
+                        async (workerTask) => {
                           const sources: SourceFile[] = [];
                           for (const demo of bankDemo())
                             sources.push(await workerTask('read', demo, signal));
@@ -809,6 +815,7 @@ export function BankWorkspace({
               </p>
               <QciDiagnosticReport
                 workspace="bank"
+                subfamily="default"
                 variant="error"
                 exampleState={example.active ? 'example' : 'real'}
               />

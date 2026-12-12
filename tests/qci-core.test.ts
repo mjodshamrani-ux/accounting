@@ -888,7 +888,6 @@ void test('Logical-operation counting, deduplication, and diagnostic attribution
     store,
   );
 
-  store.setActiveWorkspace('supplier');
   await assert.rejects(
     retryClient.request('read', { name: 'retry.csv', buffer: new ArrayBuffer(64) }),
   );
@@ -1045,13 +1044,16 @@ void test('Logical-operation counting, deduplication, and diagnostic attribution
     5000,
     store,
   );
-  store.setActiveWorkspace('ar');
-  const arReadPromise = switchClient.request('read', {
-    name: 'ledger.csv',
-    buffer: new ArrayBuffer(128),
-  });
+  const selected = { workspace: 'ar' as 'ar' | 'clearing' };
+  const arReadPromise = switchClient.request(
+    'read',
+    { name: 'ledger.csv', buffer: new ArrayBuffer(128) },
+    undefined,
+    undefined,
+    selected,
+  );
   // Switch workspace while 'read' is in flight
-  store.setActiveWorkspace('clearing');
+  selected.workspace = 'clearing';
   finishArRead!();
   await assert.rejects(arReadPromise);
 
@@ -1143,7 +1145,6 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
     store,
   );
 
-  store.setActiveWorkspace('supplier');
   await store.runLogicalOperation(
     {
       workspace: 'supplier',
@@ -1152,14 +1153,17 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
       subfamily: 'default',
       example_state: 'example',
     },
-    async () => {
+    async (scope) => {
       for (let i = 0; i < 4; i++) {
-        await multiClient.request('read', {
-          name: `pending-${i}.csv`,
-          buffer: new ArrayBuffer(32),
-        });
+        await multiClient.request(
+          'read',
+          { name: `pending-${i}.csv`, buffer: new ArrayBuffer(32) },
+          undefined,
+          undefined,
+          scope,
+        );
       }
-      await multiClient.request('compare', {});
+      await multiClient.request('compare', {}, undefined, undefined, scope);
     },
   );
 
@@ -1224,15 +1228,16 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
         subfamily: 'default',
         example_state: 'example',
       },
-      async () => {
-        await failMidClient.request('read', {
-          name: 'first.csv',
-          buffer: new ArrayBuffer(32),
-        });
-        await failMidClient.request('read', {
-          name: 'second.csv',
-          buffer: new ArrayBuffer(64),
-        });
+      async (scope) => {
+        for (const [name, size] of [['first.csv', 32], ['second.csv', 64]] as const) {
+          await failMidClient.request(
+            'read',
+            { name, buffer: new ArrayBuffer(size) },
+            undefined,
+            undefined,
+            scope,
+          );
+        }
       },
     ),
   );
@@ -1343,4 +1348,309 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
       code: 'NONE',
     });
   }
+});
+
+const bankOperation = {
+  workspace: 'bank',
+  operation: 'compare',
+  phase: 'compare',
+} as const;
+
+void test('Injected entropy, clock and observer failures preserve the exact callback result and rejection', async (t) => {
+  const store = createQciLifecycleStore();
+  const expected = Object.freeze({ local: true });
+  const failure = new Error('SYNTHETIC_LOCAL_ERROR');
+  let calls = 0;
+  const exercise = async () => {
+    const result = await store.runLogicalOperation(bankOperation, async () => {
+      calls++;
+      return expected;
+    });
+    assert.equal(result, expected);
+    await assert.rejects(
+      store.runLogicalOperation(bankOperation, async () => {
+        calls++;
+        throw failure;
+      }),
+      (error) => error === failure,
+    );
+  };
+
+  const random = t.mock.method(crypto, 'getRandomValues', () => {
+    throw Error('synthetic RNG outage');
+  });
+  await exercise();
+  assert.equal(calls, 2);
+  assert.deepEqual(store.getEvents(), []);
+  random.mock.restore();
+
+  const clock = t.mock.method(performance, 'now', () => {
+    throw Error('synthetic clock outage');
+  });
+  store.subscribe(() => {
+    throw Error('synthetic observer fault');
+  });
+  await exercise();
+  clock.mock.restore();
+  assert.equal(calls, 4);
+  assert.deepEqual(
+    store.getEvents().map((e) => [e.kind, e.status, e.duration_bucket]),
+    [
+      ['started', 'unknown', 'unknown'],
+      ['terminal', 'completed', 'unknown'],
+      ['started', 'unknown', 'unknown'],
+      ['terminal', 'unknown', 'unknown'],
+    ],
+  );
+});
+
+void test('Missing entropy cannot recycle stale failures or results across an unobserved retry', async (t) => {
+  const store = createQciLifecycleStore();
+  const fault = tagQciError(new Error(), 'WORKER_TIMEOUT', 'timeout');
+  const late = store.beginAttempt({ ...bankOperation, format: 'pdf' });
+  store.beginAttempt({ ...bankOperation, format: 'xlsx' }).complete();
+  store.beginAttempt({ ...bankOperation, subfamily: 'bank-adjustment' }).fail(fault);
+  store.beginAttempt(bankOperation).fail(fault);
+  const count = store.getEvents().length;
+  t.mock.method(crypto, 'getRandomValues', () => {
+    throw Error('synthetic RNG outage');
+  });
+  const error = { workspace: 'bank', category_code: 'error_report' } as const;
+  const result = { workspace: 'bank', category_code: 'wrong_match' } as const;
+  store.beginAttempt({ ...bankOperation, operation: 'read', phase: 'read' }).complete();
+  assert.equal(store.buildReportForWorkspace(error).code, 'UNKNOWN');
+  assert.equal(store.buildReportForWorkspace(result).format, 'xlsx');
+  await store.runLogicalOperation(bankOperation, async () => true);
+  assert.equal(store.getEvents().length, count);
+  late.complete();
+  assert.equal(store.getLatestForWorkspace('bank'), undefined);
+  assert.equal(store.buildReportForWorkspace(result).format, 'unknown');
+  assert.equal(store.buildReportForWorkspace({ ...error, subfamily: 'default' }).code, 'UNKNOWN');
+  assert.equal(store.buildReportForWorkspace({ ...error, subfamily: 'bank-adjustment' }).code, 'WORKER_TIMEOUT');
+});
+
+void test('Explicit scopes isolate overlapping, nested and unrelated requests and freeze the first failure at the failing step', async () => {
+  const store = createQciLifecycleStore();
+  const first = Promise.withResolvers<void>();
+  const second = Promise.withResolvers<void>();
+  const messages: string[][] = [];
+  const client = createWorkerClient(
+    () => makeMockPort((msg, port) => {
+      messages.push(Object.keys(msg).sort());
+      emitMsg(port, {
+        channel: WORKER_CHANNEL,
+        id: msg.id,
+        action: msg.action,
+        ok: false,
+        error: 'SYNTHETIC_RAW_STACK',
+        readiness: { code: 'FORMAT_INVALID', source: 'SYNTHETIC_PRIVATE' },
+      });
+    }),
+    5000,
+    store,
+  );
+  const original = store.runLogicalOperation(bankOperation, async (scope) => {
+    await first.promise;
+    const request = client.request('read', {
+      name: 'SYNTHETIC_ORIGINAL.csv',
+      buffer: new ArrayBuffer(500),
+    }, undefined, undefined, scope);
+    await assert.rejects(request, (error: unknown) => {
+      assert.ok(error instanceof Error);
+      // A scope retaining the Error until terminal settlement would change
+      // the original classification when this same instance is retagged.
+      tagQciError(error, 'WORKER_CRASH', 'worker_fault');
+      return true;
+    });
+    await assert.rejects(
+      client.request('read', {
+        name: 'SYNTHETIC_LATER.xlsx',
+        buffer: new ArrayBuffer(200_000),
+      }, undefined, undefined, scope),
+    );
+    return 'recovered';
+  });
+  const replacement = store.runLogicalOperation(
+    { ...bankOperation, subfamily: 'bank-adjustment' },
+    async (scope) => {
+      await second.promise;
+      await store.runLogicalOperation(
+        { ...bankOperation, workspace: 'ar' },
+        async () => 'nested',
+      );
+      const signal = AbortSignal.abort();
+      await assert.rejects(
+        client.request('read', { name: 'SYNTHETIC.pdf' }, signal, undefined, scope),
+      );
+    },
+  );
+  // Neither operation may absorb a separate same-workspace request.
+  await assert.rejects(
+    client.request('bank-export', {}, AbortSignal.abort()),
+  );
+  first.resolve();
+  assert.equal(await original, 'recovered');
+  second.resolve();
+  await replacement;
+  const events = store.getEvents();
+  assert.equal(events.length, 8);
+  assert.equal(new Set(events.map((e) => e.attempt_nonce)).size, 4);
+  assert.deepEqual(messages, Array(2).fill(['action', 'channel', 'id', 'payload']));
+  assert.deepEqual(
+    events.filter((event) => event.kind === 'terminal').map((e) =>
+      [e.workspace, e.subfamily, e.operation, e.phase, e.code, e.format],
+    ),
+    [
+      ['bank', 'default', 'export', 'export', 'REQUEST_CANCELLED', 'unknown'],
+      ['bank', 'default', 'compare', 'read', 'FORMAT_INVALID', 'csv'],
+      ['ar', 'default', 'compare', 'compare', 'NONE', 'unknown'],
+      ['bank', 'bank-adjustment', 'compare', 'read', 'REQUEST_CANCELLED', 'pdf'],
+    ],
+  );
+  assert.equal(events[4].size_bucket, '<=100KiB');
+  assert.equal(JSON.stringify(events).includes('SYNTHETIC'), false);
+  assert.equal('getActiveLogicalScope' in store, false);
+});
+
+void test('Stock PDF restore owns its CSV companion reads without absorbing other tasks', async () => {
+  const store = createQciLifecycleStore();
+  const restore = {
+    workspace: 'stock',
+    subfamily: 'stock-pdf',
+    operation: 'restore',
+    phase: 'restore',
+  } as const;
+  const buckets = (name: string) =>
+    extractSafePayloadBuckets({ name, buffer: new ArrayBuffer(64) });
+  const failure = tagQciError(new Error(), 'READ_FAILED', 'internal_fault');
+  await assert.rejects(
+    store.runLogicalOperation(restore, async (scope) => {
+      const step = (action: string, name: string) =>
+        scope(mapWorkerActionToQci(action), buckets(name), false);
+      step('stock-pdf-restore', 'session.json')?.complete();
+      step('stock-pdf-read', 'register.pdf')?.complete();
+      step('stock-read', 'map.csv')?.complete();
+      step('stock-read', 'policy.csv')?.fail(failure);
+      throw failure;
+    }),
+    (error) => error === failure,
+  );
+  const events = store.getEvents();
+  assert.equal(events.length, 2);
+  assert.equal(events[0].attempt_nonce, events[1].attempt_nonce);
+  const alert = store.buildReportForWorkspace({
+    workspace: 'stock', category_code: 'error_report',
+  });
+  assert.deepEqual(
+    [alert.subfamily, alert.operation, alert.phase, alert.format, alert.code],
+    ['stock-pdf', 'restore', 'read', 'csv', 'READ_FAILED'],
+  );
+
+  store.clear();
+  await store.runLogicalOperation(restore, async (scope) => {
+    for (const action of ['stock-reconcile', 'asset-read']) {
+      scope(mapWorkerActionToQci(action), buckets('other.csv'), false)?.complete();
+    }
+  });
+  assert.deepEqual(store.getLogicalOperationCounts().byWorkspace, {
+    stock: { started: 2, terminal: 2 },
+    assets: { started: 1, terminal: 1 },
+  });
+});
+
+void test('Independent family attribution resists reversed settlements, failed replacements, cancellation and clearing', () => {
+  const store = createQciLifecycleStore();
+  const fault = tagQciError(new Error(), 'WORKER_TIMEOUT', 'timeout');
+  const other = { ...bankOperation, subfamily: 'bank-adjustment' } as const;
+  const report = (subfamily: 'default' | 'bank-adjustment') =>
+    store.buildReportForWorkspace({
+      workspace: 'bank',
+      subfamily,
+      category_code: 'error_report',
+    });
+  const old = store.beginAttempt({ ...bankOperation, format: 'pdf' });
+  store.beginAttempt(other).fail(fault);
+  assert.equal(report('default').code, 'UNKNOWN');
+  store.beginAttempt({ ...bankOperation, format: 'csv' }).complete();
+  old.fail(fault);
+  assert.equal(report('default').code, 'UNKNOWN');
+  assert.equal(report('bank-adjustment').code, 'WORKER_TIMEOUT');
+  const retry = store.beginAttempt(other);
+  assert.equal(report('bank-adjustment').code, 'UNKNOWN');
+  retry.fail(tagQciError(new Error(), 'REQUEST_CANCELLED', 'cancelled'));
+  assert.equal(report('bank-adjustment').code, 'UNKNOWN');
+
+  const olderResult = store.beginAttempt({ ...bankOperation, format: 'xlsx' });
+  store.beginAttempt({
+    ...bankOperation, operation: 'restore', phase: 'restore', format: 'json',
+  }).complete();
+  olderResult.complete();
+  const result = store.buildReportForWorkspace({
+    workspace: 'bank', category_code: 'wrong_match', subfamily: 'default',
+  });
+  assert.equal(result.operation, 'restore');
+  assert.equal(result.format, 'json');
+  assert.equal(store.getLatestForWorkspace('bank')?.operation, 'restore');
+  assert.ok(Object.isFrozen(store.getLatestForWorkspace('bank')));
+
+  store.beginAttempt({ ...other, format: 'pdf' }).fail(fault);
+  const blocked = store.buildReportForWorkspace({
+    workspace: 'bank',
+    subfamily: 'bank-adjustment',
+    category_code: 'balance_issue',
+    status: 'blocked_by_contract',
+    code: 'READ_FAILED',
+  });
+  assert.equal(blocked.operation, 'unknown');
+  assert.equal(blocked.format, 'unknown');
+  const pending = store.beginAttempt(bankOperation);
+  store.clearWorkspace('bank');
+  store.beginAttempt(other).complete();
+  assert.equal(pending.fail(fault), false);
+  assert.equal(report('default').code, 'UNKNOWN');
+  const stale = store.beginAttempt(bankOperation);
+  store.clear();
+  assert.equal(stale.complete(), false);
+  assert.deepEqual(store.getEvents(), []);
+});
+
+void test('Observers do not invoke getters or custom iterators, and a rejected replacement keeps its own family', async () => {
+  let observed = 0;
+  const poison = () => {
+    observed++;
+    throw Error('SYNTHETIC_PRIVATE');
+  };
+  const files = [{ name: 'SYNTHETIC.csv', buffer: new ArrayBuffer(64) }];
+  Object.defineProperty(files, Symbol.iterator, { value: poison });
+  const payload = Object.defineProperty({ files }, 'name', { get: poison });
+  assert.deepEqual(extractSafePayloadBuckets(payload), {
+    format: 'csv', size_bucket: '<=100KiB', row_bucket: 'unknown',
+  });
+  const err = Object.defineProperty(new Error(), 'readiness', { get: poison });
+  assert.deepEqual(classifyQciError(err), { code: 'UNKNOWN', status: 'unknown' });
+  assert.equal(observed, 0);
+  const store = createQciLifecycleStore();
+  const client = createWorkerClient(() => { throw err; }, undefined, store);
+  await assert.rejects(
+    client.request('read', {}, undefined, undefined, {
+      workspace: 'bank', subfamily: 'bank-adjustment',
+    }),
+    (error) => error === err,
+  );
+  const alert = store.buildReportForWorkspace({
+    workspace: 'bank', category_code: 'error_report', subfamily: 'bank-adjustment',
+  });
+  assert.equal(alert.code, 'WORKER_CRASH');
+  assert.equal(alert.subfamily, 'bank-adjustment');
+  store.beginAttempt({ ...bankOperation, workspace: 'stock' }).complete();
+  recordQciPreReadRejection({
+    workspace: 'stock', subfamily: 'stock-pdf',
+    file: { name: 'SYNTHETIC.pdf', size: 2000 }, maxBytes: 1024, store,
+  });
+  const replacement = store.buildReportForWorkspace({
+    workspace: 'stock', category_code: 'error_report',
+  });
+  assert.equal(replacement.subfamily, 'stock-pdf');
+  assert.equal(replacement.code, 'INPUT_FILE_LIMIT');
+  assert.equal(observed, 0);
 });

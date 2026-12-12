@@ -20,10 +20,14 @@ import './bank-adjustment-workspace.css';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import { bankAdjustmentCopy } from '@/lib/i18n/bank-adjustment';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import {
+  prepareWorker,
+  runWorkerOperation,
+  workerTaskFor,
+} from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
-import { qciLifecycle, recordQciPreReadRejection } from '@/lib/qci/index';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { money } from '@/lib/reconciliation/core';
 import { type BankInput, type BankResult } from '@/lib/reconciliation/bank';
 import {
@@ -46,6 +50,11 @@ import {
   bankDemoScope,
 } from '@/lib/reconciliation/bank-demo';
 import { adjustmentDemoSources } from '@/lib/reconciliation/bank-adjustment-demo';
+
+const workerTask = workerTaskFor({
+  workspace: 'bank',
+  subfamily: 'bank-adjustment',
+});
 const bankKey = (b: BankInput | null) =>
   b
     ? JSON.stringify([
@@ -387,7 +396,7 @@ export function BankAdjustmentWorkspace({
             <WorkspaceExampleButton
               onClick={() =>
                 perform((signal) =>
-                  qciLifecycle.runLogicalOperation(
+                  runWorkerOperation(
                     {
                       workspace: 'bank',
                       operation: 'compare',
@@ -395,7 +404,7 @@ export function BankAdjustmentWorkspace({
                       subfamily: 'bank-adjustment',
                       example_state: 'example',
                     },
-                    async () => {
+                    async (workerTask) => {
                       const f: SourceFile[] = [];
                       for (const [i, text] of adjustmentDemoSources.entries())
                         f.push(

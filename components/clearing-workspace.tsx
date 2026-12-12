@@ -30,7 +30,7 @@ import { useI18n } from '@/lib/i18n/context';
 import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { clearingSelection, noteReady } from '@/lib/decision-platform';
 import { pageOfRow } from '@/lib/record-page';
-import { workerTask, prepareWorker } from '@/lib/reconciliation/client';
+import { workerTaskFor, prepareWorker } from '@/lib/reconciliation/client';
 import { money } from '@/lib/reconciliation/core';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import type {
@@ -63,6 +63,8 @@ import type {
 import { SheetPrint, useSheetPrint } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
 import './clearing-workspace.css';
+
+const workerTask = workerTaskFor({ workspace: 'clearing' });
 
 const freshReading = (): ClearingReading => ({
   sheet: 0,

@@ -145,18 +145,26 @@ export function QciDiagnosticReport({
 
   const handleDownload = () => {
     if (!serialized) return;
-    const blob = new Blob([serialized], {
-      type: 'application/json;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `tarasuf-diagnostic-${safeDownloadWorkspace}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setFeedback('downloaded');
+    try {
+      const blob = new Blob([serialized], {
+        type: 'application/json;charset=utf-8',
+      });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      try {
+        link.href = url;
+        link.download = `tarasuf-diagnostic-${safeDownloadWorkspace}.json`;
+        document.body.appendChild(link);
+        link.click();
+        setFeedback('downloaded');
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch {
+      // The preview remains usable when local downloads are unavailable.
+      setFeedback('idle');
+    }
   };
 
   const reasonOptions: ReadonlyArray<{

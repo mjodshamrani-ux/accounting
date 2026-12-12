@@ -43,6 +43,8 @@ jobs:
           RUNNING_SESSION_REPORT_DIR: ${{ runner.temp }}/running-balance-session
       - name: Verify QCI-1 schema, lifecycle, deduplication, and privacy canaries
         run: pnpm test:qci
+      - name: Verify QCI-2 isolated gateway, authorization, migrations, retention and erasure
+        run: pnpm test:qci:gateway
       - run: pnpm test:mutation-runner
       - name: Check every mutation and fault anchor once, after a planted self-test
         run: pnpm test:mutation-anchors
@@ -322,6 +324,8 @@ jobs:
         run: pnpm test:browser:review-platform
       - name: Verify QCI-1 local diagnostic report preview, empty-file classification, workspace isolation, and privacy canaries across all twelve workspaces
         run: pnpm test:browser:qci
+      - name: Verify QCI-2 synthetic UI, consent and financial bundle isolation
+        run: pnpm test:browser:qci:gateway
       - name: Verify native Chrome section families and qualified currencies
         env:
           MIZAN_CHROMIUM: /usr/bin/google-chrome

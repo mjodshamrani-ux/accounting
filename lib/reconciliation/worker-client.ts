@@ -26,6 +26,7 @@ import {
   tagQciError,
   type QciAttemptHandle,
   type QciLifecycleStore,
+  type QciWorkerContext,
 } from '../qci/index.ts';
 export type WorkerPort = Pick<
   Worker,
@@ -71,54 +72,26 @@ export function createWorkerClient(
     payload: unknown,
     signal?: AbortSignal,
     onProgress?: (progress: ProcessingProgress) => void,
+    context?: QciWorkerContext,
   ): Promise<T> {
     return new Promise((resolve, reject) => {
-      const qciMeta = mapWorkerActionToQci(action);
       const startQciAttempt = (): QciAttemptHandle | null => {
-        if (!qciStore || qciMeta.isControlOnly) return null;
+        if (!qciStore) return null;
         try {
+          const meta = mapWorkerActionToQci(action);
+          if (meta.isControlOnly) return null;
           const buckets = extractSafePayloadBuckets(payload);
-          const workspace =
-            action === 'read' ? qciStore.getActiveWorkspace() : qciMeta.workspace;
-          const activeScope = qciStore.getActiveLogicalScope?.();
-          if (activeScope && activeScope.workspace === workspace) {
-            const recordBuckets = () => {
-              if (buckets.format !== 'unknown')
-                activeScope.observedFormat = buckets.format;
-              if (buckets.size_bucket !== 'unknown')
-                activeScope.observedSizeBucket = buckets.size_bucket;
-              if (buckets.row_bucket !== 'unknown')
-                activeScope.observedRowBucket = buckets.row_bucket;
-            };
-            return {
-              nonce: activeScope.handle.nonce,
-              complete() {
-                recordBuckets();
-                return false;
-              },
-              fail(error, override) {
-                recordBuckets();
-                if (!activeScope.firstError) {
-                  activeScope.firstError = {
-                    error,
-                    override: {
-                      ...override,
-                      phase: override?.phase ?? qciMeta.phase,
-                    },
-                  };
-                }
-                return false;
-              },
-            };
-          }
+          if (typeof context === 'function')
+            return context(meta, buckets, action === 'read');
+          // Generic reads have no domain in their wire action. Their caller,
+          // never a mutable active tab, identifies the originating workspace.
+          const read = action === 'read' ? context : undefined;
           return qciStore.beginAttempt({
-            workspace,
-            operation: qciMeta.operation,
-            phase: qciMeta.phase,
-            subfamily: qciMeta.subfamily,
-            format: buckets.format,
-            size_bucket: buckets.size_bucket,
-            row_bucket: buckets.row_bucket,
+            workspace: read?.workspace ?? meta.workspace,
+            operation: meta.operation,
+            phase: meta.phase,
+            subfamily: read?.subfamily ?? meta.subfamily,
+            ...buckets,
           });
         } catch {
           return null;
@@ -160,9 +133,7 @@ export function createWorkerClient(
       }
       const qciAttempt = startQciAttempt();
       const rejectEarlyBinding = (error: unknown) => {
-        if (error instanceof Error) {
-          tagQciError(error, 'REQUEST_BINDING_INVALID', 'validation_failed');
-        }
+        tagQciError(error, 'REQUEST_BINDING_INVALID', 'validation_failed');
         settleQciFail(qciAttempt, error, {
           status: 'validation_failed',
           code: 'REQUEST_BINDING_INVALID',
@@ -287,9 +258,7 @@ export function createWorkerClient(
       try {
         if (!cached) cached = create();
       } catch (error) {
-        if (error instanceof Error) {
-          tagQciError(error, 'WORKER_CRASH', 'worker_fault');
-        }
+        tagQciError(error, 'WORKER_CRASH', 'worker_fault');
         settleQciFail(qciAttempt, error, {
           code: 'WORKER_CRASH',
           status: 'worker_fault',

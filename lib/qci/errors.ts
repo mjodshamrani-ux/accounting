@@ -1,6 +1,10 @@
 import { ImportDiagnosticError } from '../reconciliation/import-diagnostics.ts';
-import { isInputReadinessRejection } from '../reconciliation/input-readiness.ts';
-import { QCI_STATUS_CODES, type QciErrorCode, type QciStatus } from './schema.ts';
+import { InputReadinessError } from '../reconciliation/input-readiness.ts';
+import {
+  QCI_STATUS_CODES,
+  type QciErrorCode,
+  type QciStatus,
+} from './schema.ts';
 
 export type QciClassifiedError = Readonly<{
   code: QciErrorCode;
@@ -17,13 +21,16 @@ type InternalClassification =
 // existing callers, assertions, and structuredClone boundaries.
 const taggedErrors = new WeakMap<Error, InternalClassification>();
 
-export function tagQciError<E extends Error>(
+export function tagQciError<E>(
   error: E,
   code: QciErrorCode,
   status: QciStatus,
 ): E {
   try {
+    if (!(error instanceof Error)) return error;
     if (
+      typeof status === 'string' &&
+      typeof code === 'string' &&
       Object.hasOwn(QCI_STATUS_CODES, status) &&
       QCI_STATUS_CODES[status].has(code)
     ) {
@@ -71,16 +78,27 @@ export function classifyQciError(error: unknown): QciClassifiedError {
         return { code: tagged.code, status: tagged.status };
       }
       if (error instanceof ImportDiagnosticError) {
-        return {
-          code: error.diagnosis.code,
-          status: 'blocked_by_contract',
-        };
+        const diagnosis: unknown = Object.getOwnPropertyDescriptor(
+          error,
+          'diagnosis',
+        )?.value;
+        if (diagnosis && typeof diagnosis === 'object') {
+          const code: unknown = Object.getOwnPropertyDescriptor(
+            diagnosis,
+            'code',
+          )?.value;
+          if (
+            code === 'PDF_IMAGE_CONTENT' ||
+            code === 'PDF_NO_EXTRACTABLE_TEXT'
+          )
+            return { code, status: 'blocked_by_contract' };
+        }
       }
-      if (isInputReadinessRejection(error)) {
-        return {
-          code: error.readiness.code,
-          status: 'blocked_by_contract',
-        };
+      if (error instanceof InputReadinessError) {
+        const code = extractWorkerReadinessCode(
+          Object.getOwnPropertyDescriptor(error, 'readiness')?.value,
+        );
+        if (code) return { code, status: 'blocked_by_contract' };
       }
     }
   } catch {
@@ -99,7 +117,10 @@ export function extractWorkerReadinessCode(
   try {
     if (!readiness || typeof readiness !== 'object' || Array.isArray(readiness))
       return null;
-    const code = (readiness as Record<string, unknown>).code;
+    const code: unknown = Object.getOwnPropertyDescriptor(
+      readiness,
+      'code',
+    )?.value;
     if (code === 'FORMAT_INVALID' || code === 'FORMAT_AMBIGUOUS_UNRESOLVED') {
       return code;
     }
