@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
-  QCI_EXAMPLE_STATES, QCI_FORMATS, QCI_PHASES, QCI_SUBFAMILIES, QCI_WORKSPACES,
+  QCI_REPORT_RELEASES_V1, supportsQciReportRelease, QCI_EXAMPLE_STATES, QCI_FORMATS, QCI_PHASES, QCI_SUBFAMILIES, QCI_WORKSPACES,
 } from '../../lib/qci/schema.ts';
 import { atLeast, canGroup, command, nextSteps, record, requireValue, retention, risk } from './policy.mjs';
 
@@ -62,6 +62,7 @@ function advance(db, issue, input, day) {
   if (status === 'reproduction') requireValue(issue.owner === 'founder', 'conflict');
   if (status === 'root_cause') requireValue(issue.classification !== 'unknown', 'conflict');
   if (status === 'monitoring') {
+    requireValue(QCI_REPORT_RELEASES_V1.some(release => release.app === input.fixedVersion), 'conflict');
     const affected = db.prepare('SELECT DISTINCT app_version FROM reports WHERE issue=?').all(id);
     requireValue(affected.length && affected.every(row =>
       atLeast(input.fixedVersion, row.app_version)), 'conflict');
@@ -146,8 +147,8 @@ export function update(db, data, day) {
 const filters = {
   workspace: QCI_WORKSPACES, phase: QCI_PHASES, subfamily: QCI_SUBFAMILIES,
   format: QCI_FORMATS, example_state: QCI_EXAMPLE_STATES,
-  app_version: /^\d{1,6}\.\d{1,6}\.\d{1,6}$/,
-  engine_version: /^(?:unknown|\d{1,6}\.\d{1,6}\.\d{1,6}(?:-experimental)?)$/,
+  app_version: QCI_REPORT_RELEASES_V1.map(release => release.app),
+  engine_version: [...QCI_REPORT_RELEASES_V1.map(release => release.engine), 'unknown'],
 };
 const iso = day => new Date(day * 86400000).toISOString().slice(0, 10);
 export function list(db, data, day) {
@@ -158,9 +159,12 @@ export function list(db, data, day) {
   for (const [key, value] of Object.entries(selection)) {
     requireValue(Object.hasOwn(filters, key) && typeof value === 'string');
     const domain = filters[key];
-    requireValue(Array.isArray(domain) ? domain.includes(value) : domain.test(value));
+    requireValue(domain.includes(value));
     terms.push(key + '=?'); // only literal identifiers present in filters
     params.push(value);
+  }
+  if (selection.app_version && selection.engine_version) {
+    requireValue(supportsQciReportRelease(selection.app_version, selection.engine_version));
   }
   const where = terms.join(' AND ');
   // Select a representative *matching* report. Counts, dates and private refs
@@ -169,7 +173,8 @@ export function list(db, data, day) {
     SELECT issue,count(*) AS count,min(createdDay) AS firstDay,max(createdDay) AS lastDay,
            max(rowid) AS latest FROM reports WHERE ${where} GROUP BY issue
   ) SELECT i.*,f.count,f.firstDay,f.lastDay,r.workspace,r.subfamily,r.phase,r.operation,r.code,
-           r.category_code,r.contract_version,r.app_version,r.engine_version,r.format,r.example_state
+           r.category_code,r.contract_version,r.app_version,r.engine_version,r.format,r.example_state,
+           r.v,r.purpose,r.status AS report_status,r.size_bucket,r.row_bucket,r.duration_bucket
     FROM filtered f JOIN issues i ON i.id=f.issue JOIN reports r ON r.rowid=f.latest
     ORDER BY i.status='closed', i.severity, i.status='reopened' DESC, i.impact='financial' DESC,
              i.confidence='verified' DESC, i.confidence='reproduced' DESC, f.count DESC, f.lastDay DESC, i.id

@@ -69,11 +69,12 @@ export function participantRoutes({ submit, track, remove }, controls, now) {
       run(raw, headers) {
         if (!controls.intake) return [503];
         const nonce = headers['idempotency-key'];
-        if (headers['x-qci-consent'] !== 'report-v1' || !/^[0-9a-f]{32}$/.test(nonce)) return [400];
+        const verifier = headers['x-qci-verifier'];
+        if (headers['x-qci-consent'] !== 'report-v1' || !nonce || !verifier) return [400];
         const report = parseAndValidateQciReportJson(raw);
         if (!report.ok) return [400];
-        const { id, secret } = submit(report.value, nonce);
-        return [201, { id, secret }];
+        const { created } = submit(report.value, nonce, verifier);
+        return [created ? 201 : 200, { accepted: true }];
       },
     }],
     ['/api/track', lookup(track, false)],

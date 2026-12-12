@@ -3,7 +3,7 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const forbidden = /\/api\/(?:login|logout|issues|update|report|track|delete|technical)|x-qci-(?:consent|csrf|assertion)|idempotency-key|\/admin\.js|\/report\.js|node:sqlite|followup_secrets|بلاغات تراصف/i;
+const forbidden = /\/api\/(?:login|logout|issues|update|report|track|delete|technical)|receipt-v2|x-qci-(?:consent|csrf|assertion|verifier)|idempotency-key|\/admin\.js|\/report\.js|node:sqlite|followup_secrets|بلاغات تراصف/i;
 function inspect(path, content) {
   assert.doesNotMatch(path, /(?:^|\/)(?:qci|admin|report)(?:\/|\.|$)/i);
   assert.doesNotMatch(content, forbidden, 'Gateway code leaked into ' + path);

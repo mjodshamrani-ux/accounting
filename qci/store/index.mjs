@@ -28,13 +28,32 @@ function maintain(db, day, now, restore) {
   db.prepare('UPDATE ledger.identity SET latestDay=? WHERE singleton=1').run(day);
 }
 
-function submit(db, report, nonce, day, now, limit) {
+// A retry is an acknowledgement only. A receipt verifier cannot be used as
+// a tracking secret. Expired keys cannot recreate deleted reports after GC.
+function submit(db, report, key, verifier, day, now, limit) {
   const result = validateQciDiagnosticReport(report);
-  requireValue(result.ok && typeof nonce === 'string' && /^[0-9a-f]{32}$/.test(nonce));
+  requireValue(result.ok && typeof key === 'string' && typeof verifier === 'string' &&
+    /^[0-9a-f]{64}$/.test(verifier));
+  const match = /^v2\.(0|[1-9]\d{0,7})\.[0-9a-f]{32}$/.exec(key);
+  requireValue(match);
+  const issued = Number(match[1]);
+  requireValue(issued <= day && day <= issued + 1, 'conflict');
   const data = result.value;
+  const id = digest('receipt-v2', key).subarray(0, 16).toString('base64url');
+  const lookup = digest('lookup', id);
+  const proof = Buffer.from(verifier, 'hex');
   const replay = db.prepare(`INSERT INTO ledger.nonces(digest,expires) VALUES(?,?)
-                             ON CONFLICT(digest) DO NOTHING`).run(digest('request', nonce), now + DAY);
-  requireValue(replay.changes === 1, 'conflict');
+                             ON CONFLICT(digest) DO NOTHING`).run(digest('request', key), now + DAY);
+  if (!replay.changes) {
+    const existing = db.prepare(`SELECT f.digest,r.* FROM followup_secrets f
+      JOIN reports r ON f.ref=r.ref WHERE f.lookup=?`).get(lookup);
+    requireValue(existing && timingSafeEqual(proof, existing.digest) &&
+      Object.keys(data).every(field => data[field] === existing[field]), 'conflict');
+    return { created: false };
+  }
+  // A fresh admission must belong to today's UTC window. A committed one
+  // can be acknowledged across midnight for 24h without extending retention.
+  requireValue(issued === day, 'conflict');
   const charge = db.prepare(`INSERT INTO ledger.budget(day,used) VALUES(?,1)
                              ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<?`).run(day, limit);
   requireValue(charge.changes === 1, 'limited');
@@ -43,11 +62,9 @@ function submit(db, report, nonce, day, now, limit) {
   db.prepare(`INSERT INTO reports(ref,erasure,issue,createdDay,v,purpose,consent,${fields.join(',')})
               VALUES(?,?,?,?,1,'report','report-v1',${fields.map(() => '?').join(',')})`)
     .run(ref, randomBytes(32), issue, day, ...fields.map(field => data[field]));
-  const id = token();
-  const secret = token(32);
   db.prepare('INSERT INTO followup_secrets(lookup,digest,ref) VALUES(?,?,?)')
-    .run(digest('lookup', id), digest('followup', id, secret), ref);
-  return { id, secret };
+    .run(lookup, proof, ref);
+  return { created: true };
 }
 
 function authorize(db, id, secret) {
@@ -79,7 +96,7 @@ export function openStore({ filename = ':memory:', now = Date.now, dailyLimit = 
     throw error;
   }
   return Object.freeze({
-    submit: (report, nonce) => execute((day, time) => submit(db, report, nonce, day, time, dailyLimit)),
+    submit: (report, key, verifier) => execute((day, time) => submit(db, report, key, verifier, day, time, dailyLimit)),
     track: (id, secret) => execute(() => {
       const row = authorize(db, id, secret);
       return row ? { status: row.status } : null;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { syntheticReceipt } from '../ui/seed.mjs';
 import { chmodSync, copyFileSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +11,12 @@ import { atLeast } from './policy.mjs';
 
 const DAY = 86400000;
 const START = Date.UTC(2026, 11, 12, 15);
-const nonce = () => randomBytes(16).toString('hex');
+const nonce = () => syntheticReceipt(START).key;
+function participant(store, report, time, key) {
+  const receipt = syntheticReceipt(time, key);
+  store.submit(report, receipt.key, receipt.verifier);
+  return { id: receipt.id, secret: receipt.secret };
+}
 const diagnostic = buildQciDiagnosticReport({
   workspace: 'bank', phase: 'read', operation: 'read', subfamily: 'bank-sheet',
   category_code: 'file_read_issue', status: 'internal_fault', code: 'READ_FAILED',
@@ -32,7 +37,7 @@ function setup(t, options = {}) {
   let time = START;
   const store = openStore({ now: () => time, ...options });
   t.after(store.close);
-  const add = (fields = {}, key = nonce()) => store.submit({ ...diagnostic, ...fields }, key);
+  const add = (fields = {}, key) => participant(store, { ...diagnostic, ...fields }, time, key);
   const all = () => store.list({ days: 90 });
   function change(mutation, { id, revision } = all()[0]) {
     return store.update({ id, revision, ...mutation });
@@ -54,7 +59,7 @@ await test('strict report-only storage rejects planted fields, conflicting evide
   const { store, add, all } = setup(t);
   let read = false;
   const trap = { ...diagnostic, get status() { read = true; return 'internal_fault'; } };
-  assert.throws(() => store.submit(trap, nonce()), error('invalid'));
+  assert.throws(() => participant(store, trap, START), error('invalid'));
   assert.equal(read, false);
   for (const attack of [
     { purpose: 'technical' }, { note: 'PRIVATE-CANARY' }, { code: 'WORKER_TIMEOUT' },
@@ -124,10 +129,12 @@ await test('quota, replay and rollover across writers, rejected admissions never
   assert.throws(() => add({}, rejected), error('limited'));
   advanceTime(DAY - 1);
   assert.equal(store.budget().used, 0);
-  add({}, rejected);
+  assert.throws(() => add({}, rejected), error('conflict')); // yesterday, never committed
+  add();
   assert.throws(() => add({}, key), error('conflict'));
   advanceTime(1);
-  add({}, key);
+  assert.throws(() => add({}, key), error('conflict'));
+  add();
   assert.equal(store.budget().used, 2);
   assert.throws(() => other.store.budget(), error('invalid'));
 });
@@ -285,13 +292,21 @@ await test('older-version reports cannot reopen a newer release, comparisons are
   const { add, all, change } = setup(t);
   assert.equal(atLeast('1.9.0', '1.10.0'), false);
   assert.equal(atLeast('1.0.0', '0.999.99'), true);
-  add();
+  const prior = { app_version: '0.4.61' };
+  add(prior);
   for (const transition of repair.slice(0, -1)) change(transition);
-  assert.throws(() => change(advance('monitoring', { fixedVersion: '0.0.0' })), error('conflict'));
-  change(advance('monitoring', { fixedVersion: '999.1.0' }));
-  add();
+  for (const fixedVersion of ['0.0.0', '999.1.0']) {
+    assert.throws(() => change(advance('monitoring', { fixedVersion })), error('conflict'));
+  }
+  change(advance('monitoring', { fixedVersion: '0.4.62' }));
+  add(prior);
   assert.equal(all().length, 2);
   assert.ok(all().every(x => x.recurrences === 0));
+  add();
+  const reopened = all().find(x => x.status === 'reopened');
+  assert.equal(reopened.recurrences, 1);
+  assert.equal(reopened.app_version, '0.4.62');
+  assert.equal(reopened.count, 2);
 });
 
 await test('manual merges cannot mix examples, unknown provenance and real reports or invalidate either group on failure', t => {
@@ -347,8 +362,8 @@ await test('restoring a pre-closure, pre-erasure snapshot cannot revive a capabi
   const config = { filename, now: () => time };
   const snapshot = filename + '.before';
   const first = openStore(config);
-  const a = first.submit(diagnostic, nonce());
-  const b = first.submit(diagnostic, nonce());
+  const a = participant(first, diagnostic, time);
+  const b = participant(first, diagnostic, time);
   first.close();
   copyFileSync(filename, snapshot);
   const second = openStore(config);
@@ -357,7 +372,7 @@ await test('restoring a pre-closure, pre-erasure snapshot cannot revive a capabi
     second.update({ id, revision, ...transition });
   }
   second.remove(a.id, a.secret);
-  const c = second.submit(diagnostic, nonce());
+  const c = participant(second, diagnostic, time);
   second.close();
   copyFileSync(snapshot, filename);
   const recovered = openStore(config);
@@ -393,7 +408,7 @@ await test('migration is private and idempotent, missing, mismatched or future l
   for (const name of [filename, ledger]) {
     assert.equal(statSync(name).mode & 0o777, 0o600);
     inspect(name, db => {
-      assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, name === filename ? 2 : 1);
       assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'delete');
     });
   }
@@ -417,6 +432,8 @@ await test('SQLite constraints reject injected taxonomy, broken foreign keys and
     for (const mutation of [
       "UPDATE reports SET category_code='free text'",
       "UPDATE reports SET purpose='technical'",
+      "UPDATE reports SET app_version='9.9.9'",
+      "UPDATE reports SET engine_version='0.3.25-experimental'",
       "UPDATE reports SET issue='orphan'",
       "UPDATE issues SET owner='private'",
       "UPDATE issues SET status='closed'",
@@ -450,4 +467,100 @@ await test('planted transaction failures cannot charge without writing a report 
   store.purge();
   assert.deepEqual(store.track(handle.id, handle.secret), { status: 'new' });
   assert.equal(store.remove(handle.id, handle.secret), true);
+});
+
+await test('receipt survives a lost response, reopen and replay, deletion survives restore and nonce expiry', t => {
+  let now = START;
+  const filename = file(t);
+  const snapshot = filename + '.copy';
+  const options = { filename, now: () => now, dailyLimit: 1 };
+  const { id, secret, key, verifier } = syntheticReceipt(now);
+  const send = store => store.submit(diagnostic, key, verifier);
+  const first = openStore(options);
+  assert.deepEqual(send(first), { created: true });
+  first.close();
+  copyFileSync(filename, snapshot);
+  const next = openStore(options);
+  const other = openStore(options);
+  try {
+    assert.deepEqual(send(next), { created: false });
+    assert.deepEqual(send(other), { created: false });
+    assert.equal(other.list()[0].revision, 1);
+    assert.equal(next.budget().used, 1);
+    assert.equal(next.list()[0].count, 1);
+    assert.throws(() => next.submit({ ...diagnostic, app_version: '0.4.61' }, key, verifier), error('conflict'));
+    assert.throws(() => next.submit(diagnostic, key, 'a'.repeat(64)), error('conflict'));
+    assert.equal(next.remove(id, Buffer.from(verifier, 'hex').toString('base64url')), false);
+    assert.equal(other.track(id, secret).status, 'new');
+    now += DAY - 1;
+    assert.deepEqual(send(next), { created: false });
+    assert.equal(other.budget().used, 0);
+    assert.equal(next.remove(id, secret), true);
+    assert.throws(() => send(other), error('conflict'));
+    assert.equal(next.list().length, 0);
+  } finally {
+    next.close();
+    other.close();
+  }
+  copyFileSync(snapshot, filename);
+  const recovered = openStore(options);
+  t.after(recovered.close);
+  assert.equal(recovered.track(id, secret), null);
+  assert.throws(() => send(recovered), error('conflict'));
+  now += DAY;
+  recovered.purge();
+  assert.throws(() => send(recovered), error('conflict'));
+  assert.equal(recovered.list().length, 0);
+  assert.equal(recovered.budget().used, 0);
+  inspect(filename + '.erasures', db => assert.equal(db.prepare('SELECT count(*) n FROM nonces').get().n, 0));
+});
+
+await test('migration from v1 retains historical receipt and deadlines, rejects inconsistent release evidence atomically', t => {
+  const filename = file(t);
+  const options = { filename, now: () => START };
+  const store = openStore(options);
+  const handle = participant(store, diagnostic, START);
+  store.close();
+  // Restore the exact v1 schema, leaving report, capability and separate ledger intact.
+  inspect(filename, db => db.exec('DROP TRIGGER check_release_insert; DROP TRIGGER check_release_update;' +
+    "DROP TABLE report_releases_v1; PRAGMA user_version=1; UPDATE reports SET app_version='9.9.9'"));
+  assert.throws(() => openStore(options), error('invalid'));
+  inspect(filename, db => {
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
+    db.exec("UPDATE reports SET app_version='0.4.61'");
+  });
+  const migrated = openStore(options);
+  t.after(migrated.close);
+  assert.equal(migrated.list()[0].app_version, '0.4.61');
+  assert.equal(migrated.track(handle.id, handle.secret).status, 'new');
+  assert.equal(migrated.remove(handle.id, handle.secret), true);
+  assert.deepEqual(migrated.list(), []);
+});
+
+await test('historical filters project only the matching diagnostic and new builds can reopen a previous fix', t => {
+  const { store, add, all, change } = setup(t);
+  const older = { app_version: '0.4.61', size_bucket: '<=100KiB', row_bucket: '<=100', duration_bucket: '<1s' };
+  const newer = { size_bucket: '4-8MiB', row_bucket: '5001-20000', duration_bucket: 'over' };
+  const old = add(older);
+  for (const step of repair.slice(0, -1)) change(step);
+  change(advance('monitoring', { fixedVersion: older.app_version }));
+  change(advance('closed'));
+  const fresh = add(newer);
+  assert.equal(all().length, 1);
+  const [issue] = all();
+  assert.equal(issue.status, 'reopened');
+  assert.equal(issue.report_status, diagnostic.status);
+  assert.equal(issue.recurrences, 1);
+  for (const [app_version, expected] of [[older.app_version, older], [diagnostic.app_version, newer]]) {
+    const [matched] = store.list({ app_version, engine_version: diagnostic.engine_version });
+    assert.equal(matched.count, 1);
+    for (const [name, value] of Object.entries(expected)) assert.equal(matched[name], value);
+  }
+  for (const filter of [{ app_version: '9.9.9' }, { engine_version: '0.3.25-experimental' }]) {
+    assert.throws(() => store.list(filter), error('invalid'));
+  }
+  assert.equal(store.remove(fresh.id, fresh.secret), true);
+  assert.equal(all()[0].row_bucket, older.row_bucket);
+  assert.equal(store.remove(old.id, old.secret), true);
+  assert.deepEqual(all(), []);
 });

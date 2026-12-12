@@ -181,11 +181,9 @@ ol { padding-inline-start: 20px; }
 li { padding-block: 16px; border-block-start: 1px solid var(--border); }
 #notice:empty { display: none; }
 #notice {
-  position: fixed;
-  inset-inline: 12px;
-  inset-block-end: 15px;
   margin-inline: auto;
-  max-inline-size: 560px;
+  margin-block-start: 20px;
+  max-inline-size: min(620px, calc(100% - 2 * var(--inset)));
   text-align: center;
   background: var(--text);
   padding: 12px;

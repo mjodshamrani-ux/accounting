@@ -19,6 +19,7 @@ import {
   QCI_OPERATIONS,
   QCI_PHASES,
   QCI_REPORT_CATEGORIES,
+  QCI_REPORT_RELEASES_V1,
   QCI_ROW_BUCKETS,
   QCI_SCHEMA_VERSION,
   QCI_SIZE_BUCKETS,
@@ -225,6 +226,7 @@ void test('QCI attempt event validator enforces nonce format and started vs term
     example_state: 'example',
   };
   assert.equal(validateQciAttemptEvent(baseAttempt).ok, true);
+  assert.equal(validateQciAttemptEvent({ ...baseAttempt, app_version: '0.4.61' }).ok, false);
 
   // Invalid nonce (uppercase or short)
   assert.equal(
@@ -1653,4 +1655,28 @@ void test('Observers do not invoke getters or custom iterators, and a rejected r
   assert.equal(replacement.subfamily, 'stock-pdf');
   assert.equal(replacement.code, 'INPUT_FILE_LIMIT');
   assert.equal(observed, 0);
+});
+
+void test('report v1 compatibility is explicit, immutable and lossless, never a semver range', () => {
+  assert.ok(Object.isFrozen(QCI_REPORT_RELEASES_V1));
+  assert.ok(QCI_REPORT_RELEASES_V1.some(r => r.app === APP_VERSION && r.engine === ENGINE_VERSION));
+  assert.ok(QCI_REPORT_RELEASES_V1.some(r => r.app === '0.4.61' && r.engine === '0.3.26-experimental'));
+  for (const release of QCI_REPORT_RELEASES_V1) {
+    assert.ok(Object.isFrozen(release));
+    for (const engine of [release.engine, 'unknown']) {
+      const input = validReport({ app_version: release.app, engine_version: engine });
+      const parsed = parseAndValidateQciReportJson(JSON.stringify(input));
+      assert.ok(parsed.ok);
+      assert.deepEqual(JSON.parse(serializeQciDiagnosticReport(parsed.value)), input);
+      for (const extra of [
+        { app_version: '0.4.061' }, { app_version: '0.4.61 ' }, { app_version: '0.4.60' },
+        { app_version: '0.4.62+local' }, { engine_version: '0.3.26' },
+        { engine_version: '0.3.25-experimental' }, { engine_version: null },
+        { engine_version: [engine] }, { v: 2 }, { contract_version: 'qci-v2' },
+        { duration_bucket: 1000 }, { status: 'unknown', code: 'NONE' }, { extra: 'canary' },
+      ]) {
+        assert.equal(parseAndValidateQciReportJson(JSON.stringify({ ...input, ...extra })).ok, false);
+      }
+    }
+  }
 });

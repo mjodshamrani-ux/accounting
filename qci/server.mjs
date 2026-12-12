@@ -70,7 +70,7 @@ export async function startPreview({
   }
   try {
     store.purge();
-    if (seed) loadExamples(store);
+    if (seed) loadExamples(store, now);
     const { submit, track, remove, list, update, budget, urgent } = store;
     const intake = await listen(publicAssets, participantRoutes({ submit, track, remove }, controls, now));
     listeners.push(intake);

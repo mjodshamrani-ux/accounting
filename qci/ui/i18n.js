@@ -115,6 +115,8 @@ let generation = 0;
 const main = document.querySelector('main');
 const header = document.querySelector('header');
 const notice = document.getElementById('notice');
+// Long Arabic delivery warnings must never cover the saved receipt or retry controls.
+main.before(notice);
 
 export function announce(message = '') {
   notice.textContent = message;

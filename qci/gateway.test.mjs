@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomBytes, generateKeyPairSync, sign } from 'node:crypto';
 import { buildQciDiagnosticReport } from '../lib/qci/schema.ts';
+import { syntheticReceipt } from './ui/seed.mjs';
 import { startPreview } from './server.mjs';
 import { listen, participantRoutes } from './gateway.mjs';
 
 const report = buildQciDiagnosticReport({ workspace: 'app', category_code: 'other' });
-const consent = () => ({ 'X-QCI-Consent': 'report-v1', 'Idempotency-Key': randomBytes(16).toString('hex') });
+const consent = ({ key, verifier } = syntheticReceipt()) => ({
+  'X-QCI-Consent': 'report-v1', 'Idempotency-Key': key, 'X-QCI-Verifier': verifier,
+});
 const session = ({ token, csrf }) => ({ Authorization: 'Bearer ' + token, 'X-QCI-CSRF': csrf });
 
 async function call(origin, path, body, headers = {}, expected = 200) {
@@ -77,20 +80,25 @@ void test('raw byte, MIME, property, consent, version and event smuggling reject
 void test('concurrent replay charges once, rate buckets isolate deletion, no shared tracking identifiers', async t => {
   let clock = Date.now();
   const { intake, admin, code, disable } = await setup(t, { dailyLimit: 1, now: () => clock });
-  const nonce = consent();
+  const claim = syntheticReceipt(clock);
+  const nonce = consent(claim);
+  const receipt = { id: claim.id, secret: claim.secret };
   const responses = await Promise.all(Array.from({ length: 8 }, () => fetch(intake + '/api/report', {
     method: 'POST', headers: { Origin: intake, 'Content-Type': 'application/json', ...nonce },
     body: JSON.stringify(report),
   })));
-  assert.deepEqual(responses.map(r => r.status).sort((a, b) => a - b), [201, 409, 409, 409, 409, 409, 409, 409]);
-  const receipt = await responses.find(r => r.ok).json();
-  assert.deepEqual(Object.keys(receipt).sort(), ['id', 'secret']);
+  assert.deepEqual(responses.map(r => r.status).sort((a, b) => a - b), [200, 200, 200, 200, 200, 200, 200, 201]);
+  for (const response of responses) assert.deepEqual(await response.json(), { accepted: true });
+  await call(intake, 'report', { ...report, format: 'xlsx' }, nonce, 409);
+  await call(intake, 'report', report, { ...nonce, 'X-QCI-Verifier': '0'.repeat(64) }, 409);
+  await call(intake, 'report', report, { ...nonce, 'X-QCI-Verifier': '' }, 400);
+  await call(intake, 'delete', { id: receipt.id, secret: Buffer.from(claim.verifier, 'hex').toString('base64url') }, {}, 404);
   assert.deepEqual(await call(intake, 'track', receipt), { status: 'new' });
   await call(intake, 'track', { ...receipt, secret: randomBytes(32).toString('base64url') }, {}, 404);
   const auth = session(await call(admin, 'login', { code }));
   const result = await call(admin, 'issues', {}, auth);
   assert.deepEqual(result.budget, { used: 1, limit: 1, level: 100 });
-  for (const value of [...Object.values(receipt), nonce['Idempotency-Key']]) {
+  for (const value of [...Object.values(receipt), nonce['Idempotency-Key'], claim.verifier]) {
     assert(!JSON.stringify(result).includes(value));
   }
   await call(intake, 'report', report, consent(), 429);
@@ -172,4 +180,34 @@ void test('signed MFA assertion must match pinned founder, issuer, key, audience
   ]) await call(admin, 'issues', {}, { ...auth, ...headers }, 401);
   seconds += 300;
   await call(admin, 'issues', {}, { ...auth, ...jwt }, 401);
+});
+
+void test('v1 historical intake requires a fresh, well-formed claim and never returns credentials on replay', async t => {
+  const { intake, admin, code } = await setup(t);
+  const historic = { ...report, app_version: '0.4.61', size_bucket: '1-4MiB', duration_bucket: 'over', row_bucket: '<=100' };
+  const claim = syntheticReceipt();
+  const headers = consent(claim);
+  for (const nonce of [claim.key.toUpperCase(), 'a'.repeat(32), 'v3.0.' + 'a'.repeat(32)]) {
+    await call(intake, 'report', historic, { ...headers, 'Idempotency-Key': nonce }, 400);
+  }
+  for (const other of [syntheticReceipt(Date.now() - 2 * 86400000), syntheticReceipt(Date.now() + 86400000)]) {
+    await call(intake, 'report', historic, consent(other), 409);
+  }
+  await call(intake, 'report', historic, { ...headers, 'X-QCI-Verifier': '00' }, 400);
+  await call(intake, 'report', { ...historic, engine_version: '0.3.25-experimental' }, headers, 400);
+  assert.deepEqual(await call(intake, 'report', historic, headers, 201), { accepted: true });
+  assert.deepEqual(await call(intake, 'report', historic, headers), { accepted: true });
+  const auth = session(await call(admin, 'login', { code }));
+  const result = await call(admin, 'issues', { app_version: '0.4.61' }, auth);
+  assert.equal(result.issues.length, 1);
+  assert.equal(result.issues[0].count, 1);
+  for (const field of ['app_version', 'engine_version', 'size_bucket', 'row_bucket', 'duration_bucket']) {
+    assert.equal(result.issues[0][field], historic[field]);
+  }
+  const capability = { id: claim.id, secret: claim.secret };
+  assert.deepEqual(await call(intake, 'track', capability), { status: 'new' });
+  await call(intake, 'delete', capability);
+  await call(intake, 'report', historic, headers, 409);
+  await call(intake, 'track', capability, {}, 404);
+  assert.deepEqual((await call(admin, 'issues', {}, auth)).issues, []);
 });

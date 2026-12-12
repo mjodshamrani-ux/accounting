@@ -1,13 +1,25 @@
 // Synthetic local preview only. No external reports, links or release evidence.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { buildQciDiagnosticReport } from '../../lib/qci/schema.ts';
 
-export function seed(store) {
+// Node-only synthetic participant. Real receipts are created in the browser.
+export function syntheticReceipt(now = Date.now(), key = 'v2.' + Math.floor(now / 86400000) +
+    '.' + randomBytes(16).toString('hex')) {
+  const id = createHash('sha256').update('receipt-v2\0' + key).digest().subarray(0, 16).toString('base64url');
+  const secret = randomBytes(32).toString('base64url');
+  const verifier = createHash('sha256').update('followup\0' + id + '\0' + secret).digest('hex');
+  return { key, verifier, id, secret };
+}
+
+export function seed(store, now = Date.now) {
   function add(input, count = 1) {
     const report = buildQciDiagnosticReport({
       format: 'xlsx', example_state: 'example', subfamily: 'default', ...input,
     });
-    for (let i = 0; i < count; i++) store.submit(report, randomBytes(16).toString('hex'));
+    for (let i = 0; i < count; i++) {
+      const { key, verifier } = syntheticReceipt(now());
+      store.submit(report, key, verifier);
+    }
     return report;
   }
   function review(workspace, changes) {
@@ -20,10 +32,18 @@ export function seed(store) {
     ({ action: 'classify', classification, severity, owner: 'founder' });
   const advance = (status, proof = {}) => ({ action: 'advance', status, ...proof });
 
-  const bank = add({
+  const bank = buildQciDiagnosticReport({
+    format: 'xlsx', example_state: 'example',
     workspace: 'bank', operation: 'read', phase: 'read', subfamily: 'bank-sheet',
     category_code: 'file_read_issue', status: 'internal_fault', code: 'READ_FAILED',
-  }, 3);
+    size_bucket: '1-4MiB', row_bucket: '1001-5000', duration_bucket: '5-15s',
+  });
+  const historical = { ...bank, app_version: '0.4.61', size_bucket: '<=100KiB',
+    row_bucket: '<=100', duration_bucket: '<1s' };
+  for (let i = 0; i < 3; i++) {
+    const { key, verifier } = syntheticReceipt(now());
+    store.submit(historical, key, verifier);
+  }
   review('bank', [
     advance('triage'), classify('reader', 'P1'), advance('reproduction'),
     advance('root_cause'), advance('reference_test', { testRef: 'T-14' }),

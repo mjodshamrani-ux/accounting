@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { startPreview } from '../server.mjs';
 import { buildQciDiagnosticReport } from '../../lib/qci/schema.ts';
 
-const synthetic = buildQciDiagnosticReport({ workspace: 'app', category_code: 'error_report' });
+const current = buildQciDiagnosticReport({ workspace: 'app', category_code: 'error_report' });
+const synthetic = { ...current, app_version: '0.4.61' };
+let lost = false;
+let firstHeaders;
+let expectedSecret;
 const marker = 'QCI-SYNTHETIC-PRIVATE-CELL-7917';
 const { intakeOrigin, adminOrigin, code, close, disable } = await startPreview({ seed: true });
 const posts = [];
@@ -35,8 +39,21 @@ async function page(origin) {
         if (!['/api/report', '/api/track', '/api/delete'].includes(pathname) ||
             headers.authorization || headers['x-qci-csrf'] || raw.includes(code)) violations.add('public boundary');
         if (pathname === '/api/report' && (raw !== JSON.stringify(synthetic) ||
-            headers['x-qci-consent'] !== 'report-v1' || !/^[a-f0-9]{32}$/.test(headers['idempotency-key']))) {
+            headers['x-qci-consent'] !== 'report-v1' || !/^v2\.\d+\.[a-f0-9]{32}$/.test(headers['idempotency-key']) ||
+            !/^[a-f0-9]{64}$/.test(headers['x-qci-verifier']) ||
+            JSON.stringify(headers).includes(expectedSecret))) {
           violations.add('consent');
+        }
+        if (pathname === '/api/report' && !lost) {
+          firstHeaders = headers;
+          const committed = await route.fetch({ maxRedirects: 0 });
+          if (committed.status() !== 201) violations.add('no committed write');
+          lost = true;
+          return route.abort('failed'); // the database committed but the receipt response never arrived
+        }
+        if (pathname === '/api/report' && posts.length === 2 &&
+            ['idempotency-key', 'x-qci-verifier'].some(k => firstHeaders[k] !== headers[k])) {
+          violations.add('changed retry key');
         }
       } else if (pathname !== '/api/login' && (!headers.authorization || !headers['x-qci-csrf'])) {
         violations.add('founder authentication');
@@ -83,6 +100,7 @@ try {
   const preview = async () => {
     await user.fill('#report', JSON.stringify(synthetic));
     await user.click(submit);
+    await user.locator('#retained').waitFor();
     assert(await user.isDisabled(submit));
     assert.deepEqual(JSON.parse(await user.textContent('pre')), synthetic);
   };
@@ -91,12 +109,26 @@ try {
   await user.click('main button.quiet');
   await preview();
   await user.setViewportSize({ width: 390, height: 844 });
-  await layout(user, 'consent-mobile');
+  assert(await user.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   assert.deepEqual(posts, []);
-  await user.check('#consent');
-  await post(user, 'report', () => user.click(submit), 201);
   const id = await user.textContent('#id');
   const secret = await user.textContent('#secret');
+  expectedSecret = secret;
+  await user.check('#consent');
+  assert(await user.isDisabled(submit));
+  await user.check('#retained');
+  await user.click(submit);
+  await user.locator('#notice').filter({ hasText: 'لم يصل التأكيد' }).waitFor();
+  assert(lost);
+  assert(await user.evaluate(() => document.querySelector('#notice').getBoundingClientRect().bottom <=
+    document.querySelector('#id').getBoundingClientRect().top));
+  assert(await user.isDisabled(submit));
+  assert((await user.textContent('#secret')) === secret);
+  await noStorage(user);
+  await user.check('#retained');
+  await user.check('#consent');
+  await post(user, 'report', () => user.click(submit));
+  assert((await user.textContent('#id')) === id && (await user.textContent('#secret')) === secret);
   assert(id.length === 22 && secret.length === 43);
   await noStorage(user);
   await user.click('main button.primary');
@@ -114,9 +146,10 @@ try {
   await credentials();
   await user.click('summary.danger');
   await post(user, 'delete', () => user.click('details button.danger'));
-  assert.deepEqual(posts, ['/api/report', '/api/track', '/api/delete']);
+  assert.deepEqual(posts, ['/api/report', '/api/report', '/api/track', '/api/delete']);
   disable('intake');
   await preview();
+  await user.check('#retained');
   await user.check('#consent');
   await post(user, 'report', () => user.click(submit), 503);
   assert(await user.isDisabled(submit));
@@ -136,10 +169,30 @@ try {
   await layout(founder, 'dashboard-mobile');
   await founder.setViewportSize({ width: 1440, height: 960 });
   await founder.selectOption('#workspace', 'bank');
+  await founder.click('.tools summary');
+  await founder.selectOption('#app_version', '0.4.61');
+  await founder.selectOption('#engine_version', current.engine_version);
+  await post(founder, 'issues', () => founder.click(submit));
+  await founder.click('tbody button');
+  const fact = key => founder.textContent('[data-field=' + key + ']');
+  assert.equal(await fact('app_version'), '0.4.61');
+  assert.equal(await fact('count'), '3');
+  assert.equal(await fact('size_bucket'), 'حتى 100 كيلوبايت ثنائي');
+  assert.equal(await fact('row_bucket'), 'حتى 100 صف');
+  assert.equal(await fact('duration_bucket'), 'أقل من ثانية');
+  await founder.click('.queue > .group button.quiet');
+  await founder.selectOption('#app_version', current.app_version);
+  assert.equal(await founder.inputValue('#engine_version'), current.engine_version);
+  assert.equal(await founder.getAttribute('#engine_version', 'dir'), 'ltr');
   await post(founder, 'issues', () => founder.click(submit));
   assert.equal(await founder.locator('tbody tr').count(), 1);
   assert.equal(await founder.locator('.alert').count(), 1);
   await founder.click('tbody button');
+  assert.equal(await fact('count'), '1');
+  assert.equal(await fact('app_version'), current.app_version);
+  assert.equal(await fact('size_bucket'), 'من 1 إلى 4 ميبيبايت');
+  assert.equal(await fact('row_bucket'), 'من 1,001 إلى 5,000 صف');
+  assert.equal(await fact('duration_bucket'), 'من 5 إلى 15 ثانية');
   await layout(founder, 'repair');
   await founder.selectOption('#nextStep', 'triage');
   await post(founder, 'issues', () => founder.locator('.detail form').first().locator(submit).click());
@@ -149,10 +202,11 @@ try {
   for (const [step, field, value] of [
     ['reproduction'], ['root_cause'], ['reference_test', 'testRef', 'T-123'],
     ['fix', 'fixCommit', 'c'.repeat(40)], ['verification', 'verificationRef', 'CI-13'],
-    ['ready'], ['monitoring', 'fixedVersion', synthetic.app_version], ['closed'], ['reopened'],
+    ['ready'], ['monitoring', 'fixedVersion', current.app_version], ['closed'], ['reopened'],
   ]) {
     await founder.selectOption('#nextStep', step);
-    if (field) await founder.fill('#' + field, value);
+    if (field === 'fixedVersion') await founder.selectOption('#fixedVersion', value);
+    else if (field) await founder.fill('#' + field, value);
     await post(founder, 'issues', () => founder.locator('.detail form').first().locator(submit).click());
     assert.equal(await founder.inputValue('#nextStep'), '');
   }

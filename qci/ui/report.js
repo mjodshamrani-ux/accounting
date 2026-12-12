@@ -28,10 +28,14 @@ const copy = {
   allDetails: ['عرض كل ما سيُرسل في التقرير', 'Show the complete report to be sent'],
   consent: ['أوافق على مشاركة هذا التقرير فقط لمراجعة المشكلة وإصلاحها.', 'I agree to share this report only to investigate and fix the issue.'],
   send: ['إرسال البلاغ', 'Send report'],
-  failed: ['تعذر تأكيد إرسال البلاغ. لم يتأثر عملك. يمكنك المحاولة مرة أخرى.', 'Could not confirm delivery. Your work is unaffected. You can retry.'],
-  duplicate: ['سُجّل طلب بهذا الرمز من قبل. لا تكرر الإرسال.', 'A request with this key was already recorded. Do not resubmit.'],
+  failed: ['لم يصل التأكيد. احتفظ بالرمز والسر وتحقق من الحالة أو أعد المحاولة هنا بالرمز نفسه.', 'Confirmation did not arrive. Keep both values and check the status or retry here with the same code.'],
+  duplicate: ['انتهت مهلة الطلب أو تعذّر تأكيد تطابقه. تحقّق من الحالة بالرمز والسر قبل تقديم بلاغ آخر.', 'The request expired or did not match. Check its status with both values before starting again.'],
+  prepareFailed: ['تعذّر إنشاء رمز آمن على هذا الجهاز. لم يُرسل البلاغ.', 'Could not create a secure receipt on this device. Nothing was sent.'],
+  before: ['احفظ رمز المتابعة والسر في مكان آمن قبل الإرسال. يمكنك بهما متابعة البلاغ أو حذفه حتى لو انقطع الاتصال.', 'Save the code and secret securely before sending. They allow tracking and deletion even if the connection drops.'],
+  retained: ['حفظتُ الرمز والسر في مكان آمن.', 'I saved both values securely.'],
+  retry: ['إعادة المحاولة بالرمز نفسه', 'Retry with the same code'],
   received: ['وصل بلاغك', 'Report received'],
-  secure: ['احفظ الرمز والسر الآن في مكان آمن. يظهران مرة واحدة ويتيحان متابعة البلاغ وحذفه.', 'Save both values securely now. Shown only once, they grant access to track and delete your report.'],
+  secure: ['استخدم الرمز والسر اللذين حفظتهما لمتابعة البلاغ أو حذفه. لن نتمكن من استعادتهما بعد مغادرة الصفحة.', 'Use your saved code and secret to track or delete this report. They cannot be recovered after leaving this page.'],
   id: ['رمز المتابعة', 'Tracking code'],
   secret: ['سر المتابعة', 'Tracking secret'],
   done: ['انتهيت', 'Done'],
@@ -48,12 +52,15 @@ const copy = {
 const t = catalogue(copy);
 
 let draft = null;
-let nonce = null;
+let admission = null;
+let uncertain = false;
+let expired = false;
 let receipt = null;
 let view = 'report';
 
 function clear() {
-  draft = nonce = receipt = null;
+  draft = admission = receipt = null;
+  uncertain = expired = false;
 }
 
 function go(next) {
@@ -66,13 +73,31 @@ function submit(label, disabled = false, kind = 'primary') {
   return el('button', { type: 'submit', disabled, class: kind }, t(label));
 }
 
-function preview(report) {
+const hex = bytes => Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
+const url64 = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const hash = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+
+async function preview(report) {
   const checked = validateQciDiagnosticReport(report);
   if (!checked.ok) return announce(t('invalid'));
-  draft = checked.value;
-  nonce = crypto.randomUUID().replaceAll('-', '');
-  view = 'preview';
-  render();
+  const candidate = checked.value;
+  draft = candidate;
+  try {
+    const key = 'v2.' + Math.floor(Date.now() / 86400000) + '.' + hex(crypto.getRandomValues(new Uint8Array(16)));
+    const secret = url64(crypto.getRandomValues(new Uint8Array(32)));
+    const id = url64((await hash('receipt-v2\0' + key)).subarray(0, 16));
+    const verifier = hex(await hash('followup\0' + id + '\0' + secret));
+    if (draft !== candidate) return; // a newer preview, navigation or pagehide won
+    receipt = { id, secret };
+    admission = { key, verifier };
+    view = 'preview';
+    render();
+  } catch {
+    if (draft === candidate) {
+      clear();
+      announce(t('prepareFailed'));
+    }
+  }
 }
 
 function intake(content) {
@@ -87,7 +112,7 @@ function intake(content) {
       const report = parseAndValidateQciReportJson(input.value);
       input.value = '';
       if (!report.ok) return announce(t('invalid'));
-      preview(report.value);
+      void preview(report.value);
     }, field(t('paste'), input), el('small', { id: 'hint' }, t('hint')),
     group(submit('preview'), button(t('manual'), () => go('manual'), 'quiet'))),
   );
@@ -102,7 +127,7 @@ function manual() {
   const confirm = el('input', { type: 'checkbox', required: true, autocomplete: 'off',
     change: e => { next.disabled = !e.target.checked; } });
   return section(el('h2', {}, t('manual')), text(t('manualHint')),
-    form(() => { if (confirm.checked) preview(report); },
+    form(() => { if (confirm.checked) void preview(report); },
       el('label', { class: 'consent' }, confirm,
         el('span', {}, t('manualCheck'), ' ', code(report.app_version))),
       group(next, button(t('back'), () => go('report'), 'quiet'))));
@@ -112,45 +137,55 @@ function problem(status, fallback = 'unavailable') {
   announce(t(status === 429 ? 'limited' : status === 503 ? 'unavailable' : fallback));
 }
 
+function credentials() {
+  return el('dl', { class: 'credentials' }, ...['id', 'secret'].map(key =>
+    el('div', {}, el('dt', {}, t(key)), el('dd', { id: key }, code(receipt[key])))));
+}
+
 function review() {
-  const send = submit('send', true);
-  const consent = el('input', {
-    type: 'checkbox', id: 'consent', required: true, autocomplete: 'off',
-    change: e => { send.disabled = !e.target.checked; },
+  const send = submit(uncertain ? 'retry' : 'send', true);
+  function enable() { send.disabled = expired || !consent.checked || !retained.checked; }
+  const check = id => el('input', {
+    type: 'checkbox', id, required: true, autocomplete: 'off', change: enable,
   });
+  const consent = check('consent');
+  const retained = check('retained');
   function deliver() {
     const report = validateQciDiagnosticReport(draft);
-    if (!report.ok || !nonce || !consent.checked) return;
+    if (expired || !report.ok || !admission || !receipt || !consent.checked || !retained.checked) return;
+    function failed(status) {
+      uncertain = true;
+      expired = status === 409;
+      render();
+      problem(status, status === 409 ? 'duplicate' : 'failed');
+    }
     void post('/api/report', report.value, {
-      'X-QCI-Consent': 'report-v1', 'Idempotency-Key': nonce,
+      'X-QCI-Consent': 'report-v1', 'Idempotency-Key': admission.key,
+      'X-QCI-Verifier': admission.verifier,
     }, result => {
-      clear();
-      receipt = result;
+      if (result?.accepted !== true) return failed(0);
+      draft = admission = null;
       view = 'received';
       render();
-    }, status => {
-      if (status === 409) {
-        go('report');
-        return announce(t('duplicate'));
-      }
-      consent.checked = false;
-      send.disabled = true;
-      problem(status, 'failed');
-    });
+    }, failed);
   }
   return section(el('h2', {}, t('reviewReport')),
     el('dl', { class: 'facts' }, ...['category_code', 'workspace', 'phase', 'app_version'].map(key =>
       el('div', {}, el('dt', {}, t(key)), el('dd', {}, isolate(t(draft[key])))))),
     el('details', {}, el('summary', {}, t('allDetails')),
       el('pre', { dir: 'ltr' }, JSON.stringify(draft, null, 2))),
-    form(deliver, el('label', { class: 'consent' }, consent, t('consent')),
-      group(send, button(t('cancel'), () => go('report'), 'quiet'))));
+    text(t('before')), credentials(),
+    expired ? group(button(t('follow'), () => go('follow'), 'primary'),
+      button(t('cancel'), () => go('report'), 'quiet')) :
+    form(deliver, el('label', { class: 'consent' }, retained, t('retained')),
+      el('label', { class: 'consent' }, consent, t('consent')),
+      group(send, button(t('cancel'), () => go('report'), 'quiet'),
+        uncertain ? button(t('follow'), () => go('follow')) : null)));
 }
 
 function received() {
   return section(el('h2', {}, t('received')), text(t('secure')),
-    el('dl', { class: 'credentials' }, ...['id', 'secret'].map(key =>
-      el('div', {}, el('dt', {}, t(key)), el('dd', { id: key }, code(receipt[key]))))),
+    credentials(),
     group(button(t('saved'), () => go('follow'), 'primary')));
 }
 

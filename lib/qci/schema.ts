@@ -192,6 +192,18 @@ export type QciDurationBucket = (typeof QCI_DURATION_BUCKETS)[number];
 export const QCI_EXAMPLE_STATES = ['example', 'real', 'unknown'] as const;
 export type QciExampleState = (typeof QCI_EXAMPLE_STATES)[number];
 
+// Intake is append-only within this contract. Review each pair against release
+// evidence. Never infer support from semver ranges or the running app's version.
+export const QCI_REPORT_RELEASES_V1 = Object.freeze([
+  Object.freeze({ app: '0.4.62', engine: '0.3.26-experimental' } as const),
+  Object.freeze({ app: '0.4.61', engine: '0.3.26-experimental' } as const),
+]);
+export function supportsQciReportRelease(app: unknown, engine: unknown): boolean {
+  return QCI_REPORT_RELEASES_V1.some(
+    release => release.app === app && (engine === 'unknown' || release.engine === engine),
+  );
+}
+
 export type QciEngineVersion = typeof ENGINE_VERSION | 'unknown';
 
 export type QciTechnicalAttemptEvent = Readonly<{
@@ -218,8 +230,8 @@ export type QciTechnicalAttemptEvent = Readonly<{
 export type QciDiagnosticReport = Readonly<{
   v: typeof QCI_SCHEMA_VERSION;
   purpose: 'report';
-  app_version: typeof APP_VERSION;
-  engine_version: QciEngineVersion;
+  app_version: (typeof QCI_REPORT_RELEASES_V1)[number]['app'];
+  engine_version: (typeof QCI_REPORT_RELEASES_V1)[number]['engine'] | 'unknown';
   contract_version: typeof QCI_CONTRACT_VERSION;
   workspace: QciWorkspace;
   operation: QciOperation;
@@ -432,9 +444,14 @@ function validateCommonFields(
 ): string | null {
   if (r.v !== QCI_SCHEMA_VERSION) return 'Unsupported schema version';
   if (r.purpose !== expectedPurpose) return 'Unexpected purpose';
-  if (r.app_version !== APP_VERSION) return 'Unknown app_version';
-  if (typeof r.engine_version !== 'string' || !ENGINE_VERSION_SET.has(r.engine_version))
-    return 'Unknown engine_version';
+  if (expectedPurpose === 'report') {
+    if (!supportsQciReportRelease(r.app_version, r.engine_version))
+      return 'Unsupported report release';
+  } else {
+    if (r.app_version !== APP_VERSION) return 'Unknown app_version';
+    if (typeof r.engine_version !== 'string' || !ENGINE_VERSION_SET.has(r.engine_version))
+      return 'Unknown engine_version';
+  }
   if (r.contract_version !== QCI_CONTRACT_VERSION) return 'Unknown contract_version';
   if (typeof r.workspace !== 'string' || !WORKSPACE_SET.has(r.workspace))
     return 'Unknown workspace';
@@ -543,8 +560,8 @@ export function validateQciDiagnosticReport(
     const clean: QciDiagnosticReport = Object.freeze({
       v: QCI_SCHEMA_VERSION,
       purpose: 'report',
-      app_version: APP_VERSION,
-      engine_version: r.engine_version as QciEngineVersion,
+      app_version: r.app_version as QciDiagnosticReport['app_version'],
+      engine_version: r.engine_version as QciDiagnosticReport['engine_version'],
       contract_version: QCI_CONTRACT_VERSION,
       workspace: r.workspace as QciWorkspace,
       operation: r.operation as QciOperation,

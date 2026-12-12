@@ -1,6 +1,6 @@
 import {
   QCI_WORKSPACES, QCI_PHASES, QCI_SUBFAMILIES, QCI_FORMATS, QCI_EXAMPLE_STATES,
-  buildQciDiagnosticReport,
+  QCI_REPORT_RELEASES_V1,
 } from '/schema.js';
 import {
   announce, button, catalogue, choices, code, display, el, field, form, group,
@@ -35,7 +35,7 @@ const copy = {
   sample: ['بلاغات المشاركين فقط — عينة غير ممثلة', 'Participant reports only — an unrepresentative sample'],
   service: ['حالة الخدمة', 'Service status'],
   intake: ['استقبال البلاغات', 'Intake'],
-  tracking: ['المتابعة', 'Tracking'],
+  tracking: ['عرض حالة البلاغ', 'Tracking'],
   active: ['متاح', 'On'],
   paused: ['متوقف', 'Off'],
   budget: ['البلاغات اليوم', 'Reports today'],
@@ -93,6 +93,39 @@ const copy = {
   fixCommit: ['بصمة التعديل', 'Fix commit'],
   verificationRef: ['مرجع التحقق', 'Verification reference'],
   fixedVersion: ['الإصدار المنشور', 'Released version'],
+  diagnostic: ['تفاصيل أحدث بلاغ مطابق', 'Latest matching report'],
+  operation: ['العملية', 'Operation'],
+  report_status: ['حالة العملية عند الإبلاغ', 'Reported operation status'],
+  size_bucket: ['حجم الملف التقريبي', 'File size range'],
+  row_bucket: ['نطاق عدد الصفوف', 'Row count range'],
+  duration_bucket: ['مدة العملية التقريبية', 'Duration range'],
+  v: ['إصدار بنية البلاغ', 'Report schema version'],
+  purpose: ['الغرض', 'Purpose'],
+  report: ['بلاغ اختياري', 'Voluntary report'],
+  '<=100KiB': ['حتى 100 كيلوبايت ثنائي', 'Up to 100 KiB'],
+  '100KiB-1MiB': ['من 100 كيلوبايت ثنائي إلى 1 ميبيبايت', '100 KiB to 1 MiB'],
+  '1-4MiB': ['من 1 إلى 4 ميبيبايت', '1 to 4 MiB'],
+  '4-8MiB': ['من 4 إلى 8 ميبيبايت', '4 to 8 MiB'],
+  size_over: ['أكثر من 8 ميبيبايت', 'Over 8 MiB'],
+  '<=100': ['حتى 100 صف', 'Up to 100 rows'],
+  '101-1000': ['من 101 إلى 1,000 صف', '101 to 1,000 rows'],
+  '1001-5000': ['من 1,001 إلى 5,000 صف', '1,001 to 5,000 rows'],
+  '5001-20000': ['من 5,001 إلى 20,000 صف', '5,001 to 20,000 rows'],
+  row_over: ['أكثر من 20,000 صف', 'Over 20,000 rows'],
+  '<1s': ['أقل من ثانية', 'Under a second'],
+  '1-5s': ['من ثانية إلى 5 ثوانٍ', '1 to 5 seconds'],
+  '5-15s': ['من 5 إلى 15 ثانية', '5 to 15 seconds'],
+  '15-45s': ['من 15 إلى 45 ثانية', '15 to 45 seconds'],
+  '45-180s': ['من 45 إلى 180 ثانية', '45 to 180 seconds'],
+  duration_over: ['أكثر من 180 ثانية', 'Over 180 seconds'],
+  completed: ['اكتملت العملية', 'Completed'],
+  blocked_by_contract: ['أوقفها أحد ضوابط التحقق', 'Blocked by a contract check'],
+  invalid_input: ['مدخل غير صالح', 'Invalid input'],
+  cancelled: ['أُلغيت العملية', 'Cancelled'],
+  timeout: ['انتهت مهلة المعالجة', 'Timed out'],
+  worker_fault: ['تعطّل عامل المعالجة', 'Worker fault'],
+  validation_failed: ['لم تجتز التحقق', 'Validation failed'],
+  internal_fault: ['خطأ داخلي', 'Internal fault'],
   history: ['آخر عشرة إجراءات', 'Last ten actions'],
   recurrence: ['تكرار', 'Recurrence'],
   noHistory: ['لا توجد إجراءات مسجّلة.', 'No actions recorded.'],
@@ -204,15 +237,31 @@ function listChoice(key, options, current, optional = false) {
 }
 
 function filterBar() {
-  const versions = buildQciDiagnosticReport({ workspace: 'app', category_code: 'error_report' });
+  const versions = QCI_REPORT_RELEASES_V1;
+  const engines = app => [...new Set(versions.filter(v => !app || v.app === app).map(v => v.engine)), 'unknown'];
   const fields = {
     days: [7, 30, 90], workspace: QCI_WORKSPACES, phase: QCI_PHASES,
     subfamily: QCI_SUBFAMILIES, format: QCI_FORMATS, example_state: QCI_EXAMPLE_STATES,
-    app_version: [versions.app_version], engine_version: [versions.engine_version, 'unknown'],
+    app_version: [...new Set(versions.map(v => v.app))], engine_version: engines(filters.app_version),
   };
   const entries = Object.entries(fields).map(([key, options]) => [
     key, listChoice(key, options, filters[key], key !== 'days'),
   ]);
+  const controlsByKey = Object.fromEntries(entries);
+  const engine = controlsByKey.engine_version;
+  function showEngineVersion() {
+    engine.dir = engine.value && engine.value !== 'unknown' ? 'ltr' : 'auto';
+  }
+  showEngineVersion();
+  engine.addEventListener('change', showEngineVersion);
+  controlsByKey.app_version.addEventListener('change', () => {
+    const choices = engines(controlsByKey.app_version.value);
+    const selectedEngine = choices.includes(engine.value) ? engine.value : '';
+    const refreshed = listChoice('engine_version', choices, selectedEngine, true);
+    engine.replaceChildren(...refreshed.childNodes);
+    engine.value = selectedEngine;
+    showEngineVersion();
+  });
   const controls = entries.map(([key, control]) => field(t(key), control));
   const expanded = entries.slice(2).some(([key]) => filters[key]);
   function apply() {
@@ -295,7 +344,7 @@ const proofs = {
   reference_test: ['testRef', 'T-[1-9][0-9]{0,5}', 'T-1'],
   fix: ['fixCommit', '[0-9a-f]{40}', 'SHA-1'],
   verification: ['verificationRef', 'CI-[1-9][0-9]{0,14}', 'CI-1'],
-  monitoring: ['fixedVersion', '(0|[1-9][0-9]{0,5})([.](0|[1-9][0-9]{0,5})){2}', 'x.y.z'],
+  monitoring: ['fixedVersion'],
 };
 const evidence = Object.values(proofs).map(([fieldName]) => fieldName);
 
@@ -312,8 +361,10 @@ function progression(issue) {
     const spec = proofs[step.value];
     if (!spec) return;
     const [id, pattern, placeholder] = spec;
-    input = el('input', { id, pattern, placeholder, required: true, dir: 'ltr',
-      spellcheck: false, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off' });
+    input = id === 'fixedVersion'
+      ? choices(id, [['', t('choose')], ...QCI_REPORT_RELEASES_V1.map(v => [v.app, v.app])], '', true)
+      : el('input', { id, pattern, placeholder, required: true, dir: 'ltr',
+        spellcheck: false, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off' });
     proof.append(field(t(id), input));
   });
   return form(() => {
@@ -355,10 +406,16 @@ function grouping(issue) {
       field(t('member'), member), issue.count > 50 ? note(t('recentMembers')) : null, group(submit('split', ''))) : null);
 }
 
+function fact(key, value) {
+  if (key === 'fixCommit') return code(value);
+  const token = value === 'over' ? key.replace('_bucket', '_over') : value;
+  return isolate(t(token));
+}
+
 function facts(issue, keys) {
   return el('dl', { class: 'facts' }, ...keys.filter(key => issue[key] != null).map(key =>
     el('div', { class: key === 'fixCommit' ? 'wide' : '' }, el('dt', {}, t(key)),
-      el('dd', {}, key === 'fixCommit' ? code(issue[key]) : isolate(t(issue[key]))))));
+      el('dd', { 'data-field': key }, fact(key, issue[key])))));
 }
 
 function detail(issue) {
@@ -376,8 +433,12 @@ function detail(issue) {
         snapshot.canManage ? progression(issue) : text(t('readonly')),
         mayEdit ? classify(issue) : null, mayEdit ? grouping(issue) : null),
       section(el('h2', {}, t(issue.workspace)),
-        facts(issue, ['phase', 'subfamily', 'format', 'example_state', 'code', 'impact', 'count', 'firstDay', 'lastDay',
-          'recurrences', 'app_version', 'engine_version', 'contract_version', ...evidence]),
+        el('h3', {}, t('diagnostic')),
+        facts(issue, ['category_code', 'operation', 'phase', 'subfamily', 'format', 'example_state',
+          'report_status', 'code', 'size_bucket', 'row_bucket', 'duration_bucket',
+          'app_version', 'engine_version', 'contract_version', 'v', 'purpose']),
+        el('h3', {}, t('state')),
+        facts(issue, ['impact', 'count', 'firstDay', 'lastDay', 'recurrences', ...evidence]),
         note(t('insufficient')), history)));
 }
 

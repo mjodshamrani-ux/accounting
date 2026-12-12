@@ -129,6 +129,38 @@ CREATE TABLE ledger.budget (
 PRAGMA main.user_version=1;
 PRAGMA ledger.user_version=1;`;
 
+// Main v2 is backward-compatible with the existing, independently retained
+// ledger v1. A recovered v1 primary must pass the concrete release matrix too.
+function migrateReleases(db, version) {
+  if (version === 1) {
+    db.exec(`CREATE TABLE report_releases_v1 (
+      app TEXT NOT NULL, engine TEXT NOT NULL, PRIMARY KEY(app,engine)
+    ) STRICT;
+    CREATE TRIGGER check_release_insert BEFORE INSERT ON reports
+    WHEN NOT EXISTS (SELECT 1 FROM report_releases_v1
+      WHERE app=NEW.app_version AND engine=NEW.engine_version)
+    BEGIN SELECT RAISE(ABORT,'unsupported release'); END;
+    CREATE TRIGGER check_release_update BEFORE UPDATE OF app_version,engine_version ON reports
+    WHEN NOT EXISTS (SELECT 1 FROM report_releases_v1
+      WHERE app=NEW.app_version AND engine=NEW.engine_version)
+    BEGIN SELECT RAISE(ABORT,'unsupported release'); END;
+    PRAGMA main.user_version=2;`);
+  }
+  const register = db.prepare('INSERT OR IGNORE INTO report_releases_v1 VALUES(?,?)');
+  for (const { app, engine } of schema.QCI_REPORT_RELEASES_V1) {
+    register.run(app, engine);
+    register.run(app, 'unknown');
+  }
+  for (const row of db.prepare('SELECT app,engine FROM report_releases_v1').all()) {
+    requireValue(schema.supportsQciReportRelease(row.app, row.engine));
+  }
+  requireValue(!db.prepare(`SELECT 1 FROM reports r WHERE NOT EXISTS (
+    SELECT 1 FROM report_releases_v1 WHERE app=r.app_version AND engine=r.engine_version
+  ) LIMIT 1`).get());
+  requireValue(db.prepare(`SELECT count(*) AS n FROM sqlite_schema WHERE type='trigger'
+    AND name IN ('check_release_insert','check_release_update','erase_report')`).get().n === 3);
+}
+
 function stat(file) {
   return lstatSync(file, { throwIfNoEntry: false });
 }
@@ -180,11 +212,12 @@ export function connect(filename) {
         db.prepare('INSERT INTO store_identity VALUES(1,?)').run(epoch);
         db.prepare('INSERT INTO ledger.identity VALUES(1,?,0)').run(epoch);
       } else {
-        requireValue(mainVersion === 1 && sideVersion === 1);
+        requireValue([1, 2].includes(mainVersion) && sideVersion === 1);
       }
       const primary = db.prepare('SELECT epoch FROM store_identity WHERE singleton=1').get();
       const recovery = db.prepare('SELECT epoch FROM ledger.identity WHERE singleton=1').get();
       requireValue(primary && recovery && timingSafeEqual(primary.epoch, recovery.epoch));
+      migrateReleases(db, fresh ? 1 : mainVersion);
       for (const side of ['main', 'ledger']) {
         requireValue(db.prepare('PRAGMA ' + side + '.quick_check').get().quick_check === 'ok');
         requireValue(!db.prepare('PRAGMA ' + side + '.foreign_key_check').get());
