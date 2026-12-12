@@ -82,7 +82,24 @@ export function participantRoutes({ submit, track, remove }, controls, now) {
   ]);
 }
 
-export function founderRoutes({ dashboard, update }, access, controls, now) {
+// No report or founder capabilities are available on this listener.
+export function technicalRoutes(ingest, controls, now) {
+  return new Map([['/api/technical', {
+    allowed: quota(now, 180, 2000),
+    run(raw, headers) {
+      if (!controls.technical || !controls.bridge) return [503];
+      if (headers['x-qci-consent'] !== 'technical-v1' ||
+          ['cookie', 'authorization', 'referer', 'idempotency-key', 'x-qci-csrf',
+            'x-qci-verifier', 'x-qci-assertion'].some(key => Object.hasOwn(headers, key))) return [403];
+      const event = parse(raw);
+      if (!event || event.operation === 'startup') return [400];
+      const { created } = ingest(event);
+      return [created ? 201 : 200, { accepted: true }];
+    },
+  }]]);
+}
+
+export function founderRoutes({ dashboard, update, reliability }, access, controls, now) {
   const routes = new Map();
   function add(name, limit, handler) {
     routes.set('/api/' + name, {
@@ -109,22 +126,34 @@ export function founderRoutes({ dashboard, update }, access, controls, now) {
     ...dashboard(filters), intakeEnabled: controls.intake,
     trackingEnabled: controls.tracking, canManage: controls.manage,
   }]);
+  add('reliability', 20, body => {
+    if (!exact(body, [])) return [400];
+    return controls.reliability && reliability ? [200, reliability()] : [503];
+  });
   add('update', 30, body => controls.manage ? [200, update(body)] : [403]);
   return routes;
 }
 
 // One authority per listener. No filesystem lookup from a URL, query, proxy, redirect,
 // cookie authentication, request logging, error echo, raw-error retention or CORS.
-export async function listen(assets, routes) {
+export async function listen(assets, routes, preview = null) {
   const server = createServer({
     maxHeaderSize: 8192, requestTimeout: 5000, headersTimeout: 5000,
     connectionsCheckingInterval: 1000, keepAliveTimeout: 2000,
   }, async (req, res) => {
     const send = (status, value = {}, type = json) => {
-      res.writeHead(status, {
-        ...protections, 'Content-Type': type,
-        ...(status >= 400 ? { Connection: 'close' } : {}),
-      });
+      const headers = { ...protections, 'Content-Type': type };
+      if (status >= 400) headers.Connection = 'close';
+      if (status === 200 && preview?.financialPolicy && req.url === '/') {
+        headers['Content-Security-Policy'] = preview.financialPolicy;
+      }
+      if (status === 200 && preview?.bridgePolicy && req.url === '/bridge') {
+        // Only this one loopback document is embeddable. The HTTP ancestor
+        // pin replaces DENY on this response alone. No wildcards or CORS.
+        delete headers['X-Frame-Options'];
+        headers['Content-Security-Policy'] = preview.bridgePolicy;
+      }
+      res.writeHead(status, headers);
       res.end(type === json ? JSON.stringify(value) : value);
     };
     try {
@@ -132,6 +161,10 @@ export async function listen(assets, routes) {
       if (headers.host !== host || Object.values(req.headersDistinct).some(v => v.length !== 1) ||
           headers['transfer-encoding'] !== undefined || headers['content-encoding'] !== undefined ||
           headers.expect !== undefined) return send(400);
+      if (preview?.bridgePolicy) {
+        if (!preview.enabled()) return send(503);
+        if (headers.cookie || headers.referer || headers.authorization) return send(403);
+      }
       const asset = assets.get(req.url);
       if (asset && req.method === 'GET' && !headers['content-length']) return send(200, ...asset);
       const route = routes.get(req.url);

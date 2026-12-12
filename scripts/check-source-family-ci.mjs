@@ -407,9 +407,13 @@ const required = [
   'test:browser:qci',
   'test:qci:gateway',
   'test:browser:qci:gateway',
+  'test:qci:technical',
+  'test:browser:qci:technical',
 ];
 assert.equal(pkg.scripts['test:qci:gateway'], 'node --test qci/gateway.test.mjs qci/store/store.test.mjs');
 assert.equal(pkg.scripts['test:browser:qci:gateway'], 'node qci/isolation.mjs && node qci/ui/browser.mjs');
+assert.equal(pkg.scripts['test:qci:technical'], 'node --test qci/technical/channel.test.mjs qci/technical/store.test.mjs');
+assert.equal(pkg.scripts['test:browser:qci:technical'], 'node qci/technical/browser.mjs && node qci/technical/workspaces.mjs && node qci/technical/dashboard.mjs');
 const deployed = ['build', ...deployGated].flatMap(
   (name) => workflow.jobs[name].steps,
 );

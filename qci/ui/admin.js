@@ -6,6 +6,7 @@ import {
   announce, button, catalogue, choices, code, display, el, field, form, group,
   isolate, note, post, section, text,
 } from './i18n.js';
+import { reliabilityPanel } from './technical.js';
 
 const copy = {
   founder: ['المؤسس', 'Founder'],
@@ -55,7 +56,7 @@ const copy = {
   urgent: ['راجع حالات الخطر فورًا. اعزل المسار المتأثر بالتنسيق مع المالك.', 'Review critical risks immediately. Coordinate isolation of the affected workflow with the owner.'],
   scopeInfo: ['العدد وآخر ظهور يخصّان البلاغات المطابقة. تعرض كل مجموعة أحدث بلاغ مطابق لها.', 'Counts and dates reflect matching reports. Each group shows its latest matching report.'],
   technical: ['جودة التشغيل التقنية', 'Technical reliability'],
-  noMetrics: ['القياس معطّل. لا تتوفر إحصاءات المحاولات.', 'Measurement is off. No attempt statistics are available.'],
+  observability: ['تُعرض محاولات المعالجة في صفحة مستقلة عن البلاغات.', 'Processing attempts appear separately from reports.'],
   accounting: ['الدليل المحاسبي المستقل', 'Independent accounting evidence'],
   noEvidence: ['اختبارات الإصدار منفصلة. لا تثبت البلاغات صحة النتائج المحاسبية.', 'Release tests are separate. Reports cannot establish accounting accuracy.'],
   priority: ['الأولوية', 'Priority'],
@@ -158,11 +159,12 @@ let timeout;
 let filters = defaults();
 let snapshot = null;
 let selected = null;
+let technical = null;
 
 function clearSession() {
   clearTimeout(timeout);
   expires = 0;
-  session = snapshot = selected = null;
+  session = snapshot = selected = technical = null;
   filters = defaults();
 }
 function lock(message) {
@@ -220,11 +222,14 @@ function logout() {
 }
 
 function load(query, focus = null, message = '') {
+  const returning = technical !== null;
+  technical = null;
   authenticated('issues', query, data => {
     snapshot = data;
     filters = query;
     selected = data.issues.find(issue => issue.id === focus) ?? null;
     render();
+    if (returning) document.querySelector('[data-reliability]').focus();
     if (message) announce(t(message));
   }, status => {
     snapshot = selected = null;
@@ -352,12 +357,23 @@ function overview() {
     }, el('strong', { dir: 'ltr' }, String(snapshot.summary[key])), el('span', {}, t(key)))));
 }
 
+function reliability() {
+  function show(data, error = '') {
+    snapshot = selected = null;
+    technical = { data, error, index: 0 };
+    render();
+  }
+  authenticated('reliability', {}, data => show(data),
+    status => show(null, status === 429 ? 'limited' : 'unavailable'));
+}
+
 function queue() {
   const { issues, urgent } = snapshot;
   const { offset } = filters;
   return el('div', { class: 'queue' },
     el('div', { class: 'titleRow' },
-      el('div', {}, el('h1', {}, t('priorities')), text(t('sample'))), health()),
+      el('div', {}, el('h1', {}, t('priorities')), text(t('sample'))),
+      group(health(), el('button', { type: 'button', 'data-reliability': true, click: reliability }, t('technical')))),
     el('div', { class: 'totals' }, note(t('overview')), overview()),
     urgent ? el('div', { class: 'alert', role: 'alert' }, group(t('urgent'),
       button(t('showUrgent'), () => load({ days: 90, offset: 0, scope: 'openP0' }), 'quiet'))) : null,
@@ -366,7 +382,7 @@ function queue() {
     group(offset ? button(t('previous'), () => load({ ...filters, offset: offset - 50 })) : null,
       issues.length === 50 ? button(t('next'), () => load({ ...filters, offset: offset + 50 })) : null,
       note(t('scopeInfo'))),
-    el('div', { class: 'evidence' }, ...[['technical', 'noMetrics'], ['accounting', 'noEvidence']].map(
+    el('div', { class: 'evidence' }, ...[['technical', 'observability'], ['accounting', 'noEvidence']].map(
       ([title, message]) => el('aside', {}, el('h2', {}, t(title)), text(t(message))))));
 }
 
@@ -498,7 +514,8 @@ function detail(issue) {
 }
 
 function render() {
-  const content = snapshot ? selected ? detail(selected) : queue() :
+  const content = technical ? reliabilityPanel(technical, t, facts, reliability, () => load(filters))
+    : snapshot ? selected ? detail(selected) : queue() :
     section(el('h1', {}, t('offline')), button(t('refresh'), () => load(filters)));
   display(t('dashboard'), render, button(t('logout'), logout), content);
 }

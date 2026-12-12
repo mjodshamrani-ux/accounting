@@ -66,3 +66,9 @@ export function runWorkerOperation<T>(
 }
 
 export const prepareWorker = () => loadEngine().then(() => client.prepare());
+
+// Read-only. The isolated preview must not grant observation while an earlier
+// worker request could still be awaiting the initial engine import.
+export function hasLoadedEngine(): boolean {
+  return Engine !== null;
+}
