@@ -1,3 +1,4 @@
+import { verifyMovements } from './verification/sections.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import {
   reconcileMovementBridge,
@@ -85,13 +86,13 @@ export async function replayMovementBridge(input: ImbReplayInput): Promise<{
       readings,
       scope,
     },
-    result: reconcileMovementBridge({
+    result: verifyMovements(reconcileMovementBridge({
       files: [
         { name: register.name, sha256: register.sha256, bytes: register.bytes },
         { name: gl.name, sha256: gl.sha256, bytes: gl.bytes },
       ],
       readings,
       scope,
-    }),
+    })),
   };
 }

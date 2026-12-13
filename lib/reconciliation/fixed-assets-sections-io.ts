@@ -1,3 +1,4 @@
+import { verifyAssetSections } from './verification/sections.ts';
 import { assetCSV } from './fixed-assets-csv.ts';
 import { validateCellText } from './io.ts';
 import {
@@ -124,5 +125,5 @@ export async function replayAssetSections(input: AssetSectionsReplayInput) {
     readings: snapshot.readings,
     scope: snapshot.scope,
   };
-  return { state, result: reviewAssetSections(state) };
+  return { state, result: verifyAssetSections(reviewAssetSections(state)) };
 }

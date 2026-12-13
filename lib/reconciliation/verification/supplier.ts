@@ -1,0 +1,615 @@
+// Verify claims from the physical sheet and the submitted scope, not by
+// repeating the match search or replaying compare(). No inferred new match.
+import type { SupplierReconciliationInput } from '../supplier-reconciliation.ts';
+import type {
+  Comparison,
+  SourceResult,
+  Transaction,
+  Mapping,
+  Scope,
+  Match,
+} from '../types.ts';
+import { check, guard } from './gate.ts';
+
+function sum(x: number, y: number) {
+  const total = x + y;
+  check(
+    Number.isSafeInteger(x) &&
+      Number.isSafeInteger(y) &&
+      Number.isSafeInteger(total),
+  );
+  return total;
+}
+
+// Independently reconstruct minor units by concatenating decimal digits.
+// No decimal floating-point conversion or call into the financial parser.
+function minor(
+  raw: string,
+  decimals: number,
+  separator: Mapping['numberFormat'],
+) {
+  const decimal = separator === 'dot' ? '.' : ',';
+  const group = decimal === '.' ? ',' : '.';
+  if (/^-?\d+(?:[.,]\d+)?$/.test(raw) && !raw.includes(group)) {
+    const point = raw.indexOf(decimal);
+    const fraction = point < 0 ? '' : raw.slice(point + 1);
+    check(fraction.length <= decimals);
+    const result = Number(
+      (point < 0 ? raw : raw.slice(0, point)) + fraction.padEnd(decimals, '0'),
+    );
+    check(Number.isSafeInteger(result) && Math.abs(result) <= 1e14);
+    return result;
+  }
+  const value = raw
+    .replace(/[\u200e\u200f\u061c]/g, '')
+    .replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) & 15))
+    .replaceAll('−', '-')
+    .replaceAll('٬', group)
+    .replaceAll('٫', decimal)
+    .trim();
+  const bracket = value.startsWith('(') && value.endsWith(')');
+  const digits = bracket
+    ? value.slice(1, -1).trim()
+    : value.replace(/^[+-]/, '');
+  const [integer, fraction = '', extra] = digits.split(decimal);
+  const parts = integer.split(group);
+  check(
+    extra === undefined &&
+      fraction.length <= decimals &&
+      (!digits.includes(decimal) || /^\d+$/.test(fraction)) &&
+      /^\d+$/.test(parts[0]) &&
+      (parts.length === 1 ||
+        (parts[0].length <= 3 &&
+          parts.slice(1).every((x) => /^\d{3}$/.test(x)))),
+  );
+  const absolute = Number(parts.join('') + fraction.padEnd(decimals, '0'));
+  check(Number.isSafeInteger(absolute) && absolute <= 1e14);
+  return bracket || value.startsWith('-') ? -absolute : absolute;
+}
+
+function source(
+  input: SupplierReconciliationInput,
+  i: 0 | 1,
+  reading: SourceResult,
+  rows: Map<string, Transaction>,
+  frequency: Map<string, number>,
+) {
+  const file = input.files[i];
+  const mapping = input.mappings[i];
+  const side = i === 0 ? 'supplier' : 'ledger';
+  const { scope } = input;
+  const sheet = file.sheets[mapping.sheet];
+  check(reading.sourceName === file.name && reading.sourceHash === file.sha256);
+  if (file.visual)
+    check(
+      reading.sourceOrigin ===
+        'visual-pixels:' + file.visual.table.image.pixelSha256 + '#1',
+    );
+  else if (file.sha256)
+    check(reading.sourceOrigin === file.sha256 + '#' + mapping.sheet);
+  for (const key of [
+    'sheet',
+    'header',
+    'date',
+    'reference',
+    'description',
+    'amount',
+    'currencyColumn',
+    'debit',
+    'credit',
+    'mode',
+    'multiplier',
+    'dateFormat',
+    'numberFormat',
+    'reportType',
+    'periodStart',
+    'opening',
+    'closing',
+  ] as const)
+    check(reading.mapping[key] === mapping[key]);
+  check(reading.rowCount === sheet.rows.length - mapping.header - 1);
+  const exclusions = Object.keys(mapping.excluded);
+  check(
+    Object.keys(reading.mapping.excluded).length === exclusions.length &&
+      exclusions.every(
+        (key) => reading.mapping.excluded[key] === mapping.excluded[key],
+      ),
+  );
+  const seen = new Uint8Array(sheet.rows.length);
+  function claim(row: number) {
+    check(Number.isInteger(row) && seen[row - 1] === 0);
+    seen[row - 1] = 1;
+    return sheet.rows[row - 1];
+  }
+  let complete = reading.errors.length === 0;
+  for (const error of reading.errors) {
+    if (error.row !== 0) claim(error.row);
+    check(error.message.length > 0);
+  }
+  for (const excluded of reading.excluded) {
+    const original = claim(excluded.row);
+    if (
+      excluded.row > mapping.header + 1 &&
+      Object.hasOwn(mapping.excluded, excluded.row)
+    )
+      check(excluded.reason === mapping.excluded[excluded.row]);
+    check(
+      excluded.reason.length > 0 &&
+        excluded.values.length === original.length &&
+        original.every((text, k) => text === excluded.values[k]),
+    );
+    if (
+      excluded.kind === 'manual' ||
+      (!excluded.kind && original.some((s) => s.trim()))
+    )
+      complete = false;
+  }
+  let total = 0;
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  for (const t of reading.transactions) {
+    const row = claim(t.row);
+    check(
+      t.side === side &&
+        t.row > mapping.header + 1 &&
+        !Object.hasOwn(mapping.excluded, t.row) &&
+        t.sheet === sheet.name &&
+        t.sourcePage === sheet.rowPages?.[String(t.row)] &&
+        t.id === side + ':' + mapping.sheet + ':' + t.row,
+    );
+    check(
+      t.amount === t.amountMinor &&
+        t.currency === scope.currency &&
+        iso.test(t.date),
+    );
+    if (iso.test(scope.cutoff)) check(t.date <= scope.cutoff);
+    if (mapping.reportType === 'transactions' && iso.test(mapping.periodStart))
+      check(t.date >= mapping.periodStart);
+    const text = (n: number) => (row[n] ?? '').trim();
+    if (mapping.currencyColumn >= 0)
+      check(text(mapping.currencyColumn).toUpperCase() === scope.currency);
+    if (mapping.dateFormat === 'ymd' && iso.test(text(mapping.date)))
+      check(text(mapping.date) === t.date);
+    const amount = (n: number) => {
+      const native = sheet.numericCells?.[t.row + ':' + (n + 1)];
+      return native
+        ? minor(String(native.value), scope.decimals, 'dot')
+        : minor(text(n), scope.decimals, mapping.numberFormat);
+    };
+    if (mapping.mode === 'signed') {
+      check(t.originalAmount === text(mapping.amount));
+      check(t.amount === amount(mapping.amount) * mapping.multiplier);
+    } else {
+      check(
+        t.originalAmount === text(mapping.debit) + ' | ' + text(mapping.credit),
+      );
+      const d = text(mapping.debit) ? amount(mapping.debit) : 0;
+      const c = text(mapping.credit) ? amount(mapping.credit) : 0;
+      check(!!text(mapping.debit) || !!text(mapping.credit));
+      check(
+        d >= 0 &&
+          c >= 0 &&
+          (!d || !c) &&
+          t.amount === (d - c) * mapping.multiplier,
+      );
+    }
+    const selected = text(mapping.reference);
+    check((t.chosenReference ?? '') === selected);
+    if (t.chosenReferenceEvidence)
+      check(
+        !!selected &&
+          t.chosenReferenceEvidence.column === mapping.reference + 1,
+      );
+    // An explicit document or payment ID may legitimately supersede the
+    // chosen column. Either way its text must appear on this physical row.
+    check(
+      t.primaryReference === t.reference &&
+        (!t.reference ||
+          t.reference === selected ||
+          ((t.documentType === 'Journal' ||
+            t.reference === t.documentReference ||
+            t.reference === t.voucherReference ||
+            t.reference === t.poReference ||
+            t.reference === t.bankReference ||
+            t.reference === t.receiptReference) &&
+            row.some((cell) => cell.trim() === t.reference))),
+    );
+    if (t.documentNumberEvidence)
+      check(text(t.documentNumberEvidence.column - 1) === t.documentReference);
+    total = sum(total, t.amount);
+    rows.set(t.id, t);
+    frequency.set(
+      t.normalizedReference,
+      (frequency.get(t.normalizedReference) ?? 0) + 1,
+    );
+  }
+  check(!seen.includes(0) && total === reading.total);
+  if (file.visual) {
+    check(
+      reading.opening === null &&
+        reading.closing === null &&
+        !reading.balanceValid &&
+        reading.balanceArithmeticStatus === 'BALANCE_ROW_NOT_FOUND',
+    );
+  } else if (!reading.errors.some((error) => error.scope === 'balance')) {
+    // A common shift in all balances cancels out of every net difference.
+    for (const k of ['opening', 'closing'] as const) {
+      const expected = mapping[k].trim()
+        ? minor(mapping[k].trim(), scope.decimals, mapping.numberFormat)
+        : k === 'opening'
+          ? reading.metadata?.openingBalance
+          : reading.metadata?.closingBalance;
+      check(reading[k] === expected);
+    }
+  }
+  if (reading.balanceValid)
+    check(
+      complete &&
+        scope.coverageConfirmed &&
+        reading.balanceArithmeticStatus === 'BALANCE_ARITHMETIC_VERIFIED',
+    );
+  if (reading.balanceArithmeticStatus === 'BALANCE_ARITHMETIC_VERIFIED') {
+    check(reading.closing !== null);
+    if (mapping.reportType === 'open-items') check(total === reading.closing);
+    else
+      check(
+        reading.opening !== null &&
+          sum(reading.opening, total) === reading.closing,
+      );
+  }
+  return complete;
+}
+
+function automatic(
+  a: Transaction[],
+  b: Transaction[],
+  match: Match,
+  rule: string,
+  scope: Scope,
+  references: Map<string, number>[],
+  rejected: Set<string>,
+) {
+  const first = a[0];
+  const members = [...a, ...b];
+  check(
+    first.amount !== 0 &&
+      members.every(
+        (t) =>
+          !t.referenceEvidenceIssues?.length &&
+          Math.sign(t.amount) === Math.sign(first.amount),
+      ),
+  );
+  check(a.length <= 100 && b.length <= 100);
+  if (rejected.size)
+    for (const x of a)
+      for (const y of b) check(!rejected.has(x.id + '|' + y.id));
+  const explicitPayment = rule === 'EXPLICIT_PAYMENT_COMPLETE_GROUP_TOTAL_V2';
+  if (!explicitPayment)
+    check(
+      !!first.reference.trim() &&
+        members.every((t) => t.reference.trim() === first.reference.trim()),
+    );
+  if (a.length === 1 && b.length === 1) {
+    const e = match.evidence;
+    const gap =
+      Math.abs(Date.parse(first.date) - Date.parse(b[0].date)) / 86400000;
+    check(
+      !!e &&
+        e.supplierRow === first.row &&
+        e.ledgerRow === b[0].row &&
+        e.amount === first.amount &&
+        e.rule === rule &&
+        e.reference === first.reference &&
+        gap === e.dateGap &&
+        gap <= scope.dateWindow,
+    );
+    if (rule === 'EXACT_DOCUMENT_CHOSEN_REFERENCE_UNIQUE_V1') {
+      check(
+        !!e.discriminator?.value &&
+          members.every(
+            (t) =>
+              t.chosenReference === e.discriminator?.value &&
+              t.chosenReferenceEvidence?.role === 'document-reference',
+          ),
+      );
+    } else {
+      check(
+        rule === 'EXACT_REFERENCE_SIGNED_AMOUNT_UNIQUE_V2' ||
+          (rule === 'EXPLICIT_SHORT_DOCUMENT_EXACT_DATE_V1' && gap === 0),
+      );
+      check(
+        references[0].get(first.normalizedReference) === 1 &&
+          references[1].get(b[0].normalizedReference) === 1,
+      );
+    }
+    return;
+  }
+  const single = a.length === 1 ? first : b[0];
+  const parts = a.length === 1 ? b : a;
+  if (
+    explicitPayment ||
+    rule === 'EXPLICIT_PAYMENT_IDENTITY_GROUP_DATE_SPAN_V1' ||
+    rule === 'EXPLICIT_PAYMENT_IDENTITY_GROUP_TOTAL_V1'
+  ) {
+    check(
+      (['bankReference', 'receiptReference'] as const).some(
+        (key) =>
+          !!first[key] &&
+          members.every(
+            (t) =>
+              t.documentType === 'Payment' &&
+              t.paymentIdentityFields?.includes(key) === true &&
+              t[key] === first[key],
+          ),
+      ),
+    );
+  } else {
+    check(
+      rule === 'EXACT_DOCUMENT_REFERENCE_SUBGROUP_TOTAL_V1' ||
+        rule === 'EXACT_REFERENCE_GROUP_TOTAL_V1',
+    );
+    check(
+      parts.every(
+        (t) =>
+          t.date === parts[0].date && t.documentType === single.documentType,
+      ),
+    );
+    check(
+      (!!single.poReference &&
+        parts.every((t) => t.poReference === single.poReference)) ||
+        (!!parts[0].voucherReference &&
+          parts.every((t) => t.voucherReference === parts[0].voucherReference)),
+    );
+  }
+  const times = members.map((t) => Date.parse(t.date));
+  check(Math.max(...times) - Math.min(...times) <= scope.dateWindow * 86400000);
+}
+
+export function verifySupplier(
+  input: SupplierReconciliationInput,
+  result: Comparison,
+) {
+  return guard(result, () => {
+    const { supplier, ledger, scope } = result;
+    for (const key of [
+      'supplier',
+      'entity',
+      'account',
+      'currency',
+      'decimals',
+      'cutoff',
+      'dateWindow',
+      'confirmed',
+      'coverageConfirmed',
+    ] as const)
+      check(scope[key] === input.scope[key]);
+    check(
+      scope.confirmed === true &&
+        supplier.mapping.reportType === ledger.mapping.reportType,
+    );
+    const remaining = new Map<string, Transaction>();
+    const references = [new Map<string, number>(), new Map<string, number>()];
+    const fullA = source(input, 0, supplier, remaining, references[0]);
+    const fullB = source(input, 1, ledger, remaining, references[1]);
+    const diagnostic =
+      !!supplier.sourceOrigin &&
+      supplier.sourceOrigin === ledger.sourceOrigin &&
+      (supplier.sourceOrigin.startsWith('visual-pixels:') ||
+        supplier.transactions.some((t) =>
+          remaining.has('ledger:' + ledger.mapping.sheet + ':' + t.row),
+        ));
+    check(
+      diagnostic ===
+        result.diagnostics.some((d) => d.code === 'SAME_SOURCE_BOTH_SIDES'),
+    );
+    const decisions = new Map(input.decisions?.map((d) => [d.supplierId, d]));
+    check(decisions.size === (input.decisions?.length ?? 0));
+    const rejected = new Set(input.rejected);
+    check(
+      result.rejectedPairs.length === (input.rejected?.length ?? 0) &&
+        result.rejectedPairs.every((pair, i) => pair === input.rejected?.[i]),
+    );
+    const ids = new Set<string>();
+    let auto = 0,
+      manual = 0,
+      matched = 0,
+      review = 0,
+      waiting = 0,
+      denied = 0,
+      unmatched = 0,
+      left = 0,
+      right = 0;
+    for (const c of result.cases) {
+      const a = c.supplierMembers,
+        b = c.ledgerMembers;
+      const n = a.length + b.length;
+      check(
+        n > 0 && c.sourceTrace.length === n && !!c.caseId && !ids.has(c.caseId),
+      );
+      ids.add(c.caseId);
+      check(c.reviewRequired === (c.status !== 'Matched'));
+      let traceIndex = 0;
+      function consume(members: Transaction[], side: Transaction['side']) {
+        let total = 0;
+        for (const t of members) {
+          const trace = c.sourceTrace[traceIndex++];
+          // Structured clone preserves aliases. A detached replacement has no authority.
+          check(
+            t.side === side &&
+              remaining.get(t.id) === t &&
+              trace.sourceRowId === t.id &&
+              trace.side === side &&
+              trace.row === t.row &&
+              trace.sheet === t.sheet &&
+              trace.page === t.sourcePage,
+          );
+          remaining.delete(t.id);
+          total = sum(total, t.amount);
+        }
+        return total;
+      }
+      const x = consume(a, 'supplier'),
+        y = consume(b, 'ledger');
+      check(
+        c.supplierTotal === x &&
+          c.ledgerTotal === y &&
+          c.variance === sum(x, -y) &&
+          c.bridgeEffect === -c.variance,
+      );
+      if (c.reviewerDecision === 'Accepted') {
+        // Comparing the same rows on both sides demotes even a manual link.
+        // Preserve its reason while requiring the diagnostic-only status.
+        const d = decisions.get(a[0]?.id);
+        check(
+          !!d &&
+            !!d.note.trim() &&
+            a.length === 1 &&
+            b.length === 1 &&
+            d.ledgerId === b[0].id &&
+            x === y &&
+            c.reviewerReason === d.note &&
+            c.matchingRule === 'MANUAL_REVIEW' &&
+            c.status === (diagnostic ? 'Needs Review' : 'Matched'),
+        );
+        decisions.delete(d.supplierId);
+      }
+      if (c.status === 'Matched') {
+        check(!diagnostic);
+        const m = result.matches[auto + manual];
+        check(
+          x === y &&
+            a.length > 0 &&
+            b.length > 0 &&
+            c.evidence.length > 0 &&
+            c.classification ===
+              (a.length === 1
+                ? b.length === 1
+                  ? 'EXACT_1_TO_1'
+                  : 'EXACT_1_TO_MANY'
+                : b.length === 1
+                  ? 'EXACT_MANY_TO_1'
+                  : 'EXACT_MANY_TO_MANY'),
+        );
+        check(
+          !!m &&
+            m.caseId === c.caseId &&
+            m.supplierId === a[0].id &&
+            m.ledgerId === b[0].id &&
+            m.supplierIds?.length === a.length &&
+            m.ledgerIds?.length === b.length &&
+            a.every((t, i) => t.id === m.supplierIds?.[i]) &&
+            b.every((t, i) => t.id === m.ledgerIds?.[i]),
+        );
+        if (m.kind === 'manual') {
+          check(
+            c.reviewerDecision === 'Accepted' && m.note === c.reviewerReason,
+          );
+          manual++;
+        } else {
+          check(
+            m.kind === 'auto' &&
+              !c.reviewerDecision &&
+              !decisions.has(m.supplierId),
+          );
+          automatic(a, b, m, c.matchingRule, scope, references, rejected);
+          auto++;
+        }
+        matched += n;
+      } else if (c.status === 'Needs Review') {
+        review++;
+        waiting += n;
+      } else if (c.status === 'Rejected') {
+        check(
+          c.reviewerDecision === 'Rejected' &&
+            a.length === 1 &&
+            b.length === 1 &&
+            rejected.has(a[0].id + '|' + b[0].id),
+        );
+        denied++;
+      } else {
+        check(
+          c.status === 'Unmatched' &&
+            a.every((t) => result.supplierOnly[left++] === t) &&
+            b.every((t) => result.ledgerOnly[right++] === t),
+        );
+        unmatched++;
+      }
+    }
+    const counts = result.caseCounts;
+    check(
+      !remaining.size &&
+        !decisions.size &&
+        result.matches.length === auto + manual &&
+        counts.autoMatchedCases === auto &&
+        counts.manualMatches === manual &&
+        counts.matchedSourceRows === matched &&
+        counts.needsReviewCases === review &&
+        counts.needsReviewSourceRows === waiting &&
+        counts.rejectedCandidates === denied &&
+        counts.unmatchedCases === unmatched &&
+        counts.unmatchedSourceRows === left + right &&
+        left === result.supplierOnly.length &&
+        right === result.ledgerOnly.length,
+    );
+    const bridge = result.bridge;
+    check(
+      result.balanceComparable ===
+        (!!bridge && supplier.balanceValid && ledger.balanceValid),
+    );
+    if (bridge) {
+      const start = (s: SourceResult) =>
+        s.mapping.periodStart || s.metadata?.periodStart;
+      check(
+        fullA &&
+          fullB &&
+          supplier.closing !== null &&
+          ledger.closing !== null &&
+          [supplier, ledger].every(
+            (s) => s.balanceArithmeticStatus === 'BALANCE_ARITHMETIC_VERIFIED',
+          ),
+      );
+      if (supplier.mapping.reportType === 'transactions') {
+        check(
+          !!start(supplier) &&
+            start(supplier) === start(ledger) &&
+            [supplier, ledger].every(
+              (s) => (s.metadata?.periodEnd || scope.cutoff) === scope.cutoff,
+            ),
+        );
+        check(
+          ledger.opening !== null &&
+            supplier.opening !== null &&
+            bridge.openingAdjustment === sum(ledger.opening, -supplier.opening),
+        );
+      } else check(bridge.openingAdjustment === 0);
+      check(
+        bridge.delta === sum(supplier.closing, -ledger.closing) &&
+          bridge.itemAdjustment === sum(ledger.total, -supplier.total) &&
+          bridge.adjusted === ledger.closing &&
+          bridge.residual === 0,
+      );
+    }
+  });
+}
+
+export function verifySupplierReply(
+  action: string,
+  payload: unknown,
+  value: unknown,
+) {
+  const reply = value as {
+    result: Comparison;
+    a: SourceResult;
+    b: SourceResult;
+  } & SupplierReconciliationInput;
+  const result = action === 'compare' ? (value as Comparison) : reply?.result;
+  if (action === 'reconcile')
+    guard(result, () => {
+      check(reply.a === result.supplier && reply.b === result.ledger);
+    });
+  verifySupplier(
+    action === 'restore-session'
+      ? reply
+      : (payload as SupplierReconciliationInput),
+    result,
+  );
+}

@@ -369,7 +369,7 @@ async function copiedReader(dir, edit) {
     text[file] = text[file].replace(find, () => replacement);
   }
   const relink = (source) =>
-    source.replace(/from '\.\/([\w.-]+\.ts)'/g, (all, name) =>
+    source.replace(/from '\.\/((?:verification\/)?[\w.-]+\.ts)'/g, (all, name) =>
       name === 'fixed-assets-csv.ts'
         ? all
         : `from '${pathToFileURL(join(lib, name)).href}'`,

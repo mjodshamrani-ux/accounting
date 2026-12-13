@@ -27,8 +27,8 @@
     },
     {
       "path": ".github/workflows/pages.yml",
-      "bytes": 127875,
-      "sha256": "f506e7398ca4cb5dbecd8f21771acf9c1e47a1b7c61ac417fd81f66102dbadb2",
+      "bytes": 127996,
+      "sha256": "ac3fd59b7530321773adc1873e68aeb774ec6018d09709a459edbd7ef1ed2037",
       "kind": "text"
     },
     {
@@ -35907,8 +35907,8 @@
     },
     {
       "path": "docs/CURRENT-PLAN.ar.md",
-      "bytes": 79956,
-      "sha256": "27d7ff867d44baa05f580b63646b11f85da3c0bec62b6e419dceba059aacf2ed",
+      "bytes": 80474,
+      "sha256": "8ecbd9a639fb3dcfcc2eb25463ed75968bb3cc9a3e84cf97e94a1a5f2feae653",
       "kind": "text"
     },
     {
@@ -36423,8 +36423,8 @@
     },
     {
       "path": "lib/i18n/engine-catalog.ts",
-      "bytes": 110192,
-      "sha256": "f637c06e74d3f7b339268815e12d9ad11fd5227569e002ce36135d08ad1376f3",
+      "bytes": 110548,
+      "sha256": "815c49d5e5ab876614c525e2b8fa30675f644e97698b7d9625a55facd087ccb8",
       "kind": "text"
     },
     {
@@ -36555,8 +36555,8 @@
     },
     {
       "path": "lib/reconciliation/allocation-io.ts",
-      "bytes": 13682,
-      "sha256": "d0b089d8c951113bcfc67b306f18d0728c6dba0f7545f6d2f485047428d4f0a5",
+      "bytes": 13845,
+      "sha256": "3c3a1b27423789f5c5f47bb32962e0a1521df0a870b8b82b59823913669ad411",
       "kind": "text"
     },
     {
@@ -36579,8 +36579,8 @@
     },
     {
       "path": "lib/reconciliation/ar-io.ts",
-      "bytes": 18086,
-      "sha256": "9e36e4786c2940879bbe5c3456c837442313647e700ac1e8a447e8517c8521e9",
+      "bytes": 18178,
+      "sha256": "2a0135490d6a160b4cd9021a4520a638a98a7be6a34b42a0b52379bb38167940",
       "kind": "text"
     },
     {
@@ -36627,8 +36627,8 @@
     },
     {
       "path": "lib/reconciliation/bank-adjustment-io.ts",
-      "bytes": 11763,
-      "sha256": "f7ce2f2ac531cdf7f88fdd213c8a1d0dc7c8226b34ed99a352bc16df9b2c7783",
+      "bytes": 11768,
+      "sha256": "92b38b25eb67ff909ebdb6e708fee21b18102159da14096d07b247aa212da7f6",
       "kind": "text"
     },
     {
@@ -36639,8 +36639,8 @@
     },
     {
       "path": "lib/reconciliation/bank-balance-io.ts",
-      "bytes": 9584,
-      "sha256": "e85a4f73288cc5fdeecc45a37f4f48953206d8155bc9a9fb560c3e9307f118ac",
+      "bytes": 9463,
+      "sha256": "7a61e6f3771f870752aa20296b58365727a3f847a144cc5d02ee81e8266ca10d",
       "kind": "text"
     },
     {
@@ -36657,8 +36657,8 @@
     },
     {
       "path": "lib/reconciliation/bank-io.ts",
-      "bytes": 10982,
-      "sha256": "cd83f46beb70e2b9a7ea4d0837c7999b6bc18b74ee42e60c31feb59159cf5d73",
+      "bytes": 11620,
+      "sha256": "fdcfe61b47e5d93ca58bb4f3e15be68d5f1b7c75bc769ff1db1e1e13194cb16e",
       "kind": "text"
     },
     {
@@ -36693,8 +36693,8 @@
     },
     {
       "path": "lib/reconciliation/clearing-io.ts",
-      "bytes": 7996,
-      "sha256": "cc9d767045fcaba910b7b3b3da90513a3dbd4ec7a2dee1023db5386cdce2b862",
+      "bytes": 8103,
+      "sha256": "883ed3d336381911144ea5531fcc95db32f817886c2f0b8db461fa7d0fedff03",
       "kind": "text"
     },
     {
@@ -36765,8 +36765,8 @@
     },
     {
       "path": "lib/reconciliation/fixed-assets-io.ts",
-      "bytes": 16613,
-      "sha256": "a918f36f9d0fb7987093948d8639e58910c80f7edfd8bd48e99bfca0f82a316c",
+      "bytes": 16694,
+      "sha256": "319cc02ce54334a5c4973880831c73522b639b52b35eba59e5273ccef99a5f61",
       "kind": "text"
     },
     {
@@ -36789,8 +36789,8 @@
     },
     {
       "path": "lib/reconciliation/gl-tb-io.ts",
-      "bytes": 10802,
-      "sha256": "e8139b373e8fef603e8174cfc680f77fb6adce685175367170503e95cbf45a5f",
+      "bytes": 10884,
+      "sha256": "4ea8fef3477538cbdd8355c9a5e05f782c1c536fe8b65bcdb61489d40189268f",
       "kind": "text"
     },
     {
@@ -36843,8 +36843,8 @@
     },
     {
       "path": "lib/reconciliation/intercompany-io.ts",
-      "bytes": 12623,
-      "sha256": "f165b54d44bb9841de879579ac93c80b3871ffc24f4e4a25df57b8b128419f6b",
+      "bytes": 12810,
+      "sha256": "e46006f3049faf01516f593f1651cb6f2f19e4ac01c29e04d82046d233530d27",
       "kind": "text"
     },
     {
@@ -36933,8 +36933,8 @@
     },
     {
       "path": "lib/reconciliation/inventory-register-io.ts",
-      "bytes": 18214,
-      "sha256": "a8c0e938bb299d8ae02e2abfa86be5384b9c12b31b922094a69080f130943199",
+      "bytes": 18293,
+      "sha256": "39a799100ec052e8efa4440370e59034ced26d9f8e4e75c570ef33ab2f79fcdc",
       "kind": "text"
     },
     {
@@ -36951,8 +36951,8 @@
     },
     {
       "path": "lib/reconciliation/inventory-register.ts",
-      "bytes": 43638,
-      "sha256": "003515aa7f018cb298339e8dff3c7c4a322d62fe50780f46beba9c2620fe42af",
+      "bytes": 44011,
+      "sha256": "f3b8da0f6f6d6d175eb6ac1029002a3601b0bf05f2f07bd9c9d70c940ae9c6db",
       "kind": "text"
     },
     {
@@ -36999,8 +36999,8 @@
     },
     {
       "path": "lib/reconciliation/io.ts",
-      "bytes": 49592,
-      "sha256": "9697639e561d569e06b14117be4d2d956d76e5c67d793c178b01d96aa1979e23",
+      "bytes": 49586,
+      "sha256": "1051687c2ab0b6e78167fc5ca183f03eb50c85448a218186e2ca6e5442a2aaf0",
       "kind": "text"
     },
     {
@@ -37053,8 +37053,8 @@
     },
     {
       "path": "lib/reconciliation/payment-gateway-io.ts",
-      "bytes": 11178,
-      "sha256": "dd02a8a41585e73627c3aefafabecf80592e88cb1d11c9996b8ca4a2f9de6138",
+      "bytes": 11267,
+      "sha256": "cf11b93c68c52f1fd29859559bb69af80d073ea8063bd6eccc950bf085e393a7",
       "kind": "text"
     },
     {
@@ -37107,8 +37107,8 @@
     },
     {
       "path": "lib/reconciliation/payroll-io.ts",
-      "bytes": 12340,
-      "sha256": "09014f85ceec740a1bf856f522569028d6bcd6f62de907c720d5fff902674f23",
+      "bytes": 12421,
+      "sha256": "7dda84ed88ca84b7782dfff4c2f5e4e49ce404ddcd2ced202c809808f6915b1c",
       "kind": "text"
     },
     {
@@ -37239,8 +37239,8 @@
     },
     {
       "path": "lib/reconciliation/session.ts",
-      "bytes": 7883,
-      "sha256": "1c63c54aca65976ac8fad5ca1aa49f0163903dc233ed0169666b08a1734d8078",
+      "bytes": 7877,
+      "sha256": "969800f09d9544cea35a44fc8a24b663a13fb26118d445eae0e5d29f36e7270f",
       "kind": "text"
     },
     {
@@ -37317,8 +37317,8 @@
     },
     {
       "path": "lib/reconciliation/tb-financial-io.ts",
-      "bytes": 12310,
-      "sha256": "326c026e81a09ccfd03fb6d359d1c00b6b6652910e4541d56b2701446024fbf7",
+      "bytes": 12737,
+      "sha256": "b416104ccda63aa0c18615f257afbfb9a6dffec07e4d664ae050f6c35f5f1469",
       "kind": "text"
     },
     {
@@ -37407,14 +37407,14 @@
     },
     {
       "path": "lib/reconciliation/worker-client.ts",
-      "bytes": 32631,
-      "sha256": "67bff6205b20ad32f830ec8c8b353a957116f0a17ae0c707417a6e820597d098",
+      "bytes": 34052,
+      "sha256": "bfe495f7154987b162a82d99cba1a1253b45d5e542c4514b420503b141498d73",
       "kind": "text"
     },
     {
       "path": "lib/reconciliation/worker.ts",
-      "bytes": 15158,
-      "sha256": "1165c6ae41e988d7485303cad61bdaaa557dd437d8d5b4640e9acc6b33119c19",
+      "bytes": 15168,
+      "sha256": "55a6b54ae4dffc1e7685e3f05f532b95ca11f30fad0d935d0cd51cd163cf3d1a",
       "kind": "text"
     },
     {
@@ -37455,8 +37455,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 66095,
-      "sha256": "d78df2f020b80463d97607fee6f449526b017f86e5527d2097e27290f27e454f",
+      "bytes": 66185,
+      "sha256": "0e9d5be7e1da474e70039eedf51c274f0f486274372f00491060fb83731a4c9c",
       "kind": "text"
     },
     {
@@ -37715,8 +37715,8 @@
     },
     {
       "path": "scripts/check-source-family-ci.mjs",
-      "bytes": 23564,
-      "sha256": "670f2f93f4cf279ed51811fa9946d2c0da58637c7c461c43b26214b5cf402eb6",
+      "bytes": 23674,
+      "sha256": "8af430fe6663f659e345f4bc677eee0c5adaacd05ade9ce3a16c400422b7dbe8",
       "kind": "text"
     },
     {
@@ -38567,8 +38567,8 @@
     },
     {
       "path": "tests/ar.test.ts",
-      "bytes": 19057,
-      "sha256": "c668947e964b725c1a84c79cd4799e8f9f6daef1ecbc5ebfaa20897f9db4e151",
+      "bytes": 19394,
+      "sha256": "ead86c5be8b4bf248ae3b5c96e8fada097a04286d1cc393e7915afd276dbadf4",
       "kind": "text"
     },
     {
@@ -39599,8 +39599,8 @@
     },
     {
       "path": "tests/gl-tb.test.ts",
-      "bytes": 14920,
-      "sha256": "9ec09440d19ae1e6f9df6983d2b32803ca88d07e13f028d75ff0945f998330a9",
+      "bytes": 15280,
+      "sha256": "48931acb0d83fc64631ae3764fdf480af9e92684d40f415c0ac1c6ba0ec608fb",
       "kind": "text"
     },
     {
@@ -40085,8 +40085,8 @@
     },
     {
       "path": "tests/payment-gateway-signed.test.ts",
-      "bytes": 31355,
-      "sha256": "93a393f1d5f5bb7f1c5b269f79ec3788b46b12d9ba5b72c1584bb6f0c031a650",
+      "bytes": 31586,
+      "sha256": "705f99f9f0b1747caf94900cb538efe713e31736686da8cec0ae2495a81af2b4",
       "kind": "text"
     },
     {
@@ -41399,8 +41399,8 @@
     },
     {
       "path": "lib/reconciliation/bank-statement-lifecycle.ts",
-      "bytes": 55428,
-      "sha256": "3a0084b3dd8afdf83df43b4c3fcf5e40ca8e0523328438504f26ba915264a918",
+      "bytes": 55531,
+      "sha256": "2d36c360f7f4df6da70290bd7c5282c07abdd4c52111bfb9e5b4bea07c77dd5f",
       "kind": "text"
     },
     {
@@ -56433,8 +56433,8 @@
     },
     {
       "path": "lib/reconciliation/intercompany-batch-io.ts",
-      "bytes": 2280,
-      "sha256": "409b47e7509fc6858b3200e0fd4e1a8e14a0ddf880ad1697da52e38551bfe91b",
+      "bytes": 2363,
+      "sha256": "2e5363d5de41fb4c14900d0451e7390ee750ee3032d22c8c653dfb47087c13ca",
       "kind": "text"
     },
     {
@@ -57717,8 +57717,8 @@
     },
     {
       "path": "lib/reconciliation/gl-tb-sections-io.ts",
-      "bytes": 2163,
-      "sha256": "f91ff7f0b4f3d03e01862fab36fbb586de5d11497daedce31cbe1619eb6c4c31",
+      "bytes": 2248,
+      "sha256": "994c714b5a39463ce1cac89beb01556892e108ed43fac8ab5519a7fc1c7abd40",
       "kind": "text"
     },
     {
@@ -59379,8 +59379,8 @@
     },
     {
       "path": "lib/reconciliation/tb-financial-hierarchy-io.ts",
-      "bytes": 2556,
-      "sha256": "20bcfeb06748e1a7498dad6a2bee9927ea46df66cc8d0a3a95f9f87dfcaf2f5e",
+      "bytes": 2635,
+      "sha256": "5ec7f4bef078558dd25fc0d19862ece0a38d47c17874ff510d469b4b1bf47527",
       "kind": "text"
     },
     {
@@ -60079,8 +60079,8 @@
     },
     {
       "path": "lib/reconciliation/payroll-long-register-io.ts",
-      "bytes": 2357,
-      "sha256": "b5c65f7b943d181c3bbc4ea12911cac6118462d478ce08bff2ba98251baee5c8",
+      "bytes": 2449,
+      "sha256": "218dc322593893be8f5c83e42f974ab9c6dad5e981ed057aa13c5501ed23cb4e",
       "kind": "text"
     },
     {
@@ -61661,8 +61661,8 @@
     },
     {
       "path": "lib/reconciliation/inventory-movement-bridge-io.ts",
-      "bytes": 2976,
-      "sha256": "caa4319095b887883c51fa96076b3cd48c7cb77a782663238885b00732b8c0dc",
+      "bytes": 3055,
+      "sha256": "9b1daa91d09259504575446b62b9ca783b59c27a1e4eb4b15f256f82a070bd37",
       "kind": "text"
     },
     {
@@ -65291,8 +65291,8 @@
     },
     {
       "path": "lib/reconciliation/clearing-groups-io.ts",
-      "bytes": 1437,
-      "sha256": "21b86f799c27ef49ba7de1629c1d82f538587dc1a14163d1ced5278f622ea94c",
+      "bytes": 1521,
+      "sha256": "36b008bd7c189856422f26b1ab29e86fac46f90702b813d1f216c05299ce03b3",
       "kind": "text"
     },
     {
@@ -66305,8 +66305,8 @@
     },
     {
       "path": "lib/reconciliation/allocation-advice-io.ts",
-      "bytes": 1176,
-      "sha256": "d9455cb63932cc41c323f1bd32f594831ab6cce572881d217bfe3455587b4646",
+      "bytes": 1264,
+      "sha256": "82890ee5bab1f334f003ebf31226f6a23a5cc8165badb741fa19b41bca0d7a19",
       "kind": "text"
     },
     {
@@ -68683,8 +68683,8 @@
     },
     {
       "path": "lib/reconciliation/payment-gateway-batches-io.ts",
-      "bytes": 5749,
-      "sha256": "e085402eb60b09db787f8f38120bc33b01081bacf0feb7e84803eae1fda82a68",
+      "bytes": 6166,
+      "sha256": "585d3ca67a4aaf4e555fc035155a65841adfaf521256f463227f38565f6da696",
       "kind": "text"
     },
     {
@@ -71321,8 +71321,8 @@
     },
     {
       "path": "lib/reconciliation/fixed-assets-sections-io.ts",
-      "bytes": 4231,
-      "sha256": "80aeb493590ce5203313123d8b7a0c239dd5bda7f50f35af0ed5ecf118e08217",
+      "bytes": 4318,
+      "sha256": "bf001a439b53d88ec325b235886c50fbe098fb72a373ea486a00c56f9b06aca3",
       "kind": "text"
     },
     {
@@ -72455,8 +72455,8 @@
     },
     {
       "path": "scripts/fixed-assets-sections-reader-differential.mjs",
-      "bytes": 13134,
-      "sha256": "60b57796b55febe65d2b3941db54a975127418b35deac21539b32cb091e9c38f",
+      "bytes": 13153,
+      "sha256": "4253ef1a73861205dbd27266ba8be91d1d9b398bc7dae9d7bd57200ee79602f8",
       "kind": "text"
     },
     {
@@ -74787,8 +74787,8 @@
     },
     {
       "path": "tests/qci-core.test.ts",
-      "bytes": 56282,
-      "sha256": "0b21b0ef9b97e849723c0de3671a4d2cfe4b705710e646a878208af82b769b40",
+      "bytes": 56689,
+      "sha256": "de440dc5cd3b911fb29d0005e5a7a5c164da3212f082b158c55883f6c25a6533",
       "kind": "text"
     },
     {
@@ -75018,6 +75018,198 @@
       "bytes": 11055,
       "sha256": "7e16fa90128344f2ef3950e1a1c09b9a7b4cddaa53513bde629e7f793e74073c",
       "kind": "text"
+    },
+    {
+      "path": "docs/audits/QCI-3.ar.md",
+      "bytes": 22095,
+      "sha256": "02ad9250560635e5486df91e626fbe71d0d98241bbd13cf13622589c5e8024eb",
+      "kind": "text"
+    },
+    {
+      "path": "scripts/qci3-benchmark.mjs",
+      "bytes": 7568,
+      "sha256": "73ffa080dd5646e032361f2baf8603b0d7ea7ff35da9f4622aceb103767a049a",
+      "kind": "text"
+    },
+    {
+      "path": "scripts/qci3-mutations.mjs",
+      "bytes": 5522,
+      "sha256": "f8b6415cb309cad07b9e7a0af44a928d3bc26dfc30a6304b4f95bb22136ae438",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/supplier-verified.ts",
+      "bytes": 698,
+      "sha256": "8a478f26ffebaaf18074be26fac0017fe2148398b17a4bcff5a5b200e00093d7",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/bank.ts",
+      "bytes": 12795,
+      "sha256": "0134a81508f6fe3118fa69ed817462b2d896bad5d2213de2ae0739f562a373dc",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/binding.ts",
+      "bytes": 6034,
+      "sha256": "0842d3804792c5cf6731e29ce2c484745c97df85bcdc3540951dd4375aaadc6d",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/capacity.ts",
+      "bytes": 6520,
+      "sha256": "c252dae5ccc209dc78723e5ae36dc45cc0b0bb511e0678dffa429cf8145da8a7",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/clearing.ts",
+      "bytes": 7649,
+      "sha256": "8c5429fbe6d843c3dcf959dcb2010533b7eaf2d8aa7fe7d494e3f9cc0989a3d0",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/evidence.ts",
+      "bytes": 1557,
+      "sha256": "2c295609fbb4238438f8561bce9f4f60516b65e11d9dd7e9198159f4a802ad71",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/gate.ts",
+      "bytes": 1049,
+      "sha256": "62c368f53f14b76600a0f44507d7194f4a6cb2773d5875c0b8fdfc6643d708b8",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/gateway.ts",
+      "bytes": 7223,
+      "sha256": "396280b9b593ef6a6a16feecb31bed274d828a86500a4484e503a20cbe350ff3",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/ledger.ts",
+      "bytes": 16409,
+      "sha256": "d48169dd050da3386e9bb4aac60be8a0c13bffa20ef0faadfe4d7baefbb958c3",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/originals.ts",
+      "bytes": 977,
+      "sha256": "a8488a8636adf7a9d5babce41dd9d3c8e55357b345cc1093a4c588f484f58ab0",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/payroll.ts",
+      "bytes": 6183,
+      "sha256": "a2ee8895d2255d3de63bc6a1067b37f23ee7e3f83015a5fada483587a60e8adf",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/receivables.ts",
+      "bytes": 7952,
+      "sha256": "34bd937b5ab7769666c72ae90ae8b47668ff58a92b4d526d109fecd41232f29f",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/reciprocal.ts",
+      "bytes": 9095,
+      "sha256": "8fa2940a0d1bf66d73f7cc3274b618fe8949d6ee2f27a9a6cdb5249c12909ba7",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/registers.ts",
+      "bytes": 9837,
+      "sha256": "1cbc385df3b6870ada2b8cdacbdfb7f4dd326a9a81be74acf56ef736582f636c",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/sections.ts",
+      "bytes": 7672,
+      "sha256": "06d2eb86dc01831d576ac53f952850d40e6dc358239cbaac5086d3fccf03f597",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/source-book.ts",
+      "bytes": 4704,
+      "sha256": "035b75a8a223260fc70e08be3312a965054586bc1452e426d164c3819e9350f5",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/statement.ts",
+      "bytes": 2735,
+      "sha256": "9711025445190a9b85f71ad471fb1054ae1aa70ea99559327e06ff3fa6e5638b",
+      "kind": "text"
+    },
+    {
+      "path": "lib/reconciliation/verification/supplier.ts",
+      "bytes": 20234,
+      "sha256": "e028f616fdf8749b99e2a5bb87f4a6307ca67e84e5cc711d9a010ca4f985e531",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-binding.test.ts",
+      "bytes": 8331,
+      "sha256": "93d20323e0edcb884a7f1c0324729034480d2f61e7f517e44d87daf359068e59",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-gate.test.ts",
+      "bytes": 1106,
+      "sha256": "f501d9e17b6e4198b2199560e763152eb8a0a7851372f02012341b1d5c7a52ca",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-holdout.test.ts",
+      "bytes": 4485,
+      "sha256": "72e65bc81bac72e7254a991455e18573a09df33060e74f1fdcbf6c7f3f6f9dcd",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-ledger.test.ts",
+      "bytes": 7393,
+      "sha256": "c3c2fb36aeb0a852af15f3771035d179a47291e141a0738cd1ac2119e69dcffc",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-properties.test.ts",
+      "bytes": 2977,
+      "sha256": "2823485be04ef1ccf61c55f9457e6ae621702f03790a0f51c027716dce54da4b",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-receivables.test.ts",
+      "bytes": 9130,
+      "sha256": "a8f056e765c5a4f4d96cd4502649f990c649816dfd56ae1accc7f34e85c55445",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-sections.test.ts",
+      "bytes": 5025,
+      "sha256": "0e5c1b52889cf1c29c8fc01c92052851b7ca3410d17280f96efc43f44f495541",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-settlements-capture.test.ts",
+      "bytes": 1520,
+      "sha256": "5358032e7f0707b39eb93adaf097c860adac43fe710cff08b81a716a52b8c19c",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-settlements.test.ts",
+      "bytes": 15107,
+      "sha256": "cab4766eded0e29ef5bdcfda512864f9827b226e21053061fdb79212a5c8c416",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-snapshot.test.ts",
+      "bytes": 923,
+      "sha256": "b38e509a310bfd2fbb868a3bd6eb1a494d90c2b4836464c518094e3ac1b56d2d",
+      "kind": "text"
+    },
+    {
+      "path": "tests/qci3-supplier.test.ts",
+      "bytes": 6898,
+      "sha256": "68a1bd0426627245d017c9908737dee2fcfc69b221cadc42d25a04cd89c25750",
+      "kind": "text"
     }
   ],
   "distribution": [
@@ -75028,27 +75220,27 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-io-DpkiycWc.js",
-      "bytes": 12985,
-      "sha256": "4a08289035d186cc6a463176ea89b2ddd639e609b5a58932887a279ebbb4b2db",
+      "path": "assets/ar-io-DCG4Afvy.js",
+      "bytes": 16491,
+      "sha256": "f987455a8b4519e2e29cbe3f94b7eb03b648ea17d024da39beed5075f7f068b6",
       "kind": "text"
     },
     {
-      "path": "assets/bank-adjustment-io-C7WCSBsy.js",
-      "bytes": 12126,
-      "sha256": "9377a13e9ac98aab4958e4f2be77c1c4254c24b4c56e5063856e1401f4b765f8",
+      "path": "assets/bank-adjustment-io-B3KlGpXx.js",
+      "bytes": 11844,
+      "sha256": "938ee53d8763e8e818110f2f6e27ca52e6c3f57a346977aa7c1af09de4666a64",
       "kind": "text"
     },
     {
-      "path": "assets/bank-io-B7UqOk5I.js",
-      "bytes": 6375,
-      "sha256": "f501a8b37f5d159fb066d5abd9e57363105262a30b40854f1cb2d29e6b433e0b",
+      "path": "assets/bank-io-Czv3Vc37.js",
+      "bytes": 12916,
+      "sha256": "8f8aa41ad3f520688f94e7266c762fcb35d361436e3978dd35b2325594c106a8",
       "kind": "text"
     },
     {
-      "path": "assets/bank-native-display-BUJjd5-S.js",
+      "path": "assets/bank-native-display-BLo5OXQn.js",
       "bytes": 6169,
-      "sha256": "e4a992c408c7d3c73d7f903b569f26a2021acdc92dafc29a60c34e23cafbe007",
+      "sha256": "def099adb45241cbb0c57bb217dcafbef9e16531a865829bc758ca5754763a33",
       "kind": "text"
     },
     {
@@ -75068,15 +75260,15 @@
       }
     },
     {
-      "path": "assets/fixed-assets-io-BURx2fZd.js",
-      "bytes": 10172,
-      "sha256": "70d85770e81a7e23fbd6543ea399f1e843c08d9b7badb1820a455811b86a00eb",
+      "path": "assets/fixed-assets-io-Czpx8Kzx.js",
+      "bytes": 10203,
+      "sha256": "8a11f0b0bae210cf557d7af5129e84cbd5c03368798b5cad39b25f87b50c5270",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-io-2P1HkAcF.js",
-      "bytes": 2214,
-      "sha256": "d59cf6721a5467276b2aa9f060e5596ed33ef72501fb000201ec9a2cd8c46169",
+      "path": "assets/gl-tb-io-DW55j0nD.js",
+      "bytes": 2260,
+      "sha256": "b1991e198e43e525ec0b06058577ee807648b7ee5a9923609a24d89fed988b7d",
       "kind": "text"
     },
     {
@@ -75086,25 +75278,25 @@
       "kind": "text"
     },
     {
-      "path": "assets/index-CqU6R_Tx.js",
-      "bytes": 1343622,
-      "sha256": "5c6eb5f7877531135ba0652d4ab519a54fe397eea00c3342d9505a6fb47cda2b",
+      "path": "assets/index-DUgDV0KR.js",
+      "bytes": 1345476,
+      "sha256": "7826bd86afc886b038b52ceedd0b25d950da82ccb6071443fab78d734b02f4bc",
       "kind": "approved-binary",
       "provenance": {
         "type": "public-design",
-        "description": "Local application asset compiled from candidate source with unchanged locked dependencies. Parser control literals require decoded privacy scans; exact source and build inventory require independent final-tree review before publication.; rebuilt from reviewed INV-1B section, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1C matrix, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1F-G3 opt-in glyph provenance and original-only accounting with unchanged locked dependencies and licensed local assets; synthetic proofs only; rebuilt from reviewed INV-1F-G4 original PDF Worker, versioned local sessions and request-bound decisions; fixed G3 accounting and locked dependencies, unchanged local fonts/artwork and no financial network processing; synthetic lifecycle proofs only; rebuilt from reviewed INV-1F-G5a original-bound PDF workbook transport and complete local evidence chunks; unchanged accounting policy, locked dependencies and local fonts/artwork; no PDF UI activation or financial network processing; rebuilt from reviewed INV-1F-G5b original-bound native PDF workspace, deterministic read-only evidence assistant and bilingual full-evidence workbook labels; unchanged financial policy, frozen source oracle, locked dependencies, licensed local fonts and original upload artwork; no new model, OCR approval or financial network processing; preserved legacy inventory export filename and verified native PDF language-specific download filenames, no accounting or privacy policy change; rebuilt from reviewed BNK-PDF-1 G1 glyph-ink clip test, proved word geometry and the bank statement reader (not wired into the interface) with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G3 bank statement session lifecycle and its four worker actions with main-thread recomputation (not wired into the interface), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G4 bank statement path in the bank workspace (explicit source-type choice, statement and cashbook upload, decisions, session and Excel through the existing worker actions), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G5 bank statement path without main-thread freezes (client verified reading kept once per bytes and scope, page-sized PDF turns on the main thread, tables built per shown page), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G6 native statement reader (amount headers aligned with their column's end, heading words read in order from joined runs), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G7 guarded PDF reader (right-to-left runs ordered by glyph so a ligature of several letters keeps its mapped order, and a DR balance printed as its own run read in right-to-left tables), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G8 guarded PDF reader and statement reader (drawings and rows judged by proved glyph ink, a DR run after its amount in either direction, Arabic-Indic dates as touching runs, typed cashbook amounts by value), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G10 guarded PDF reader (a rectangle traced back to its start read as closed, drawings and neighbouring rows judged by each proved glyph box where the replay reproduces the run), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G12 guarded PDF reader (white or coloured text judged visible by the ink its glyph outlines prove, as the clip test already was), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G15 workbook preparation (core properties ExcelJS would refuse only for their prefixes left out of the copy it reads), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G16 cashbook reading (a cashbook row whose six cells carry an issue the generic workbook reader recorded is refused), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G17 word reading (a space glyph the writer drew between two words is kept however tight the kerning sets them), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from the reviewed SUP-2 S1 supplier case builder (the parts of one payment without its explicit bank or receipt identity are one review candidate, never a match), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt again for the later reviewed source changes on this branch (UX-10: the evidence thread); rebuilt from reviewed R1 landing refinement (owner-approved hero copy, centred phone hero, split desktop hero, example details, header start action hidden in a workspace), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R1 closure (owner-approved header start action, how-it-works heading, example group and scene names; the header start arrow gives way on phones), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R2 Batch 1 interface copy (owner-approved Arabic for workspace names, descriptions, limits and common actions; footer tagline removed; static title and description), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 2B (owner-approved held-back strings, accounting terms, conditional introductions, actions, result phrases and display-only source labels), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt for QCI-1 local-only diagnostic contract, worker-client instrumentation, and closed-by-default diagnostic report UI across all 12 workspaces (zero network calls, zero storage, unchanged locked dependencies, synthetic proofs only) Rebuilt for QCI-2 scoped local diagnostic observation with unchanged engine, locked dependencies and local assets. Separate report service and founder UI excluded. QCI-2 acceptance rebuild for explicit v1 report release validation. No gateway code or changes to financial engine, local assets or dependencies."
+        "description": "Local application asset compiled from candidate source with unchanged locked dependencies. Parser control literals require decoded privacy scans; exact source and build inventory require independent final-tree review before publication.; rebuilt from reviewed INV-1B section, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1C matrix, original-source binding and licensed existing local assets, with synthetic test proofs only and no financial user data; rebuilt from reviewed INV-1F-G3 opt-in glyph provenance and original-only accounting with unchanged locked dependencies and licensed local assets; synthetic proofs only; rebuilt from reviewed INV-1F-G4 original PDF Worker, versioned local sessions and request-bound decisions; fixed G3 accounting and locked dependencies, unchanged local fonts/artwork and no financial network processing; synthetic lifecycle proofs only; rebuilt from reviewed INV-1F-G5a original-bound PDF workbook transport and complete local evidence chunks; unchanged accounting policy, locked dependencies and local fonts/artwork; no PDF UI activation or financial network processing; rebuilt from reviewed INV-1F-G5b original-bound native PDF workspace, deterministic read-only evidence assistant and bilingual full-evidence workbook labels; unchanged financial policy, frozen source oracle, locked dependencies, licensed local fonts and original upload artwork; no new model, OCR approval or financial network processing; preserved legacy inventory export filename and verified native PDF language-specific download filenames, no accounting or privacy policy change; rebuilt from reviewed BNK-PDF-1 G1 glyph-ink clip test, proved word geometry and the bank statement reader (not wired into the interface) with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G3 bank statement session lifecycle and its four worker actions with main-thread recomputation (not wired into the interface), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G4 bank statement path in the bank workspace (explicit source-type choice, statement and cashbook upload, decisions, session and Excel through the existing worker actions), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G5 bank statement path without main-thread freezes (client verified reading kept once per bytes and scope, page-sized PDF turns on the main thread, tables built per shown page), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G6 native statement reader (amount headers aligned with their column's end, heading words read in order from joined runs), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G7 guarded PDF reader (right-to-left runs ordered by glyph so a ligature of several letters keeps its mapped order, and a DR balance printed as its own run read in right-to-left tables), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G8 guarded PDF reader and statement reader (drawings and rows judged by proved glyph ink, a DR run after its amount in either direction, Arabic-Indic dates as touching runs, typed cashbook amounts by value), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G10 guarded PDF reader (a rectangle traced back to its start read as closed, drawings and neighbouring rows judged by each proved glyph box where the replay reproduces the run), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G12 guarded PDF reader (white or coloured text judged visible by the ink its glyph outlines prove, as the clip test already was), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G15 workbook preparation (core properties ExcelJS would refuse only for their prefixes left out of the copy it reads), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G16 cashbook reading (a cashbook row whose six cells carry an issue the generic workbook reader recorded is refused), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from reviewed BNK-PDF-1 G17 word reading (a space glyph the writer drew between two words is kept however tight the kerning sets them), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt from the reviewed SUP-2 S1 supplier case builder (the parts of one payment without its explicit bank or receipt identity are one review candidate, never a match), with unchanged locked dependencies and local assets; synthetic proofs only; rebuilt again for the later reviewed source changes on this branch (UX-10: the evidence thread); rebuilt from reviewed R1 landing refinement (owner-approved hero copy, centred phone hero, split desktop hero, example details, header start action hidden in a workspace), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R1 closure (owner-approved header start action, how-it-works heading, example group and scene names; the header start arrow gives way on phones), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from reviewed R2 Batch 1 interface copy (owner-approved Arabic for workspace names, descriptions, limits and common actions; footer tagline removed; static title and description), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 1 closure (owner-approved example labels, example-data note and result label, privacy and bank/AR labels, narrow-screen selector, social text), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R2 Batch 2B (owner-approved held-back strings, accounting terms, conditional introductions, actions, result phrases and display-only source labels), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt from the reviewed R3 result hierarchy (final owner-approved editorial decisions, one save and export group per result, the explanation after the review, the bank balances link and a new result-order browser check), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only; rebuilt for QCI-1 local-only diagnostic contract, worker-client instrumentation, and closed-by-default diagnostic report UI across all 12 workspaces (zero network calls, zero storage, unchanged locked dependencies, synthetic proofs only) Rebuilt for QCI-2 scoped local diagnostic observation with unchanged engine, locked dependencies and local assets. Separate report service and founder UI excluded. QCI-2 acceptance rebuild for explicit v1 report release validation. No gateway code or changes to financial engine, local assets or dependencies. Rebuilt with locked dependencies for local QCI-3 accounting checks. No new network permissions, remote assets or dashboard code."
       }
     },
     {
-      "path": "assets/inventory-pdf-assistant-BRMayaHj.js",
+      "path": "assets/inventory-pdf-assistant-w_zS91aJ.js",
       "bytes": 1685,
-      "sha256": "f2e4c9313a1f2894504ce2ddc48b44d87d067e18afa5eb9a624548bb02e41fa8",
+      "sha256": "021dcd5fbe2384b751f353674579b5cd72d10afc623a50152b796abceeb74731",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-io-B93uTcaH.js",
-      "bytes": 22564,
-      "sha256": "c102b39266b2239e837891508b1c98da051e69bffb77c6efa31b5ab61702ef5b",
+      "path": "assets/inventory-register-io-CBjq1ckT.js",
+      "bytes": 22577,
+      "sha256": "38951483b36e0630f45b50ee241d655e6cb0dc21bdcec1b31d26c4e3521b438a",
       "kind": "text"
     },
     {
@@ -75118,15 +75310,15 @@
       }
     },
     {
-      "path": "assets/payment-gateway-io-B2CaVw3n.js",
-      "bytes": 6408,
-      "sha256": "dfcd757693734a5046eb00c53bcf40eb6705d1eda28fb4f290e400e1e3427ae7",
+      "path": "assets/payment-gateway-io-BqUv9MMC.js",
+      "bytes": 6456,
+      "sha256": "bc501e9e08c1c1bf8db699189233869802f2b49b7865b523d279647e3739cecc",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-source-CWmqbJCT.js",
-      "bytes": 6859,
-      "sha256": "7dac64c589a81e68bf250d6867fe4ff064a20fbe8d656f4d7fc334bb25214ee7",
+      "path": "assets/payment-gateway-source-damRAqoG.js",
+      "bytes": 6860,
+      "sha256": "2a0288198b67a306e9087e93c728fc7dc68dc9e68f2ba14d0a528a783b1ea284",
       "kind": "text"
     },
     {
@@ -75279,8 +75471,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4828,
-      "sha256": "536c32086049b843ec9da2f04215b6867f314ed8df784799d0cad483d2fd23a6",
+      "bytes": 4893,
+      "sha256": "66ed945b9ec188ff38b0a16d90b5521840ed967cecd73e18a6e16cb301716180",
       "kind": "text"
     },
     {
@@ -75314,45 +75506,39 @@
       "kind": "text"
     },
     {
-      "path": "assets/bank-statement-lifecycle-aJOaNbIn.js",
-      "bytes": 30573,
-      "sha256": "2e90b45dc729a5fe100488fcb3ec4985b18775942b1e5420e5b4d7362b6a7c5b",
+      "path": "assets/bank-statement-lifecycle-DBueqsGd.js",
+      "bytes": 32044,
+      "sha256": "6129af145a5bae396de168819ccd31e917390e3752163f2d33f5291b2c47d213",
       "kind": "text"
     },
     {
-      "path": "assets/bank-statement-request-1gp-Pdm_.js",
+      "path": "assets/bank-statement-request-liO9cNYa.js",
       "bytes": 13993,
-      "sha256": "a841ad5ba4111455b23d03ea6dc117ded538f76ccc577981f932b952e130fc0d",
+      "sha256": "ff9fac241976b69f315bf213adeac97d533492ecb72c11c3d2af6fc3dbfa5a5d",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-groups-io-BLfbPzmr.js",
-      "bytes": 746,
-      "sha256": "68bbf6ea2e4b298aac000a8358ed9ce2aca2744258b64025ac10076d6394f747",
+      "path": "assets/clearing-groups-io-DGeT7KPn.js",
+      "bytes": 794,
+      "sha256": "083f72786e6dc6eef47491d3adcd012cd218265033031d81543cee1d6e2af419",
       "kind": "text"
     },
     {
-      "path": "assets/allocation-advice-io-BgfcpDRC.js",
-      "bytes": 481,
-      "sha256": "7fbbc169a0a41f2c2c563e20741047280f6cdfd42b469100e0a198236f673a8c",
+      "path": "assets/allocation-advice-io-BTIjAIP9.js",
+      "bytes": 515,
+      "sha256": "921f635dcce6748da184e805c9ab01fd852e7d33be796777a211616ba36569b7",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-batches-CtO087wv.js",
-      "bytes": 8720,
-      "sha256": "14a5e60552861d8dc39d69d3617a943d0e2f1106d25a749ceae8493d96c73c54",
+      "path": "assets/payment-gateway-batches-io-7MrBde1N.js",
+      "bytes": 2158,
+      "sha256": "035fdd411ae35b40114bb55b607dac2d576208ea653c3562b5b4a66ef113ec97",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-batches-io-BE1Ism6B.js",
-      "bytes": 2053,
-      "sha256": "0596ba4f5378065b233a2d4fd9d12621201d22dfdff0c6c5dda52ec23f9c5d19",
-      "kind": "text"
-    },
-    {
-      "path": "assets/fixed-assets-csv-GbykGKYd.js",
+      "path": "assets/fixed-assets-csv-CSpTnvKU.js",
       "bytes": 844,
-      "sha256": "6cc700d213c6210474429cd6e7495a8ac05b0fb0d7b35fa862a7e855f8d409c5",
+      "sha256": "47c3c3134fe026ac1ef4f85c097d25bb1f71d40a920006507cc0955ab46b37cf",
       "kind": "text"
     },
     {
@@ -75362,93 +75548,93 @@
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-sections-io-ywRI2lqy.js",
-      "bytes": 1523,
-      "sha256": "ddeb43c8c41597f65ef92286b11e085cb8fd59cc3a2e27479d2cee2256f2bd51",
+      "path": "assets/fixed-assets-sections-io-DeARR_6Y.js",
+      "bytes": 1569,
+      "sha256": "e1432cc7ece7c0289d55869e3ef09f01251171644895b58eb13e1466b0356d20",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-pdf-preview-BUi-8O9l.js",
+      "path": "assets/inventory-pdf-preview-MibC48-s.js",
       "bytes": 392,
-      "sha256": "065eb93c6b165ef87312d9d5a4da46ed7718baf64bea6115aff84f49a8c2adbd",
+      "sha256": "64c8bc6b1ef3c01f863804c1c22e5b56545058d7d5b75502d4f54d7b7b6cdc21",
       "kind": "text"
     },
     {
-      "path": "assets/ar-sheet-Dzxh4ifc.js",
+      "path": "assets/ar-sheet-DjHiAKWS.js",
       "bytes": 2045,
-      "sha256": "dcde7b645a34de67a6a1fed12d31bd7ab5a5dbda4b1f19d07c78bf6a1aadefc6",
+      "sha256": "4f2ff39f92a14eb6c986fce90349643164a15f85d43e83e51874242459d0487a",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-sheet-DD1XDJ-v.js",
-      "bytes": 1723,
-      "sha256": "d7105a64dbf60a6114bdb53136d51de7c07cb521d9d333bd41a206ea9494afa8",
+      "path": "assets/payment-gateway-sheet-2fv5of73.js",
+      "bytes": 1724,
+      "sha256": "eeaa1ffd1207c9a496e46a586a70a6eae029378c0b35666c54b4bae1aaa1259a",
       "kind": "text"
     },
     {
-      "path": "assets/reconciliation-sheet-Cmindej1.js",
+      "path": "assets/reconciliation-sheet-9iri-scq.js",
       "bytes": 55270,
-      "sha256": "cb6751969a76347628f931cf40c5cf988b43ecfd38cca80921ad4a76bd997ad7",
+      "sha256": "61f681361cd7cbd462f6152ab1b6ef6b3b85f4181a855d98c9dd4167b0c49ca0",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-sheet-a-bRqf3K.js",
+      "path": "assets/inventory-sheet-BaUhzEH0.js",
       "bytes": 2842,
-      "sha256": "818a5c5ff7b5e79127b8361eb5b35c8f5fabe02c62a375339d8a894775018f46",
+      "sha256": "29c2387bc4f5b7321df2c5d85664e96df18377354a8c37df1edfc07f6c67c76b",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-sheet-B6RCVxel.js",
+      "path": "assets/fixed-assets-sheet-fR-JN6vB.js",
       "bytes": 2149,
-      "sha256": "6ac62e4c2f19f8501a27d4b0a9884bc3449f81f193347ee67b063952570c544d",
+      "sha256": "7732cc98455877e32da81902cc870fd868d513b7a8e58bc361775f743dbc086d",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-sheet--yrwCwcR.js",
+      "path": "assets/gl-tb-sheet-BD7rR8E5.js",
       "bytes": 1230,
-      "sha256": "bae9edb97d448d51082f35c0619e3c7f3e9e622c450f72e61328982535c1dc58",
+      "sha256": "153787a2b5707127ab4dace8d710b5cae82fa4c9a27797a5c64d86da3a056fa8",
       "kind": "text"
     },
     {
-      "path": "assets/allocation-io-BFQhORDL.js",
-      "bytes": 2696,
-      "sha256": "5863da3bf380d9b50ce0330417e8d34b7f2c64728d9f19bf049e2d063aaa50fe",
+      "path": "assets/allocation-io-CS7Mz5Ec.js",
+      "bytes": 7069,
+      "sha256": "6a6bde1fc1cd3aaf2a2ab61f82c81e8d40130ed3ce6391f22dc5e1b6d59a63b8",
       "kind": "text"
     },
     {
-      "path": "assets/allocation-sheet-rHXmJ4p-.js",
+      "path": "assets/allocation-sheet-JPSUmnyS.js",
       "bytes": 1687,
-      "sha256": "d51347a5405e4e3bf735ea2e47bcab071b50356eabec6d78d77d3aebf145e8ed",
+      "sha256": "7c9c89422d2b482626fff73b4309b890140be794e42c94ef57582e9190852463",
       "kind": "text"
     },
     {
-      "path": "assets/bank-movements-sheet-DjJvwlh6.js",
+      "path": "assets/bank-movements-sheet-CRLVaDCm.js",
       "bytes": 1765,
-      "sha256": "01e907deced09faee0552ac3b1951c2e98b8b1d591131411b52117e6ee6d190e",
+      "sha256": "4d9a5c71fb23ced51da414a5e13e0f6de7b1f4c2fc1d055bb6adce5548850dc1",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-sheet-TFBcvkaP.js",
-      "bytes": 1826,
-      "sha256": "add2d681fc6b87ed729010067477d3966a7b23fdcfe4c5b884e73a614e71bd53",
+      "path": "assets/clearing-sheet-B9Zbp7y-.js",
+      "bytes": 1705,
+      "sha256": "c23a208155c6c31d3c1ec8d22b6483cfb321fc42ccdcd3018c915120056631e6",
       "kind": "text"
     },
     {
-      "path": "assets/supplier-sheet-m8eVtq-Q.js",
+      "path": "assets/supplier-sheet-z_K8z9O4.js",
       "bytes": 3070,
-      "sha256": "a96191d8208753fa8ee8eae7300d05a067944f5a48134422a4ebfcb9d1f475b1",
+      "sha256": "0ecd931778d9b6e01cadba7d7ee42fb9b272d98532c682baf4e1bcf5f98f37a4",
       "kind": "text"
     },
     {
-      "path": "assets/financial-sheet-Dlt7cn-S.js",
-      "bytes": 2373,
-      "sha256": "5d0f1aafbe917d83ea917bbffd6ae9bfebfa0c1754bf05e57bd2bdb6b71f5103",
+      "path": "assets/financial-sheet-JTreIa-j.js",
+      "bytes": 2174,
+      "sha256": "9a892f594fc7f8c6d3845954146ff8b7c1ef7bcf2237c8b387bb3cab69f42a85",
       "kind": "text"
     },
     {
-      "path": "assets/intercompany-sheet-BQJlTskR.js",
-      "bytes": 2126,
-      "sha256": "7ecd17d3e4a09f19d644bba2fd10bef8b8da9836c1bfda583d6537e2c996edef",
+      "path": "assets/intercompany-sheet-DKUmkY-Q.js",
+      "bytes": 1928,
+      "sha256": "83348d556b237af81499cc7d89befead3512718497efb0d475f37c9ab5577ef5",
       "kind": "text"
     },
     {
@@ -75458,9 +75644,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/payroll-sheet-CpzedCoN.js",
-      "bytes": 2191,
-      "sha256": "bfbd1e76725a501e28ac0a33e9663676d835f2fea373da788d49638127ab7551",
+      "path": "assets/payroll-sheet-AkN4DQAM.js",
+      "bytes": 2099,
+      "sha256": "a8c65b512f8f6c278276d02c021da9b85e06d589e6b995bf2148aecee42f9704",
       "kind": "text"
     },
     {
@@ -75486,79 +75672,79 @@
       }
     },
     {
-      "path": "assets/worker-engine-Dl_L39DM.js",
-      "bytes": 5174733,
-      "sha256": "5605f026722094ffb4feba5a64130174368ca20fefd92a4f45c5187f16fe109a",
+      "path": "assets/worker-engine-CYWLsqTf.js",
+      "bytes": 5234503,
+      "sha256": "78be5a5d65a072c03bb33771701b37febf0e4476e10da0a00545e3c58c0d216f",
       "kind": "approved-binary",
       "provenance": {
         "type": "public-design",
-        "description": "Local application asset compiled from candidate source with unchanged locked dependencies: the engine worker that Vite builds from lib/reconciliation/worker.ts as one inline text, run as a blob worker under the same content policy. In UX-9(b) this text moved out of the first script into this chunk of its own, requested as the first script runs; the text is byte for byte the one the first script held on 444fdbd (5,138,628 characters, compared before this entry was added), with Vite's inline worker wrapper of 503 characters around it. Parser control literals require decoded privacy scans; synthetic proofs only.; rebuilt again for the later reviewed source changes on this branch (SUP-2 S2 to S4, AR-1 PDF A2 to A5, and WF-1 ROLL-1 W1 to W3, REPORT-1 R2 and R3, REVIEW-1 R1 and R2, MAP-1 M1 to M3, TOL-1 T1 to T3 and the two-month cycle run; the A5 reader reads a period in its printed order and a minus set apart from its amount in a right-to-left table; W1 lets the bank statement matcher leave withheld items out and reads the proposed roll session format; W3 lets the worker and the bank workspace carry open items from a previous printed statement session, as candidates for review only; REPORT-1 adds a reconciliation sheet, REVIEW-1 an exceptions-first review queue with group decisions, MAP-1 cashbook column maps the accountant chooses and keeps on the device, and TOL-1 T1 to T3 a tolerance the accountant declares in the bank workspace, applied by the bank statement library, kept in the session and shown in the workbook; the cycle run makes a period that carries keep what its cashbook columns left out and bind its decisions to those columns; IC-1c adds the review-only batch section of the intercompany workspace and its worker action; GLT-1c adds the review-only sections and pages section of the GL and TB workspace, its worker action and the gl-tb-sections-1 engine it calls; FIN-1c adds the review-only hierarchical statement section of the TB and financial position workspace, its worker action and the tb-financial-hierarchy-1 engine it calls; PAY-1c adds the review-only long payroll register section of the payroll workspace, its worker action and the payroll-long-register-1 engine it calls; INV-2c adds the review-only movement bridge section of the inventory workspace, its worker action and the inventory-movement-bridge-1 engine it calls; INV-3c adds the register links section of the inventory workspace and a separate links workbook through a new worker action, the evidence workbook unchanged; CLR-1c adds the review-only clearing groups section of the clearing workspace, its worker action and the clearing-groups-1 engine it calls, the clearing decisions unchanged; ALL-1c adds the review-only advice review section of the allocation workspace, its worker action and the allocation-advice-review-1 engine it calls, the allocation decisions unchanged, and the INV-3 links workbook writes its source page cell in another form with the same meaning; PG-1c adds the review-only batches and deposits section of the payment gateway workspace, its worker action and the payment-gateway-batches-1 engine it calls; FA-1c adds the review-only asset register by section of the fixed-assets workspace, its worker action and the fixed-assets-sections-1 engine it calls; and after the 30 October audit the FA-1 reader names its own errors and throws any other instead of reading it as SOURCE, and the result section of the long asset family carries its own data hook for its browser acceptance; and after the bank results audit the movement tables of the bank workspace keep words, amounts, identities and dates whole and scroll inside their frame, and a held printed statement states the detail of its reader in the words of the page with its amounts at the precision of the currency; after the rest of that audit the movement path says why its decisions are closed, gives the case status its own column, pages each table on its own and takes the reader to the evidence of a movement and back to its row; and in UX-1 the amounts on the main screens of the workspaces read in major units at the precision of the currency through one left-to-right component, each difference naming its direction, with the interface copy in Western digits; and in its second part the nine review sections read their amounts and quantities through the same component and the English trial balance statuses read as words; and in its third part the split-section totals and the multiline review result of the supplier workspace read in major units through the same component; and in UX-2 a run, an example or a restored session takes the reader to the result heading in every workspace, a decision does not; and in UX-3 the evidence tables of six workspaces and of the nine review sections share one record table, named, framed and paged alike, its pager described and its frame marking the side where columns continue; and in its later step the GL and TB, allocation, receivables, clearing and bank workspaces and the PDF field sources of the evidence assistant join the same table, each table on its own page; and in its last step the supplier page and its source reading reviews take the same table and frame, so every table pages with one pager, the page size each table had kept, and the page buttons of a PDF file name themselves apart from those of a table; and in its third step the decision platform writes once the conditions six workspaces put on their decision buttons, says under them what is open and why the rest is closed, returns the focus to what a decision changed, and gives the closed Ask and Check buttons a shown reason; and the reading issues list of the supplier page wraps its long reasons again on the record table instead of cutting them off; and the decision platform reaches receivables, clearing, allocation and the bank with its balance reconciliation, clearing by hand opens only on a selection its engine accepts, and a decision keeps the reader on the page of what it decided; and the decision platform reaches the source reading reviews, the five review sections and the invoice overlap review of the supplier workspace, the review of a transaction, the PDF review and the image reader, where every closed button says what opens it and a decision returns the focus to what it changed; and a click on the crop image of the image reader is no longer a frame; and long text in the receivables and payment gateway record tables wraps between words instead of being cut, the source description shown by its fields; and source rows, member identities and the members of a decision are shown by their fields in eight workspaces and the supplier reading issues, not as JSON; and the status of a case in the receivables, supplier, clearing and bank results reads as a badge, its word with an icon and a tone that gives the agreed tone only to a status the engine or a recorded decision settled; and the eight review sections with a status column draw the status of each row as the same badge through a status column of the record table; and a record table with no row is one quiet line that names it and says it has none, instead of column headers over nothing; and after their own run the nine review sections take the focus to one shared heading of their result, and so do the six source reviews of the supplier page after their own reading and the image reader after it creates a rows record, whose counts stand on lines of their own; and a commit or an undo in the invoice overlap review records the scope it gives the supplier page as the choice of the reviewer, so the page no longer stays held after it; and the first page no longer moves when the comparison tool is ready, the startup line announced and not drawn and the closed reason of the type selector shown in place of its description; and a cell of a record table outside the bank workspace is never cut off, keeping its whole line while the table scrolls inside its frame; and a line whose sentence changes at startup keeps the room of the longer one, the type selector naming why it is closed; and in UX-4 the head of each result reads as an alignment strip from the engine result, empty evidence sections fold into one line and a result index follows the strip; and in UX-5 each workspace shows its example and saved session at the start, its buttons say what they do, its introduction takes two lines and a card reads the scope the files write and asks for one confirmation; and in UX-6(a) the GL and TB workpaper the worker hands to the page begins with a reconciliation sheet in the language of the interface, its evidence sheets byte for byte as the existing export writes them, and the strip and that sheet read what they say from one function; and in UX-6(b) the clearing workpaper begins with the same sheet, saying the groups left for review and each recorded decision with the reason the reviewer gave, and a text of the sheet that does not fit its room wraps in its cell on a row written tall enough; and then the customer AR workpaper begins with the same sheet, saying each document left for review with its movements from the two records, the total of each record or why there is none, and each recorded decision with the reason the reviewer gave, the page writing the same workpaper to compare with what the worker sent; and a sheet longer than a printed page is broken by hand above a section, a table head with its first block, or a document with its movements that would not fit what is left of its page; and then the bank movements workpaper begins with the same sheet, saying each case left for review with the bank minus cashbook difference and its complete members, and each recorded decision with its members, evidence reference and the reason the reviewer gave; and then the payment allocation workpaper begins with the same sheet, saying the value ledger of each side, each active allocation with its basis, reference and reason and the payment and invoice it joins, and each dated decision with the reason the reviewer gave; and then the supplier workpaper begins with the same sheet, saying the balances and their bridge where the workpaper step writes them, each case the review and unmatched tabs list, and each recorded decision with the reason the reviewer gave, the worker refusing an export without a language; and in UX-6(c) the trial balance and financial position workpaper, then the intercompany workpaper, begin with the same sheet, the intercompany one saying the state of the result under the strip, debit, credit and net by side, each counterpart pair with its two nets and its residual, and each recorded decision with the explanation the reviewer gave, and the bank movement and the trial balance and financial position sheets then saying the state of the result under the strip as their result headings write it; and then the payment gateway workpaper, and the inventory workpaper of the posted and the printed register, begin with the same sheet, the inventory one naming the Arabic evidence sheets of the printed register by their Arabic names, and then the fixed assets workpaper of both register families, saying the component totals and each comparison by account and component, and then the payroll workpaper, saying the seven component totals and the register net against the bank payout; and in UX-6(d) a command beside the export of the GL and TB, clearing, receivables, bank movement, allocation, supplier, financial position, intercompany, payment gateway, inventory (on both its paths), fixed assets and payroll workspaces prints the reconciliation sheet alone, each family workspace composing it only while it is the one shown (held in the supplier workspace while an accepted overlap group writes a workbook without it), laid out from the same model the workbook writes and drawn in the page only while the page prints); and in UX-7(b) the two papers of the first page wear the two roles of the chosen type as its workspace names its inputs, the first on the side where reading starts and one paper for clearing, and turn about their upright axis in CSS perspective when the type changes; and in UX-7(c), with the supplier type, they act three obstacles of supplier reconciliation on synthetic records, each ending on the state the supplier engine shows, under three titles the reader can pick, the motion running while its stage is seen; and in UX-7(d) the state of an act and its reason keep room on each side of the stage, the reason going under the state when the stage is narrow; and in UX-8(b) the English display headings are drawn by a local DM Serif Display face at its one weight, preloaded with the page in either language; and in UX-8(c) the text of the workspaces reads in one secondary colour and never under 13 px, with unchanged locked dependencies and local assets; and in UX-9(b) the text of the engine worker moves, byte for byte, out of the first script into a chunk of its own that the first script requests as it runs; and in UX-9(c) the code of the eleven workspaces moves into chunks of their own that the page requests when a type is first chosen, the stylesheet byte for byte the same; and in UX-9(d) ExcelJS and JSZip leave what the page requests at startup, each requested where a workbook is read or written; synthetic proofs only (earlier rebuilds repeated the S1 note, corrected in A5, and the W3 note, corrected in MAP-1 M3); rebuilt from the reviewed R2 Batch 2B (owner-approved held-back strings, accounting terms, conditional introductions, actions, result phrases and display-only source labels), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only"
+        "description": "Local application asset compiled from candidate source with unchanged locked dependencies: the engine worker that Vite builds from lib/reconciliation/worker.ts as one inline text, run as a blob worker under the same content policy. In UX-9(b) this text moved out of the first script into this chunk of its own, requested as the first script runs; the text is byte for byte the one the first script held on 444fdbd (5,138,628 characters, compared before this entry was added), with Vite's inline worker wrapper of 503 characters around it. Parser control literals require decoded privacy scans; synthetic proofs only.; rebuilt again for the later reviewed source changes on this branch (SUP-2 S2 to S4, AR-1 PDF A2 to A5, and WF-1 ROLL-1 W1 to W3, REPORT-1 R2 and R3, REVIEW-1 R1 and R2, MAP-1 M1 to M3, TOL-1 T1 to T3 and the two-month cycle run; the A5 reader reads a period in its printed order and a minus set apart from its amount in a right-to-left table; W1 lets the bank statement matcher leave withheld items out and reads the proposed roll session format; W3 lets the worker and the bank workspace carry open items from a previous printed statement session, as candidates for review only; REPORT-1 adds a reconciliation sheet, REVIEW-1 an exceptions-first review queue with group decisions, MAP-1 cashbook column maps the accountant chooses and keeps on the device, and TOL-1 T1 to T3 a tolerance the accountant declares in the bank workspace, applied by the bank statement library, kept in the session and shown in the workbook; the cycle run makes a period that carries keep what its cashbook columns left out and bind its decisions to those columns; IC-1c adds the review-only batch section of the intercompany workspace and its worker action; GLT-1c adds the review-only sections and pages section of the GL and TB workspace, its worker action and the gl-tb-sections-1 engine it calls; FIN-1c adds the review-only hierarchical statement section of the TB and financial position workspace, its worker action and the tb-financial-hierarchy-1 engine it calls; PAY-1c adds the review-only long payroll register section of the payroll workspace, its worker action and the payroll-long-register-1 engine it calls; INV-2c adds the review-only movement bridge section of the inventory workspace, its worker action and the inventory-movement-bridge-1 engine it calls; INV-3c adds the register links section of the inventory workspace and a separate links workbook through a new worker action, the evidence workbook unchanged; CLR-1c adds the review-only clearing groups section of the clearing workspace, its worker action and the clearing-groups-1 engine it calls, the clearing decisions unchanged; ALL-1c adds the review-only advice review section of the allocation workspace, its worker action and the allocation-advice-review-1 engine it calls, the allocation decisions unchanged, and the INV-3 links workbook writes its source page cell in another form with the same meaning; PG-1c adds the review-only batches and deposits section of the payment gateway workspace, its worker action and the payment-gateway-batches-1 engine it calls; FA-1c adds the review-only asset register by section of the fixed-assets workspace, its worker action and the fixed-assets-sections-1 engine it calls; and after the 30 October audit the FA-1 reader names its own errors and throws any other instead of reading it as SOURCE, and the result section of the long asset family carries its own data hook for its browser acceptance; and after the bank results audit the movement tables of the bank workspace keep words, amounts, identities and dates whole and scroll inside their frame, and a held printed statement states the detail of its reader in the words of the page with its amounts at the precision of the currency; after the rest of that audit the movement path says why its decisions are closed, gives the case status its own column, pages each table on its own and takes the reader to the evidence of a movement and back to its row; and in UX-1 the amounts on the main screens of the workspaces read in major units at the precision of the currency through one left-to-right component, each difference naming its direction, with the interface copy in Western digits; and in its second part the nine review sections read their amounts and quantities through the same component and the English trial balance statuses read as words; and in its third part the split-section totals and the multiline review result of the supplier workspace read in major units through the same component; and in UX-2 a run, an example or a restored session takes the reader to the result heading in every workspace, a decision does not; and in UX-3 the evidence tables of six workspaces and of the nine review sections share one record table, named, framed and paged alike, its pager described and its frame marking the side where columns continue; and in its later step the GL and TB, allocation, receivables, clearing and bank workspaces and the PDF field sources of the evidence assistant join the same table, each table on its own page; and in its last step the supplier page and its source reading reviews take the same table and frame, so every table pages with one pager, the page size each table had kept, and the page buttons of a PDF file name themselves apart from those of a table; and in its third step the decision platform writes once the conditions six workspaces put on their decision buttons, says under them what is open and why the rest is closed, returns the focus to what a decision changed, and gives the closed Ask and Check buttons a shown reason; and the reading issues list of the supplier page wraps its long reasons again on the record table instead of cutting them off; and the decision platform reaches receivables, clearing, allocation and the bank with its balance reconciliation, clearing by hand opens only on a selection its engine accepts, and a decision keeps the reader on the page of what it decided; and the decision platform reaches the source reading reviews, the five review sections and the invoice overlap review of the supplier workspace, the review of a transaction, the PDF review and the image reader, where every closed button says what opens it and a decision returns the focus to what it changed; and a click on the crop image of the image reader is no longer a frame; and long text in the receivables and payment gateway record tables wraps between words instead of being cut, the source description shown by its fields; and source rows, member identities and the members of a decision are shown by their fields in eight workspaces and the supplier reading issues, not as JSON; and the status of a case in the receivables, supplier, clearing and bank results reads as a badge, its word with an icon and a tone that gives the agreed tone only to a status the engine or a recorded decision settled; and the eight review sections with a status column draw the status of each row as the same badge through a status column of the record table; and a record table with no row is one quiet line that names it and says it has none, instead of column headers over nothing; and after their own run the nine review sections take the focus to one shared heading of their result, and so do the six source reviews of the supplier page after their own reading and the image reader after it creates a rows record, whose counts stand on lines of their own; and a commit or an undo in the invoice overlap review records the scope it gives the supplier page as the choice of the reviewer, so the page no longer stays held after it; and the first page no longer moves when the comparison tool is ready, the startup line announced and not drawn and the closed reason of the type selector shown in place of its description; and a cell of a record table outside the bank workspace is never cut off, keeping its whole line while the table scrolls inside its frame; and a line whose sentence changes at startup keeps the room of the longer one, the type selector naming why it is closed; and in UX-4 the head of each result reads as an alignment strip from the engine result, empty evidence sections fold into one line and a result index follows the strip; and in UX-5 each workspace shows its example and saved session at the start, its buttons say what they do, its introduction takes two lines and a card reads the scope the files write and asks for one confirmation; and in UX-6(a) the GL and TB workpaper the worker hands to the page begins with a reconciliation sheet in the language of the interface, its evidence sheets byte for byte as the existing export writes them, and the strip and that sheet read what they say from one function; and in UX-6(b) the clearing workpaper begins with the same sheet, saying the groups left for review and each recorded decision with the reason the reviewer gave, and a text of the sheet that does not fit its room wraps in its cell on a row written tall enough; and then the customer AR workpaper begins with the same sheet, saying each document left for review with its movements from the two records, the total of each record or why there is none, and each recorded decision with the reason the reviewer gave, the page writing the same workpaper to compare with what the worker sent; and a sheet longer than a printed page is broken by hand above a section, a table head with its first block, or a document with its movements that would not fit what is left of its page; and then the bank movements workpaper begins with the same sheet, saying each case left for review with the bank minus cashbook difference and its complete members, and each recorded decision with its members, evidence reference and the reason the reviewer gave; and then the payment allocation workpaper begins with the same sheet, saying the value ledger of each side, each active allocation with its basis, reference and reason and the payment and invoice it joins, and each dated decision with the reason the reviewer gave; and then the supplier workpaper begins with the same sheet, saying the balances and their bridge where the workpaper step writes them, each case the review and unmatched tabs list, and each recorded decision with the reason the reviewer gave, the worker refusing an export without a language; and in UX-6(c) the trial balance and financial position workpaper, then the intercompany workpaper, begin with the same sheet, the intercompany one saying the state of the result under the strip, debit, credit and net by side, each counterpart pair with its two nets and its residual, and each recorded decision with the explanation the reviewer gave, and the bank movement and the trial balance and financial position sheets then saying the state of the result under the strip as their result headings write it; and then the payment gateway workpaper, and the inventory workpaper of the posted and the printed register, begin with the same sheet, the inventory one naming the Arabic evidence sheets of the printed register by their Arabic names, and then the fixed assets workpaper of both register families, saying the component totals and each comparison by account and component, and then the payroll workpaper, saying the seven component totals and the register net against the bank payout; and in UX-6(d) a command beside the export of the GL and TB, clearing, receivables, bank movement, allocation, supplier, financial position, intercompany, payment gateway, inventory (on both its paths), fixed assets and payroll workspaces prints the reconciliation sheet alone, each family workspace composing it only while it is the one shown (held in the supplier workspace while an accepted overlap group writes a workbook without it), laid out from the same model the workbook writes and drawn in the page only while the page prints); and in UX-7(b) the two papers of the first page wear the two roles of the chosen type as its workspace names its inputs, the first on the side where reading starts and one paper for clearing, and turn about their upright axis in CSS perspective when the type changes; and in UX-7(c), with the supplier type, they act three obstacles of supplier reconciliation on synthetic records, each ending on the state the supplier engine shows, under three titles the reader can pick, the motion running while its stage is seen; and in UX-7(d) the state of an act and its reason keep room on each side of the stage, the reason going under the state when the stage is narrow; and in UX-8(b) the English display headings are drawn by a local DM Serif Display face at its one weight, preloaded with the page in either language; and in UX-8(c) the text of the workspaces reads in one secondary colour and never under 13 px, with unchanged locked dependencies and local assets; and in UX-9(b) the text of the engine worker moves, byte for byte, out of the first script into a chunk of its own that the first script requests as it runs; and in UX-9(c) the code of the eleven workspaces moves into chunks of their own that the page requests when a type is first chosen, the stylesheet byte for byte the same; and in UX-9(d) ExcelJS and JSZip leave what the page requests at startup, each requested where a workbook is read or written; synthetic proofs only (earlier rebuilds repeated the S1 note, corrected in A5, and the W3 note, corrected in MAP-1 M3); rebuilt from the reviewed R2 Batch 2B (owner-approved held-back strings, accounting terms, conditional introductions, actions, result phrases and display-only source labels), with unchanged locked dependencies, engine, sessions, exports and local fonts/artwork; synthetic proofs only Rebuilt with locked dependencies for local QCI-3 accounting checks. No new network permissions, remote assets or dashboard code."
       }
     },
     {
-      "path": "assets/allocation-CHwxsT1m.js",
+      "path": "assets/allocation-pJOvi-P-.js",
       "bytes": 7599,
-      "sha256": "3f1629d51870f7ab32af2b9f9cc383f1ea1b1c89da03f68f07bb8d1622ebfc0b",
+      "sha256": "2b0ea078ed9057772f0092ae9a967d8ee7571f6617d3e7545b488efa5de8109c",
       "kind": "text"
     },
     {
-      "path": "assets/allocation-workspace-DdCSv6KH.js",
-      "bytes": 27186,
-      "sha256": "ca24a50a6b8a33e16f8b2abc5ca9bdaeab3c35d5c7258c4f8632268f76a5f3c6",
+      "path": "assets/allocation-workspace-Jw06G_k1.js",
+      "bytes": 27229,
+      "sha256": "f16ce585fa7ea0e956c9c180848f6d877c43d7cc39607ab7a08ec07a0012a20d",
       "kind": "text"
     },
     {
-      "path": "assets/ar-Ozp9ZaEL.js",
+      "path": "assets/ar-Oh6qJMyR.js",
       "bytes": 31316,
-      "sha256": "574c0eba1604a2b52f276319c4783b106012f4c3d039708c17ffc8cf78986876",
+      "sha256": "530c614111ea924949979024e0d26663df738b43342df1cbdc2cd5b9b2a7515d",
       "kind": "text"
     },
     {
-      "path": "assets/ar-worker-binding-DdZ8qM7i.js",
-      "bytes": 9743,
-      "sha256": "d4cbfae378b2aac9e658f3bb3c247702afb5f06604f549382491ec8de5aef6b7",
+      "path": "assets/ar-worker-binding-C8QCLGBY.js",
+      "bytes": 9762,
+      "sha256": "66ef760978b2a0f6707ee929b5b14674704b406458ff18e2e9ffeae4e08aed2a",
       "kind": "text"
     },
     {
-      "path": "assets/ar-workspace-Bdj1w3np.js",
-      "bytes": 23128,
-      "sha256": "6966503e755f12274afd31d704938770e52c7ab89b0e27515b6c82a9cf4f6c1d",
+      "path": "assets/ar-workspace-DwJDTELP.js",
+      "bytes": 23141,
+      "sha256": "89fefa54c477d3ee08f354277357cc135a4c0f273597e7e2b73232f7e57c188e",
       "kind": "text"
     },
     {
-      "path": "assets/bank-COaqVGOU.js",
+      "path": "assets/bank-DS5Lb_gd.js",
       "bytes": 12474,
-      "sha256": "59c66ad2e1ec53bca0596ba172d641282e3b758263941345a6f58352e486674e",
+      "sha256": "5a1513fff721bffd9480a7791e4e85cfd6a72c1782a472678dfbfcb0a79bc0ec",
       "kind": "text"
     },
     {
-      "path": "assets/bank-adjustment-D7EwE2z9.js",
+      "path": "assets/bank-adjustment-DXcONhX_.js",
       "bytes": 15659,
-      "sha256": "02f0f0c7e031ed37aa35da0156b5e2c3cb2a3a673106458a695657749bcff1ba",
+      "sha256": "d9748f63bd16948a22c83e3f920296f48f13c545e4a89c4f6c58e357464ff3e4",
       "kind": "text"
     },
     {
-      "path": "assets/bank-sheet-C-N5dt0V.js",
+      "path": "assets/bank-sheet-DBiLajJa.js",
       "bytes": 11572,
-      "sha256": "8bcea41269568360b7428ac6fbace92deaedaf87e9d456a661532868b31fe627",
+      "sha256": "662cb2883776d1fd8c8c9779c359ae4f03606bd212c97cba8ebdbe1656230f02",
       "kind": "text"
     },
     {
-      "path": "assets/bank-statement-native-BXl5e2rQ.js",
+      "path": "assets/bank-statement-native-Dp4i0i00.js",
       "bytes": 13216,
-      "sha256": "5c43983a4ebdca01156f048f1dcd6b9a9d438440b3a125bac6e562ca983229f4",
+      "sha256": "68c96908a1f33a66444fbe96ca535a8ae22b23d1640695a021a749779232f0be",
       "kind": "text"
     },
     {
-      "path": "assets/bank-workspace-_-gkboLP.js",
-      "bytes": 125722,
-      "sha256": "7b3d4f751e0dd942bc77b298bc78eaec5f3a9fb31679a2957e3f84591c45c678",
+      "path": "assets/bank-workspace-DBHjmEUt.js",
+      "bytes": 125742,
+      "sha256": "cbcf38041e92c3b10440f1ae8f8a985f9209748fea9633dabf5b8ea1cfcdfa14",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-workspace-Bnc9vlKk.js",
-      "bytes": 26231,
-      "sha256": "2707f99a5d96a9f5fefe9555b0316528d97181148ac3af33a923316bbe258116",
+      "path": "assets/clearing-workspace-b3_VJbmq.js",
+      "bytes": 26306,
+      "sha256": "4dc801873f3766b6faed9fa6fc98773ece11eb9550f592d1803f8cf13b551de2",
       "kind": "text"
     },
     {
@@ -75568,27 +75754,27 @@
       "kind": "text"
     },
     {
-      "path": "assets/evidence-sections-Ud2zzB1q.js",
+      "path": "assets/evidence-sections-BhkEsmAQ.js",
       "bytes": 923,
-      "sha256": "0850cf6460f0028f0763dfef74ea910dff078420ab2f92167469fa8096f2ea00",
+      "sha256": "7d365931e6021255a613ce5c36c9e1dbda9e4a12a4586f7d7e4cc30bd933788b",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-workspace-D_bcIrH3.js",
-      "bytes": 41204,
-      "sha256": "2f36f352fc247fa5fc4ffab457563f98c9ab10ae672b107a2ec7d0d343740a70",
+      "path": "assets/fixed-assets-workspace-C6TA_5cw.js",
+      "bytes": 41220,
+      "sha256": "3afffa5d55c0e239e91342f187c71551f5610e40487c3327a7d146c2374ceb61",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-workspace-C1WU6CtQ.js",
-      "bytes": 28425,
-      "sha256": "ebf1ba187657ece47832a97f58da720f88b1ff96a02e4806ce1e1932b2a111f0",
+      "path": "assets/gl-tb-workspace-DConJOuZ.js",
+      "bytes": 28464,
+      "sha256": "461f462c6a2c5a5aa942809611564aa026ead92bc65fcc85585a1450a3578b97",
       "kind": "text"
     },
     {
-      "path": "assets/intercompany-workspace-D6dfBAZW.js",
-      "bytes": 32664,
-      "sha256": "6aeac66465f1364a649fdfa8ec28337bbd30f993c2b952116c6af55a34a568db",
+      "path": "assets/intercompany-workspace-DgReHNv7.js",
+      "bytes": 32779,
+      "sha256": "aed8545f32d0ef8d12178d874a7942ae79b88f29fb661520d18909273f5325ac",
       "kind": "text"
     },
     {
@@ -75598,74 +75784,164 @@
       "kind": "text"
     },
     {
-      "path": "assets/inventory-matrix-evidence-CUWzhyzZ.js",
+      "path": "assets/inventory-matrix-evidence-DY9eCQtC.js",
       "bytes": 4110,
-      "sha256": "ac688188c199252c4f4d36f27118d8f81bd76265146b7e8e6a9ce98756aceb6e",
+      "sha256": "5df97a661e4ea4dabba0f2e76bb294e9c42be87ba8b2a06586a9e7abd245aee3",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-CW84T5CH.js",
-      "bytes": 218856,
-      "sha256": "588f11f174324f1b102cd930a260b058269d4db0d4610577d7e7cb8027782504",
+      "path": "assets/fixed-assets-B9nr7RWy.js",
+      "bytes": 235176,
+      "sha256": "a65e85c1e4638ebd0c8988d0d7ee704cd3c98bae52b00a3975a824d450dc1f5b",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-request-2wvllSIi.js",
+      "path": "assets/inventory-register-request-B_yjnvW0.js",
       "bytes": 3474,
-      "sha256": "b3b2185ab1fa84fb80954b93a1c13da8e64ddbbbe7cc2e7bc4ea2dc4533f680c",
+      "sha256": "5ff63f1774fae68aafaea45103d56b80e7ea37bdbed612def85e4e2c4c64c3f9",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-worker-binding-BjqiSNXj.js",
-      "bytes": 8973,
-      "sha256": "582eec0435df96a87ad06e3baa9fecae7684cb649de13a7977bfc5bcb5643793",
+      "path": "assets/inventory-register-worker-binding-D8nXXq1Z.js",
+      "bytes": 8989,
+      "sha256": "a62399379c561d5fe24f58b339b939da1c4cfec5d05257138d1eebbbb60af1c8",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-workspace-BkLe_uy0.js",
-      "bytes": 51464,
-      "sha256": "bbfdc6c1b14476703a0cf1ec16463331ea748f3f03cf4d1adc495bd861acbe59",
+      "path": "assets/inventory-register-workspace-Yv0zD2Jv.js",
+      "bytes": 51480,
+      "sha256": "f8c558986730d66683a117219104b32cad5bddb0dcb03e6912ad2221b2d600eb",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-worker-binding-xs6GRlrJ.js",
-      "bytes": 6222,
-      "sha256": "980d67567906a435573d6a324c4f18ef9d040013578eda3fd684009913fa5f02",
+      "path": "assets/payment-gateway-worker-binding-BofyXc49.js",
+      "bytes": 6273,
+      "sha256": "ac031048f76406a3601e017f9c0e7a5ecdfe60e18221542f40e776d835da5632",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-workspace-CdYLk_bY.js",
-      "bytes": 38790,
-      "sha256": "5f05d75f084c49262a71579e292f2ea9912a69a99acc64c63fa6dd010ac75369",
+      "path": "assets/payment-gateway-workspace-CMGJVWdI.js",
+      "bytes": 38786,
+      "sha256": "cfd94d6933d4dbdbfae5d70ae21d4b105924213818887b53fa1e86a4f093bfc1",
       "kind": "text"
     },
     {
-      "path": "assets/payroll-workspace-lQByVYGM.js",
-      "bytes": 48248,
-      "sha256": "952466b17b5c176001a61885c568c8ae0438cb55d21fa0eb44ebfbb5beb07f58",
+      "path": "assets/payroll-workspace-B2tj1Iu6.js",
+      "bytes": 48291,
+      "sha256": "695373a5aad9d42f27d55e4ce2dc50893481d9a456cebad5a8dbbee981d785c5",
       "kind": "text"
     },
     {
-      "path": "assets/tb-financial-workspace-Db-BfZM3.js",
-      "bytes": 43279,
-      "sha256": "2e53c2459966287c070f414f4b855016fd9a0fe7a158c23981028e1b767569bd",
+      "path": "assets/tb-financial-workspace-BB8Q5Zo-.js",
+      "bytes": 43428,
+      "sha256": "c6e2893688866e22f103b1b203e959ee670b03ef71d11ef6a25131d60e3331d7",
       "kind": "text"
     },
     {
-      "path": "assets/use-declared-scope-Dg7BQY1X.js",
-      "bytes": 22760,
-      "sha256": "25c99c952cdb9ff70e58fe616791d9f6aea6d2e1bc977df67ad1a7c2bb53bff4",
+      "path": "assets/use-declared-scope-_680gGkc.js",
+      "bytes": 22762,
+      "sha256": "6384c29475a04aadfd4358108d460d58edec552a3ab26099339b45f9fb0e28bb",
       "kind": "text"
     },
     {
-      "path": "assets/visual-accounting-source-DhdgIW0E.js",
-      "bytes": 288423,
-      "sha256": "6369ccf9c6b44d5daf5b3dbf4404464533d803e08ed435fc7c761c3f18b01a4c",
+      "path": "assets/visual-accounting-source-DC71Lu2u.js",
+      "bytes": 288526,
+      "sha256": "d6dec85010ec642a21abdeca9ac4a9d73bb11f6701a7db8006f4773a776e3485",
       "kind": "approved-binary",
       "provenance": {
         "type": "public-design",
-        "description": "Local application asset compiled from candidate source with unchanged locked dependencies. In UX-9(c) the code of the eleven workspaces moved out of the first script into chunks of their own, requested when a type is first chosen, and the shared code they use into chunks beside them; this chunk holds only modules the first script held before (read against a source-mapped build: repository modules under lib/ and components/, and locked packages), with no request to another host. Parser control literals require decoded privacy scans; synthetic proofs only.; rebuilt again for the later reviewed source changes on this branch (SUP-2 S2 to S4, AR-1 PDF A2 to A5, and WF-1 ROLL-1 W1 to W3, REPORT-1 R2 and R3, REVIEW-1 R1 and R2, MAP-1 M1 to M3, TOL-1 T1 to T3 and the two-month cycle run; the A5 reader reads a period in its printed order and a minus set apart from its amount in a right-to-left table; W1 lets the bank statement matcher leave withheld items out and reads the proposed roll session format; W3 lets the worker and the bank workspace carry open items from a previous printed statement session, as candidates for review only; REPORT-1 adds a reconciliation sheet, REVIEW-1 an exceptions-first review queue with group decisions, MAP-1 cashbook column maps the accountant chooses and keeps on the device, and TOL-1 T1 to T3 a tolerance the accountant declares in the bank workspace, applied by the bank statement library, kept in the session and shown in the workbook; the cycle run makes a period that carries keep what its cashbook columns left out and bind its decisions to those columns; IC-1c adds the review-only batch section of the intercompany workspace and its worker action; GLT-1c adds the review-only sections and pages section of the GL and TB workspace, its worker action and the gl-tb-sections-1 engine it calls; FIN-1c adds the review-only hierarchical statement section of the TB and financial position workspace, its worker action and the tb-financial-hierarchy-1 engine it calls; PAY-1c adds the review-only long payroll register section of the payroll workspace, its worker action and the payroll-long-register-1 engine it calls; INV-2c adds the review-only movement bridge section of the inventory workspace, its worker action and the inventory-movement-bridge-1 engine it calls; INV-3c adds the register links section of the inventory workspace and a separate links workbook through a new worker action, the evidence workbook unchanged; CLR-1c adds the review-only clearing groups section of the clearing workspace, its worker action and the clearing-groups-1 engine it calls, the clearing decisions unchanged; ALL-1c adds the review-only advice review section of the allocation workspace, its worker action and the allocation-advice-review-1 engine it calls, the allocation decisions unchanged, and the INV-3 links workbook writes its source page cell in another form with the same meaning; PG-1c adds the review-only batches and deposits section of the payment gateway workspace, its worker action and the payment-gateway-batches-1 engine it calls; FA-1c adds the review-only asset register by section of the fixed-assets workspace, its worker action and the fixed-assets-sections-1 engine it calls; and after the 30 October audit the FA-1 reader names its own errors and throws any other instead of reading it as SOURCE, and the result section of the long asset family carries its own data hook for its browser acceptance; and after the bank results audit the movement tables of the bank workspace keep words, amounts, identities and dates whole and scroll inside their frame, and a held printed statement states the detail of its reader in the words of the page with its amounts at the precision of the currency; after the rest of that audit the movement path says why its decisions are closed, gives the case status its own column, pages each table on its own and takes the reader to the evidence of a movement and back to its row; and in UX-1 the amounts on the main screens of the workspaces read in major units at the precision of the currency through one left-to-right component, each difference naming its direction, with the interface copy in Western digits; and in its second part the nine review sections read their amounts and quantities through the same component and the English trial balance statuses read as words; and in its third part the split-section totals and the multiline review result of the supplier workspace read in major units through the same component; and in UX-2 a run, an example or a restored session takes the reader to the result heading in every workspace, a decision does not; and in UX-3 the evidence tables of six workspaces and of the nine review sections share one record table, named, framed and paged alike, its pager described and its frame marking the side where columns continue; and in its later step the GL and TB, allocation, receivables, clearing and bank workspaces and the PDF field sources of the evidence assistant join the same table, each table on its own page; and in its last step the supplier page and its source reading reviews take the same table and frame, so every table pages with one pager, the page size each table had kept, and the page buttons of a PDF file name themselves apart from those of a table; and in its third step the decision platform writes once the conditions six workspaces put on their decision buttons, says under them what is open and why the rest is closed, returns the focus to what a decision changed, and gives the closed Ask and Check buttons a shown reason; and the reading issues list of the supplier page wraps its long reasons again on the record table instead of cutting them off; and the decision platform reaches receivables, clearing, allocation and the bank with its balance reconciliation, clearing by hand opens only on a selection its engine accepts, and a decision keeps the reader on the page of what it decided; and the decision platform reaches the source reading reviews, the five review sections and the invoice overlap review of the supplier workspace, the review of a transaction, the PDF review and the image reader, where every closed button says what opens it and a decision returns the focus to what it changed; and a click on the crop image of the image reader is no longer a frame; and long text in the receivables and payment gateway record tables wraps between words instead of being cut, the source description shown by its fields; and source rows, member identities and the members of a decision are shown by their fields in eight workspaces and the supplier reading issues, not as JSON; and the status of a case in the receivables, supplier, clearing and bank results reads as a badge, its word with an icon and a tone that gives the agreed tone only to a status the engine or a recorded decision settled; and the eight review sections with a status column draw the status of each row as the same badge through a status column of the record table; and a record table with no row is one quiet line that names it and says it has none, instead of column headers over nothing; and after their own run the nine review sections take the focus to one shared heading of their result, and so do the six source reviews of the supplier page after their own reading and the image reader after it creates a rows record, whose counts stand on lines of their own; and a commit or an undo in the invoice overlap review records the scope it gives the supplier page as the choice of the reviewer, so the page no longer stays held after it; and the first page no longer moves when the comparison tool is ready, the startup line announced and not drawn and the closed reason of the type selector shown in place of its description; and a cell of a record table outside the bank workspace is never cut off, keeping its whole line while the table scrolls inside its frame; and a line whose sentence changes at startup keeps the room of the longer one, the type selector naming why it is closed; and in UX-4 the head of each result reads as an alignment strip from the engine result, empty evidence sections fold into one line and a result index follows the strip; and in UX-5 each workspace shows its example and saved session at the start, its buttons say what they do, its introduction takes two lines and a card reads the scope the files write and asks for one confirmation; and in UX-6(a) the GL and TB workpaper the worker hands to the page begins with a reconciliation sheet in the language of the interface, its evidence sheets byte for byte as the existing export writes them, and the strip and that sheet read what they say from one function; and in UX-6(b) the clearing workpaper begins with the same sheet, saying the groups left for review and each recorded decision with the reason the reviewer gave, and a text of the sheet that does not fit its room wraps in its cell on a row written tall enough; and then the customer AR workpaper begins with the same sheet, saying each document left for review with its movements from the two records, the total of each record or why there is none, and each recorded decision with the reason the reviewer gave, the page writing the same workpaper to compare with what the worker sent; and a sheet longer than a printed page is broken by hand above a section, a table head with its first block, or a document with its movements that would not fit what is left of its page; and then the bank movements workpaper begins with the same sheet, saying each case left for review with the bank minus cashbook difference and its complete members, and each recorded decision with its members, evidence reference and the reason the reviewer gave; and then the payment allocation workpaper begins with the same sheet, saying the value ledger of each side, each active allocation with its basis, reference and reason and the payment and invoice it joins, and each dated decision with the reason the reviewer gave; and then the supplier workpaper begins with the same sheet, saying the balances and their bridge where the workpaper step writes them, each case the review and unmatched tabs list, and each recorded decision with the reason the reviewer gave, the worker refusing an export without a language; and in UX-6(c) the trial balance and financial position workpaper, then the intercompany workpaper, begin with the same sheet, the intercompany one saying the state of the result under the strip, debit, credit and net by side, each counterpart pair with its two nets and its residual, and each recorded decision with the explanation the reviewer gave, and the bank movement and the trial balance and financial position sheets then saying the state of the result under the strip as their result headings write it; and then the payment gateway workpaper, and the inventory workpaper of the posted and the printed register, begin with the same sheet, the inventory one naming the Arabic evidence sheets of the printed register by their Arabic names, and then the fixed assets workpaper of both register families, saying the component totals and each comparison by account and component, and then the payroll workpaper, saying the seven component totals and the register net against the bank payout; and in UX-6(d) a command beside the export of the GL and TB, clearing, receivables, bank movement, allocation, supplier, financial position, intercompany, payment gateway, inventory (on both its paths), fixed assets and payroll workspaces prints the reconciliation sheet alone, each family workspace composing it only while it is the one shown (held in the supplier workspace while an accepted overlap group writes a workbook without it), laid out from the same model the workbook writes and drawn in the page only while the page prints); and in UX-7(b) the two papers of the first page wear the two roles of the chosen type as its workspace names its inputs, the first on the side where reading starts and one paper for clearing, and turn about their upright axis in CSS perspective when the type changes; and in UX-7(c), with the supplier type, they act three obstacles of supplier reconciliation on synthetic records, each ending on the state the supplier engine shows, under three titles the reader can pick, the motion running while its stage is seen; and in UX-7(d) the state of an act and its reason keep room on each side of the stage, the reason going under the state when the stage is narrow; and in UX-8(b) the English display headings are drawn by a local DM Serif Display face at its one weight, preloaded with the page in either language; and in UX-8(c) the text of the workspaces reads in one secondary colour and never under 13 px, with unchanged locked dependencies and local assets; and in UX-9(b) the text of the engine worker moves, byte for byte, out of the first script into a chunk of its own that the first script requests as it runs; and in UX-9(c) the code of the eleven workspaces moves into chunks of their own that the page requests when a type is first chosen, the stylesheet byte for byte the same; and in UX-9(d) ExcelJS and JSZip leave what the page requests at startup, each requested where a workbook is read or written; synthetic proofs only (earlier rebuilds repeated the S1 note, corrected in A5, and the W3 note, corrected in MAP-1 M3); rebuilt for QCI-1 local-only diagnostic contract, worker-client instrumentation, and closed-by-default diagnostic report UI across all 12 workspaces (zero network calls, zero storage, unchanged locked dependencies, synthetic proofs only) Rebuilt for QCI-2 scoped local diagnostic observation with unchanged engine, locked dependencies and local assets. Separate report service and founder UI excluded."
+        "description": "Local application asset compiled from candidate source with unchanged locked dependencies. In UX-9(c) the code of the eleven workspaces moved out of the first script into chunks of their own, requested when a type is first chosen, and the shared code they use into chunks beside them; this chunk holds only modules the first script held before (read against a source-mapped build: repository modules under lib/ and components/, and locked packages), with no request to another host. Parser control literals require decoded privacy scans; synthetic proofs only.; rebuilt again for the later reviewed source changes on this branch (SUP-2 S2 to S4, AR-1 PDF A2 to A5, and WF-1 ROLL-1 W1 to W3, REPORT-1 R2 and R3, REVIEW-1 R1 and R2, MAP-1 M1 to M3, TOL-1 T1 to T3 and the two-month cycle run; the A5 reader reads a period in its printed order and a minus set apart from its amount in a right-to-left table; W1 lets the bank statement matcher leave withheld items out and reads the proposed roll session format; W3 lets the worker and the bank workspace carry open items from a previous printed statement session, as candidates for review only; REPORT-1 adds a reconciliation sheet, REVIEW-1 an exceptions-first review queue with group decisions, MAP-1 cashbook column maps the accountant chooses and keeps on the device, and TOL-1 T1 to T3 a tolerance the accountant declares in the bank workspace, applied by the bank statement library, kept in the session and shown in the workbook; the cycle run makes a period that carries keep what its cashbook columns left out and bind its decisions to those columns; IC-1c adds the review-only batch section of the intercompany workspace and its worker action; GLT-1c adds the review-only sections and pages section of the GL and TB workspace, its worker action and the gl-tb-sections-1 engine it calls; FIN-1c adds the review-only hierarchical statement section of the TB and financial position workspace, its worker action and the tb-financial-hierarchy-1 engine it calls; PAY-1c adds the review-only long payroll register section of the payroll workspace, its worker action and the payroll-long-register-1 engine it calls; INV-2c adds the review-only movement bridge section of the inventory workspace, its worker action and the inventory-movement-bridge-1 engine it calls; INV-3c adds the register links section of the inventory workspace and a separate links workbook through a new worker action, the evidence workbook unchanged; CLR-1c adds the review-only clearing groups section of the clearing workspace, its worker action and the clearing-groups-1 engine it calls, the clearing decisions unchanged; ALL-1c adds the review-only advice review section of the allocation workspace, its worker action and the allocation-advice-review-1 engine it calls, the allocation decisions unchanged, and the INV-3 links workbook writes its source page cell in another form with the same meaning; PG-1c adds the review-only batches and deposits section of the payment gateway workspace, its worker action and the payment-gateway-batches-1 engine it calls; FA-1c adds the review-only asset register by section of the fixed-assets workspace, its worker action and the fixed-assets-sections-1 engine it calls; and after the 30 October audit the FA-1 reader names its own errors and throws any other instead of reading it as SOURCE, and the result section of the long asset family carries its own data hook for its browser acceptance; and after the bank results audit the movement tables of the bank workspace keep words, amounts, identities and dates whole and scroll inside their frame, and a held printed statement states the detail of its reader in the words of the page with its amounts at the precision of the currency; after the rest of that audit the movement path says why its decisions are closed, gives the case status its own column, pages each table on its own and takes the reader to the evidence of a movement and back to its row; and in UX-1 the amounts on the main screens of the workspaces read in major units at the precision of the currency through one left-to-right component, each difference naming its direction, with the interface copy in Western digits; and in its second part the nine review sections read their amounts and quantities through the same component and the English trial balance statuses read as words; and in its third part the split-section totals and the multiline review result of the supplier workspace read in major units through the same component; and in UX-2 a run, an example or a restored session takes the reader to the result heading in every workspace, a decision does not; and in UX-3 the evidence tables of six workspaces and of the nine review sections share one record table, named, framed and paged alike, its pager described and its frame marking the side where columns continue; and in its later step the GL and TB, allocation, receivables, clearing and bank workspaces and the PDF field sources of the evidence assistant join the same table, each table on its own page; and in its last step the supplier page and its source reading reviews take the same table and frame, so every table pages with one pager, the page size each table had kept, and the page buttons of a PDF file name themselves apart from those of a table; and in its third step the decision platform writes once the conditions six workspaces put on their decision buttons, says under them what is open and why the rest is closed, returns the focus to what a decision changed, and gives the closed Ask and Check buttons a shown reason; and the reading issues list of the supplier page wraps its long reasons again on the record table instead of cutting them off; and the decision platform reaches receivables, clearing, allocation and the bank with its balance reconciliation, clearing by hand opens only on a selection its engine accepts, and a decision keeps the reader on the page of what it decided; and the decision platform reaches the source reading reviews, the five review sections and the invoice overlap review of the supplier workspace, the review of a transaction, the PDF review and the image reader, where every closed button says what opens it and a decision returns the focus to what it changed; and a click on the crop image of the image reader is no longer a frame; and long text in the receivables and payment gateway record tables wraps between words instead of being cut, the source description shown by its fields; and source rows, member identities and the members of a decision are shown by their fields in eight workspaces and the supplier reading issues, not as JSON; and the status of a case in the receivables, supplier, clearing and bank results reads as a badge, its word with an icon and a tone that gives the agreed tone only to a status the engine or a recorded decision settled; and the eight review sections with a status column draw the status of each row as the same badge through a status column of the record table; and a record table with no row is one quiet line that names it and says it has none, instead of column headers over nothing; and after their own run the nine review sections take the focus to one shared heading of their result, and so do the six source reviews of the supplier page after their own reading and the image reader after it creates a rows record, whose counts stand on lines of their own; and a commit or an undo in the invoice overlap review records the scope it gives the supplier page as the choice of the reviewer, so the page no longer stays held after it; and the first page no longer moves when the comparison tool is ready, the startup line announced and not drawn and the closed reason of the type selector shown in place of its description; and a cell of a record table outside the bank workspace is never cut off, keeping its whole line while the table scrolls inside its frame; and a line whose sentence changes at startup keeps the room of the longer one, the type selector naming why it is closed; and in UX-4 the head of each result reads as an alignment strip from the engine result, empty evidence sections fold into one line and a result index follows the strip; and in UX-5 each workspace shows its example and saved session at the start, its buttons say what they do, its introduction takes two lines and a card reads the scope the files write and asks for one confirmation; and in UX-6(a) the GL and TB workpaper the worker hands to the page begins with a reconciliation sheet in the language of the interface, its evidence sheets byte for byte as the existing export writes them, and the strip and that sheet read what they say from one function; and in UX-6(b) the clearing workpaper begins with the same sheet, saying the groups left for review and each recorded decision with the reason the reviewer gave, and a text of the sheet that does not fit its room wraps in its cell on a row written tall enough; and then the customer AR workpaper begins with the same sheet, saying each document left for review with its movements from the two records, the total of each record or why there is none, and each recorded decision with the reason the reviewer gave, the page writing the same workpaper to compare with what the worker sent; and a sheet longer than a printed page is broken by hand above a section, a table head with its first block, or a document with its movements that would not fit what is left of its page; and then the bank movements workpaper begins with the same sheet, saying each case left for review with the bank minus cashbook difference and its complete members, and each recorded decision with its members, evidence reference and the reason the reviewer gave; and then the payment allocation workpaper begins with the same sheet, saying the value ledger of each side, each active allocation with its basis, reference and reason and the payment and invoice it joins, and each dated decision with the reason the reviewer gave; and then the supplier workpaper begins with the same sheet, saying the balances and their bridge where the workpaper step writes them, each case the review and unmatched tabs list, and each recorded decision with the reason the reviewer gave, the worker refusing an export without a language; and in UX-6(c) the trial balance and financial position workpaper, then the intercompany workpaper, begin with the same sheet, the intercompany one saying the state of the result under the strip, debit, credit and net by side, each counterpart pair with its two nets and its residual, and each recorded decision with the explanation the reviewer gave, and the bank movement and the trial balance and financial position sheets then saying the state of the result under the strip as their result headings write it; and then the payment gateway workpaper, and the inventory workpaper of the posted and the printed register, begin with the same sheet, the inventory one naming the Arabic evidence sheets of the printed register by their Arabic names, and then the fixed assets workpaper of both register families, saying the component totals and each comparison by account and component, and then the payroll workpaper, saying the seven component totals and the register net against the bank payout; and in UX-6(d) a command beside the export of the GL and TB, clearing, receivables, bank movement, allocation, supplier, financial position, intercompany, payment gateway, inventory (on both its paths), fixed assets and payroll workspaces prints the reconciliation sheet alone, each family workspace composing it only while it is the one shown (held in the supplier workspace while an accepted overlap group writes a workbook without it), laid out from the same model the workbook writes and drawn in the page only while the page prints); and in UX-7(b) the two papers of the first page wear the two roles of the chosen type as its workspace names its inputs, the first on the side where reading starts and one paper for clearing, and turn about their upright axis in CSS perspective when the type changes; and in UX-7(c), with the supplier type, they act three obstacles of supplier reconciliation on synthetic records, each ending on the state the supplier engine shows, under three titles the reader can pick, the motion running while its stage is seen; and in UX-7(d) the state of an act and its reason keep room on each side of the stage, the reason going under the state when the stage is narrow; and in UX-8(b) the English display headings are drawn by a local DM Serif Display face at its one weight, preloaded with the page in either language; and in UX-8(c) the text of the workspaces reads in one secondary colour and never under 13 px, with unchanged locked dependencies and local assets; and in UX-9(b) the text of the engine worker moves, byte for byte, out of the first script into a chunk of its own that the first script requests as it runs; and in UX-9(c) the code of the eleven workspaces moves into chunks of their own that the page requests when a type is first chosen, the stylesheet byte for byte the same; and in UX-9(d) ExcelJS and JSZip leave what the page requests at startup, each requested where a workbook is read or written; synthetic proofs only (earlier rebuilds repeated the S1 note, corrected in A5, and the W3 note, corrected in MAP-1 M3); rebuilt for QCI-1 local-only diagnostic contract, worker-client instrumentation, and closed-by-default diagnostic report UI across all 12 workspaces (zero network calls, zero storage, unchanged locked dependencies, synthetic proofs only) Rebuilt for QCI-2 scoped local diagnostic observation with unchanged engine, locked dependencies and local assets. Separate report service and founder UI excluded. Rebuilt with locked dependencies for local QCI-3 accounting checks. No new network permissions, remote assets or dashboard code."
       }
+    },
+    {
+      "path": "assets/binding-Du7T4cdx.js",
+      "bytes": 5353,
+      "sha256": "ec411e5bdcc5a10d4bb6f196015c967d8c0cc1db2c35d10e022fd26412027505",
+      "kind": "text"
+    },
+    {
+      "path": "assets/clearing-io-DWJgCNj9.js",
+      "bytes": 2011,
+      "sha256": "7766ca5dad26460a5cc1dafeb0aef6edeb6f5a1faa0f552e617cae0a2f12a3f2",
+      "kind": "text"
+    },
+    {
+      "path": "assets/clearing-jSDDl19I.js",
+      "bytes": 3644,
+      "sha256": "ad73bc4c1984b6bd6e713ed6d8436797505e6a53e3af7c7fdd7fee4634866095",
+      "kind": "text"
+    },
+    {
+      "path": "assets/evidence-sORXbf9I.js",
+      "bytes": 724,
+      "sha256": "4badc112524c073a833aa94bde5daf722b70fd0d717b5c9ab7ff5d765da87454",
+      "kind": "text"
+    },
+    {
+      "path": "assets/gateway-BXXumxpU.js",
+      "bytes": 3650,
+      "sha256": "a120c1a86638d666bfc33108f70078d6c47a264c693909c1939ad556794c7c4b",
+      "kind": "text"
+    },
+    {
+      "path": "assets/intercompany-batch-io-BRFyfXCf.js",
+      "bytes": 1177,
+      "sha256": "fc0de9c85be4a140b71c1027f53535e65191c6cc24275f4ab03e1b3ed591ddaf",
+      "kind": "text"
+    },
+    {
+      "path": "assets/intercompany-io-By6fCSlX.js",
+      "bytes": 2638,
+      "sha256": "cf354abc4179788bced97b55a4cbb89851ec46a5b2e8ef00b8f7191b4dcbff41",
+      "kind": "text"
+    },
+    {
+      "path": "assets/ledger-n5V-w3fj.js",
+      "bytes": 8341,
+      "sha256": "ba0721a4986873e6550302d2b53c5cb7b0a3d833ef77517436a4a6cafd7bb58c",
+      "kind": "text"
+    },
+    {
+      "path": "assets/originals-CqP3tkuQ.js",
+      "bytes": 354,
+      "sha256": "aee14287e8f4110bc515eb494d295fe16348c3f57f4c9cc2dcffd4328d16d7f5",
+      "kind": "text"
+    },
+    {
+      "path": "assets/payroll-io-DyrlLLx4.js",
+      "bytes": 6213,
+      "sha256": "5c377b0f3faf632b4c8e615e94cb62f80ac993988284b931e6fccf41d41721c6",
+      "kind": "text"
+    },
+    {
+      "path": "assets/reciprocal-B5uh6tm8.js",
+      "bytes": 8237,
+      "sha256": "111dec485543a8f0390736b433f30ad68ea81e9c4195cce64911b120ae2842a1",
+      "kind": "text"
+    },
+    {
+      "path": "assets/sections-DiGG98F6.js",
+      "bytes": 1154,
+      "sha256": "d60f8e89b8b5792d2bde2f0e972f3fc02d2231ec9f714057543a22404a76475d",
+      "kind": "text"
+    },
+    {
+      "path": "assets/supplier-D4jSX0YU.js",
+      "bytes": 10234,
+      "sha256": "0266b5a2b9917727f333c4b850ae43ce63ba382229c0ed3faabb69056919478f",
+      "kind": "text"
+    },
+    {
+      "path": "assets/tb-financial-io-B7_57KAx.js",
+      "bytes": 2536,
+      "sha256": "8e16e5a786f65e6c52043d136d75dbefc8c4a4e21dd4bc9cc95145768e1ca26e",
+      "kind": "text"
+    },
+    {
+      "path": "assets/tb-financial-native-BI53M7yn.js",
+      "bytes": 2321,
+      "sha256": "2e7d47beb5379359df5c3e2d7ffbe214e6fd51421f5d4d9df9645e41602af224",
+      "kind": "text"
     }
   ]
 }

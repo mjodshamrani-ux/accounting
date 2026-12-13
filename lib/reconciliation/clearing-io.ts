@@ -1,3 +1,4 @@
+import { verifyClearing } from './verification/clearing.ts';
 import ExcelJS from 'exceljs';
 import { readFile } from './io.ts';
 import { validateExportText, excelExportText } from './export-text.ts';
@@ -46,7 +47,7 @@ export async function replayClearing(input: ClearingInput) {
     file,
     ...metadata,
   };
-  return { state, result: reconcileClearing(state) };
+  return { state, result: verifyClearing(state, reconcileClearing(state)) };
 }
 const encode = (bytes: ArrayBuffer) => {
   let value = '';
@@ -116,7 +117,7 @@ export async function restoreClearing(bytes: ArrayBuffer) {
     scope: p.scope,
     events: p.events,
   };
-  return { state, result: reconcileClearing(state) };
+  return { state, result: verifyClearing(state, reconcileClearing(state)) };
 }
 export async function exportClearing(
   input: ClearingInput,

@@ -1,3 +1,4 @@
+import { verifyPayroll } from './verification/payroll.ts';
 import ExcelJS from 'exceljs';
 import { payrollCSV } from './payroll-csv.ts';
 import {
@@ -90,7 +91,7 @@ export async function replayPayroll(input: PayrollInput) {
     files: [files[0], files[1], files[2], files[3], files[4]],
     ...metadata,
   };
-  return { state, result: reconcilePayroll(state) };
+  return { state, result: verifyPayroll(state, reconcilePayroll(state)) };
 }
 export async function savePayroll(input: PayrollInput) {
   const { state } = await replayPayroll(input);
