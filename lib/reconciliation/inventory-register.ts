@@ -1423,5 +1423,7 @@ function reconcileStockInternal(
       : result.review === 'accepted'
         ? 'consistent-with-evidence'
         : 'needs-review';
-  return verifyStock(input, result);
+  // PDF originals terminate here. CSV originals cross the native IO seam
+  // after reconciliation, leaving the pure calculation independently testable.
+  return pdf ? verifyStock(input, result) : result;
 }

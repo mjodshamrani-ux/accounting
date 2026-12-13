@@ -1,4 +1,3 @@
-import { readCaptured } from './verification/originals.ts';
 import { verifyPayroll } from './verification/payroll.ts';
 import ExcelJS from 'exceljs';
 import { payrollCSV } from './payroll-csv.ts';
@@ -82,11 +81,12 @@ export async function replayPayroll(input: PayrollInput) {
     32 * 1024 * 1024
   )
     throw Error('PAYROLL_SOURCE_CAPACITY');
-  const files = await readCaptured(snapshots, async (f) => {
+  const files = [];
+  for (const f of snapshots) {
     const file = await readPayrollFile(f.name, f.original);
     if (file.sha256 !== f.sha256) throw Error('PAYROLL_SOURCE_HASH');
-    return file;
-  });
+    files.push(file);
+  }
   const state: PayrollInput = {
     files: [files[0], files[1], files[2], files[3], files[4]],
     ...metadata,
