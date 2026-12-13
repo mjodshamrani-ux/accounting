@@ -78,31 +78,36 @@ void test('AR frozen positives and negative source contracts preserve exact memb
   const truth = JSON.parse(
     await fsRead(new URL('expected.json', root), 'utf8'),
   );
+  // Apply every frozen assertion before the runtime gate as well as after
+  // native replay. A verifier refusal cannot substitute for the engine oracle.
   for (const contract of truth.cases) {
-    const input = await arFixture(contract.name),
-      result = (await replayAr(input)).result;
-    assert.equal(
-      result.cases.filter((c) => c.status === 'matched').length,
-      contract.automaticPairCount,
-    );
-    assert.deepEqual(
-      result.cases
-        .filter((c) => c.status === 'matched')
-        .map((c) =>
-          c.ids.map((id) => result.rows.find((r) => r.id === id)!.row),
+    const input = await arFixture(contract.name);
+    function assertContract(result: ReturnType<typeof reconcileAr>) {
+      assert.equal(
+        result.cases.filter((c) => c.status === 'matched').length,
+        contract.automaticPairCount,
+      );
+      assert.deepEqual(
+        result.cases
+          .filter((c) => c.status === 'matched')
+          .map((c) =>
+            c.ids.map((id) => result.rows.find((r) => r.id === id)!.row),
+          ),
+        contract.requiredPairs,
+      );
+      assert.deepEqual(
+        result.totals,
+        contract.files.map((f: { amountsMinor: number[] }) =>
+          f.amountsMinor.reduce((a, b) => a + b, 0),
         ),
-      contract.requiredPairs,
-    );
-    assert.deepEqual(
-      result.totals,
-      contract.files.map((f: { amountsMinor: number[] }) =>
-        f.amountsMinor.reduce((a, b) => a + b, 0),
-      ),
-    );
-    assert.equal(
-      new Set(result.cases.flatMap((c) => c.ids)).size,
-      result.rows.length,
-    );
+      );
+      assert.equal(
+        new Set(result.cases.flatMap((c) => c.ids)).size,
+        result.rows.length,
+      );
+    }
+    assertContract(reconcileAr(structuredClone(input)));
+    assertContract((await replayAr(input)).result);
   }
 });
 void test('AR reading requires seller perspective, original amounts, distinct sources and explicit roles', async () => {

@@ -13,7 +13,7 @@ import {
   PG_BATCHES_ROLES,
   PG_BATCHES_VERSION,
 } from '../lib/reconciliation/payment-gateway-batches.ts';
-import { replayGatewayBatches } from '../lib/reconciliation/payment-gateway-batches-io.ts';
+import { replayVerifiedGatewayBatches } from '../lib/reconciliation/payment-gateway-batches-io.ts';
 import { replayPayroll } from '../lib/reconciliation/payroll-io.ts';
 import { replayLongRegister } from '../lib/reconciliation/payroll-long-register-io.ts';
 import {
@@ -199,7 +199,7 @@ void test('QCI3 PG-1 equal payouts in separate periods preserve their own lines'
     ['P1,A,6,M1,SAR', 'P2,B,6,M1,SAR'],
     ['D1,P1,2026-09-30,6,Bank,SAR', 'D2,P2,2026-10-01,6,Bank,SAR'],
   ];
-  const { state, result } = await replayGatewayBatches({
+  const { state, result } = await replayVerifiedGatewayBatches({
     files: book.map((rows, i) => {
       const original = new TextEncoder().encode(
         [PG_BATCHES_HEADERS[i].join(','), ...rows].join('\n') + '\n',

@@ -177,5 +177,13 @@ export async function replayGatewayBatches(input: GatewayBatchesReplayInput) {
     files.push(file);
   }
   const state: GatewayBatchesInput = { files, ...metadata };
-  return { state, result: verifyBatches(state, reviewGatewayBatches(state)) };
+  return { state, result: reviewGatewayBatches(state) };
+}
+
+// PG-1 is read-only. Both production entry points require this proof. The
+// lower-level calculation remains independently testable against its oracle.
+export async function replayVerifiedGatewayBatches(input: GatewayBatchesReplayInput) {
+  const replay = await replayGatewayBatches(input);
+  verifyBatches(replay.state, replay.result);
+  return replay;
 }

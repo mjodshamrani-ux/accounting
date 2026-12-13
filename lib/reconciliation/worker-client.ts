@@ -604,12 +604,12 @@ export function createWorkerClient(
               answer.state.files.length !== 5
             )
               throw Error('PG_BATCHES_WORKER_BINDING');
-            const { replayGatewayBatches } = await import(
+            const { replayVerifiedGatewayBatches } = await import(
               './payment-gateway-batches-io.ts'
             );
-            let own: Awaited<ReturnType<typeof replayGatewayBatches>>;
+            let own: Awaited<ReturnType<typeof replayVerifiedGatewayBatches>>;
             try {
-              own = await replayGatewayBatches(
+              own = await replayVerifiedGatewayBatches(
                 payload as import('./payment-gateway-batches-io.ts').GatewayBatchesReplayInput,
               );
             } catch {

@@ -71,6 +71,15 @@ const positive = run([
 ]);
 assert.equal(positive.status, 0, positive.stdout + positive.stderr);
 
+for (const seam of ['worker', 'worker-client']) {
+  const src = content(root + seam + '.ts');
+  assert(
+    src.includes('await replayVerifiedGatewayBatches(') &&
+      !src.includes('replayGatewayBatches('),
+    seam + ' lacks the PG-1 assertion gate',
+  );
+}
+
 for (const [file, name, suite, ...seams] of plan) {
   const fn = 'verify' + name;
   for (const seam of seams) {

@@ -1423,7 +1423,10 @@ function reconcileStockInternal(
       : result.review === 'accepted'
         ? 'consistent-with-evidence'
         : 'needs-review';
-  // PDF originals terminate here. CSV originals cross the native IO seam
-  // after reconciliation, leaving the pure calculation independently testable.
-  return pdf ? verifyStock(input, result) : result;
+  // G3 is the pure experimental calculation. G4 always rebuilds from the
+  // captured originals. Its public lifecycle must prove the result here.
+  // CSV originals cross the separate inventory-register-io.ts boundary.
+  return pdf && contextVersion === STOCK_PDF_LIFECYCLE_VERSION
+    ? verifyStock(input, result)
+    : result;
 }

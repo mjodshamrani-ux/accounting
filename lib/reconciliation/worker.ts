@@ -45,7 +45,7 @@ import {
 } from './allocation-io.ts';
 import { exportAllocationWorkpaper } from './allocation-sheet.ts';
 import { replayAllocationAdvice } from './allocation-advice-io.ts';
-import { replayGatewayBatches } from './payment-gateway-batches-io.ts';
+import { replayVerifiedGatewayBatches } from './payment-gateway-batches-io.ts';
 import { replayAssetSections } from './fixed-assets-sections-io.ts';
 import { replayGlTb, saveGlTb, restoreGlTb } from './gl-tb-io.ts';
 import { exportGlTbWorkpaper } from './gl-tb-sheet.ts';
@@ -132,7 +132,7 @@ self.onmessage = async (event: MessageEvent) => {
     else if (action === 'allocation-advice-review')
       value = await replayAllocationAdvice(payload);
     else if (action === 'payment-gateway-batches-reconcile')
-      value = await replayGatewayBatches(payload);
+      value = await replayVerifiedGatewayBatches(payload);
     else if (action === 'fixed-assets-sections-review')
       value = await replayAssetSections(payload);
     else if (action === 'gateway-read') value = await readGatewayFile(payload.name,payload.buffer);

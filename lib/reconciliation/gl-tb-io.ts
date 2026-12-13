@@ -1,4 +1,3 @@
-import { readCaptured } from './verification/originals.ts';
 import { verifyBalances } from './verification/ledger.ts';
 import ExcelJS from 'exceljs';
 import { readFile } from './io.ts';
@@ -64,7 +63,8 @@ export async function replayGlTb(input: GlTbInput) {
       original: source.original.slice(0),
     };
   });
-  const files = await readCaptured(originals, async (source) => {
+  const files = [];
+  for (const source of originals) {
     if (
       !plain(source) ||
       source.kind !== undefined ||
@@ -76,8 +76,8 @@ export async function replayGlTb(input: GlTbInput) {
     bytes(source.original);
     const file = await readFile(source.name, source.original);
     if (file.sha256 !== source.sha256) throw new Error('GL_TB_SOURCE_HASH');
-    return file;
-  });
+    files.push(file);
+  }
   const state: GlTbInput = {
     files: files as GlTbInput['files'],
     readings: context.readings,
