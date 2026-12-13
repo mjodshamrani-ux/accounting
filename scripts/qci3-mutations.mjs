@@ -20,7 +20,7 @@ assert.equal(
 // One independently switchable proof per fault. Also require the production
 // seams, since a direct test of an uncalled proof could still kill a mutant.
 const plan = [
-  ['supplier', 'Supplier', 'supplier', 'supplier-reconciliation'],
+  ['supplier', 'Supplier', 'supplier', 'supplier-verified'],
   ['supplier', 'SupplierReply', 'supplier', 'worker-client'],
   ['binding', 'BoundReply', 'binding', 'worker-client'],
   ['receivables', 'Ar', 'receivables', 'ar-io'],
@@ -71,6 +71,15 @@ const positive = run([
 ]);
 assert.equal(positive.status, 0, positive.stdout + positive.stderr);
 
+for (const seam of ['worker', 'session', 'io']) {
+  const src = content(root + seam + '.ts');
+  assert(
+    src.includes(
+      "import { reconcileSupplierStatement } from './supplier-verified.ts'",
+    ) && !src.includes("from './supplier-reconciliation.ts'"),
+    seam + ' lacks supplier proof',
+  );
+}
 for (const seam of ['worker', 'worker-client']) {
   const src = content(root + seam + '.ts');
   assert(

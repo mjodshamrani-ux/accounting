@@ -7,7 +7,7 @@ import {
   demoFiles,
 } from '../lib/reconciliation/demo.ts';
 import type { Comparison, SourceFile } from '../lib/reconciliation/types.ts';
-import { reconcileSupplierStatement } from '../lib/reconciliation/supplier-reconciliation.ts';
+import { reconcileSupplierStatement } from '../lib/reconciliation/supplier-verified.ts';
 import {
   createWorkerClient,
   type WorkerPort,

@@ -29,7 +29,7 @@ import type {
   AuditEvent,
   Mapping,
 } from './types.ts';
-import { reconcileSupplierStatement } from './supplier-reconciliation.ts';
+import { reconcileSupplierStatement } from './supplier-verified.ts';
 // Kept for existing importers; the proof itself lives with the source boundary.
 export { verifyDirectionEvidence } from './source-preparation.ts';
 import { addCaseWorksheets, parsedSourceLink } from './case-workbook.ts';

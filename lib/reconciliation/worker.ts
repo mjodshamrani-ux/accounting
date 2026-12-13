@@ -58,7 +58,7 @@ import { readFile, replayNativeHeaderSource } from './io.ts';
 import { exportSupplierWorkpaper } from './supplier-sheet.ts';
 import { sheetLanguage } from './reconciliation-sheet.ts';
 import { normalizeSource } from './core.ts';
-import { reconcileSupplierStatement } from './supplier-reconciliation.ts';
+import { reconcileSupplierStatement } from './supplier-verified.ts';
 import { ENGINE_VERSION } from './types.ts';
 import { WORKER_CHANNEL, isRequest } from './protocol.ts';
 import { ImportDiagnosticError } from './import-diagnostics.ts';

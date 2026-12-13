@@ -147,8 +147,13 @@ async function load(root, ops, roundTrip) {
   );
   const tasks = [];
   for (const [mod, fn, input] of ops) {
+    // Measure the same protected entry used by this head's worker and IO.
+    const entry =
+      mod === 'supplier-reconciliation' && root === resolve('.')
+        ? 'supplier-verified'
+        : mod;
     const code = await import(
-      pathToFileURL(join(root, 'lib/reconciliation', mod + '.ts'))
+      pathToFileURL(join(root, 'lib/reconciliation', entry + '.ts'))
     );
     if (!roundTrip) {
       tasks.push(() => code[fn](input));

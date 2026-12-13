@@ -10,7 +10,7 @@ import type {
 } from './types.ts';
 import { readFile } from './io.ts';
 import { verifyDirectionEvidence } from './source-preparation.ts';
-import { reconcileSupplierStatement } from './supplier-reconciliation.ts';
+import { reconcileSupplierStatement } from './supplier-verified.ts';
 import { InvoiceOverlapReviewLedger, type InvoiceOverlapSession } from './invoice-overlap-review.ts';
 export type SupplierOverlapArchive = { revision: string; session: InvoiceOverlapSession };
 export type SessionState = {
