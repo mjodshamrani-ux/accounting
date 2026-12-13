@@ -140,6 +140,16 @@ export function createWorkerClient(
         });
         return reject(error);
       };
+      const supplierProof = ['reconcile', 'compare', 'restore-session'].includes(action);
+      const bindProof = action === 'restore-session' || action === 'intercompany-batch-reconcile' ||
+        /^(allocation|clearing|intercompany|payroll|tb-financial)-(reconcile|restore)$/.test(action);
+      if (supplierProof || bindProof) {
+        try {
+          payload = structuredClone(payload);
+        } catch (error) {
+          return rejectEarlyBinding(error);
+        }
+      }
       if (action.startsWith('ar-')) {
         try {
           payload = snapshotArRequest(action, payload);
@@ -292,6 +302,12 @@ export function createWorkerClient(
         },
       ) => {
         if (finish(true)) {
+          if (error instanceof Error && (error.message === 'QCI3_FAILED' || error.message === 'QCI3_UNKNOWN')) {
+            error = new Error(error.message === 'QCI3_FAILED'
+              ? 'تعارضت النتيجة مع أدلتها. لم نعتمد الحالات المتأثرة.'
+              : 'تعذّر التحقق من النتيجة. لم نعتمد الحالات المتأثرة.');
+            qciOverride = { code: 'RESPONSE_VALIDATION_FAILED', status: 'validation_failed' };
+          }
           const normalized =
             error instanceof Error && error.message.trim()
               ? error
@@ -426,6 +442,14 @@ export function createWorkerClient(
           return fail(new Error(message));
         }
         try {
+          if (bindProof) {
+            const { verifyBoundReply } = await import('./verification/binding.ts');
+            response.value = await verifyBoundReply(action, payload, response.value);
+          }
+          if (supplierProof) {
+            const { verifySupplierReply } = await import('./verification/supplier.ts');
+            verifySupplierReply(action, payload, response.value);
+          }
           // Check raw transport types before replay; parsed caches remain disposable.
           if (['gl-tb-reconcile', 'gl-tb-restore'].includes(action)) {
             const value = response.value;

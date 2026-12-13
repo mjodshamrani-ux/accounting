@@ -1,3 +1,4 @@
+import { verifyStatement } from './verification/statement.ts';
 // bank-statement-lifecycle-1: a statement session kept as its original files,
 // the scope the accountant chose and the accountant's decisions, and nothing
 // else. Every replay re-reads both files from their bytes (the statement by
@@ -299,6 +300,7 @@ async function readStatement(
       ? {}
       : { confirmedClosing: scope.confirmedClosing }),
   });
+  verifyStatement(reading,scope,match);
   const context = JSON.stringify([
     BANK_STATEMENT_LIFECYCLE_VERSION,
     BANK_STATEMENT_NATIVE,

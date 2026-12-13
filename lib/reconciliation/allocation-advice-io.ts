@@ -1,3 +1,4 @@
+import { verifyAdvice } from './verification/capacity.ts';
 import type { AllocationInput } from './allocation.ts';
 import { refuseAdvice, reviewAllocationAdvice } from './allocation-advice.ts';
 import { replayAllocation } from './allocation-io.ts';
@@ -25,6 +26,6 @@ export async function replayAllocationAdvice(
   return {
     state: replay.state,
     result: replay.result,
-    review: reviewAllocationAdvice(replay.result),
+    review: verifyAdvice(replay.result, reviewAllocationAdvice(replay.result)),
   };
 }

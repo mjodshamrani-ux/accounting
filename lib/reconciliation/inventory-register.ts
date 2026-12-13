@@ -1,3 +1,4 @@
+import { verifyStock } from './verification/registers.ts';
 import {
   snapshotStockPdfState,
   STOCK_PDF_LIFECYCLE_VERSION,
@@ -1422,5 +1423,5 @@ function reconcileStockInternal(
       : result.review === 'accepted'
         ? 'consistent-with-evidence'
         : 'needs-review';
-  return result;
+  return verifyStock(input, result);
 }

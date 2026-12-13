@@ -1,3 +1,4 @@
+import { verifySupplier } from './verification/supplier.ts';
 import { compare } from './core.ts';
 import { prepareVerifiedSources } from './source-preparation.ts';
 import type {
@@ -41,6 +42,7 @@ export function reconcileSupplierStatement(
   const [a, b] = prepared.sources;
   observe?.('normalizePairMs');
   const result = compare(a, b, scope, input.decisions, input.rejected);
+  verifySupplier(input, result);
   observe?.('matchingMs');
   return { a, b, result, mappings: prepared.mappings as [Mapping, Mapping] };
 }

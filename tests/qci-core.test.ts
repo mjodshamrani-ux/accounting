@@ -1105,6 +1105,10 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
     formulaRows: [],
     hiddenRows: [],
   };
+  // The mock must now carry an actual case certificate as a real worker does.
+  const { demoFiles, demoMappings, demoScope } = await import('../lib/reconciliation/demo.ts');
+  const { reconcileSupplierStatement } = await import('../lib/reconciliation/supplier-reconciliation.ts');
+  const pair = { files: demoFiles, mappings: demoMappings, scope: { ...demoScope, confirmed: true } };
   const multiClient = createWorkerClient(
     () =>
       makeMockPort((msg, port) => {
@@ -1139,7 +1143,7 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
                     sha256: 'c'.repeat(64),
                     sheets: [validCsvSheet],
                   }
-                : { status: 'ready' },
+                : reconcileSupplierStatement(pair).result,
           });
         });
       }),
@@ -1165,7 +1169,7 @@ void test('Planted regressions: multi-request logical counting, result/subfamily
           scope,
         );
       }
-      await multiClient.request('compare', {}, undefined, undefined, scope);
+      await multiClient.request('compare', pair, undefined, undefined, scope);
     },
   );
 

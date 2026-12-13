@@ -1,3 +1,4 @@
+import { verifyBatches } from './verification/sections.ts';
 import {
   IC_BATCH_FILE_LIMIT,
   reconcileIntercompanyBatches,
@@ -57,5 +58,5 @@ export async function replayIntercompanyBatches(input: IntercompanyBatchInput) {
   for (const file of files)
     if ((await hex(file.original!)) !== file.sha256)
       throw Error('IC_BATCH_SOURCE_HASH');
-  return { state, result };
+  return { state, result: verifyBatches(result) };
 }

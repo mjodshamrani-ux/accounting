@@ -47,6 +47,8 @@ jobs:
         run: pnpm test:qci:gateway
       - name: Verify QCI-5 opt-in delivery, replay, retention and aggregate privacy
         run: pnpm test:qci:technical
+      - name: Verify QCI-3 sealed accounting cases and independent proof omissions
+        run: pnpm test:qci:accounting
       - run: pnpm test:mutation-runner
       - name: Check every mutation and fault anchor once, after a planted self-test
         run: pnpm test:mutation-anchors

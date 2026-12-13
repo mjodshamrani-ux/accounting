@@ -1,3 +1,4 @@
+import { verifyBatches } from './verification/gateway.ts';
 import { readFile } from './io.ts';
 import {
   PG_BATCHES_ROLES,
@@ -176,5 +177,5 @@ export async function replayGatewayBatches(input: GatewayBatchesReplayInput) {
     files.push(file);
   }
   const state: GatewayBatchesInput = { files, ...metadata };
-  return { state, result: reviewGatewayBatches(state) };
+  return { state, result: verifyBatches(state, reviewGatewayBatches(state)) };
 }

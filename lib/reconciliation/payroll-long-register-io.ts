@@ -1,3 +1,4 @@
+import { verifyLongRegister } from './verification/payroll.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import {
   reconcileLongRegister,
@@ -66,10 +67,10 @@ export async function replayLongRegister(input: PlrReplayInput): Promise<{
       readings,
       scope,
     },
-    result: reconcileLongRegister({
+    result: verifyLongRegister(sha256, reconcileLongRegister({
       files: [{ name: copy.name, sha256, bytes: copy.bytes }],
       readings,
       scope,
-    }),
+    })),
   };
 }

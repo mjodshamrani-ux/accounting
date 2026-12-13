@@ -1,3 +1,4 @@
+import { verifyClearing } from './verification/clearing.ts';
 import {
   groupClearing,
   refuse,
@@ -41,5 +42,5 @@ export async function replayClearingGroups(input: ClearingGroupsInput) {
   }
   if (file.sha256 !== source.sha256) refuse('SOURCE_HASH');
   const state: ClearingGroupsInput = { file, ...metadata };
-  return { state, result: groupClearing(state) };
+  return { state, result: verifyClearing(state, groupClearing(state)) };
 }

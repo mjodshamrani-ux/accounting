@@ -1,3 +1,4 @@
+import { verifyBank } from './verification/bank.ts';
 import ExcelJS from 'exceljs';
 import { readFile } from './io.ts';
 import { assertBankNativeDisplay } from './bank-native-display.ts';
@@ -39,6 +40,24 @@ function decode(v: unknown) {
   if (encode(buffer) !== v) throw new Error('BANK_SESSION');
   return buffer;
 }
+export async function readBankPair(
+  sources: BankInput['files'],
+  layer: 'BANK' | 'BALANCE' | 'ADJUSTMENT',
+) {
+  return Promise.all([sources[0], sources[1]].map(async (source) => {
+    if (!plain(source) || source.kind !== undefined ||
+        typeof source.name !== 'string' || source.name.length > 255 ||
+        !/\.(csv|xlsx)$/i.test(source.name))
+      throw new Error(layer + '_SOURCE');
+    const { sha256 } = source;
+    if (!(source.original instanceof ArrayBuffer) || !source.original.byteLength ||
+        source.original.byteLength > MAX_FILE_BYTES)
+      throw new Error(layer + '_SOURCE');
+    const file = await readFile(source.name, source.original);
+    if (file.sha256 !== sha256) throw new Error(layer + '_SOURCE_HASH');
+    return file;
+  }));
+}
 export async function replayBank(input: BankInput) {
   if (
     !plain(input) ||
@@ -47,38 +66,27 @@ export async function replayBank(input: BankInput) {
     input.files.length !== 2
   )
     throw new Error('BANK_INPUT');
-  const files = [];
-  for (const source of input.files) {
-    if (
-      !plain(source) ||
-      source.kind !== undefined ||
-      typeof source.name !== 'string' ||
-      source.name.length > 255 ||
-      !/\.(csv|xlsx)$/i.test(source.name)
-    )
-      throw new Error('BANK_SOURCE');
-    bytes(source.original);
-    const file = await readFile(source.name, source.original);
-    if (file.sha256 !== source.sha256) throw new Error('BANK_SOURCE_HASH');
-    files.push(file);
-  }
+  // Each layer owns its decisions and starts both original reads before
+  // yielding. readFile copies the bytes synchronously, ignoring parsed caches.
+  const { scope, readings, events } = structuredClone({ scope: input.scope, readings: input.readings, events: input.events });
+  const files = await readBankPair(input.files, 'BANK');
   // A mixed WD/canonical pair has one shared display contract. Inspect both
   // originals after rereading them; caller-controlled parsed caches are unused.
   const strictMovementDisplay =
-    Array.isArray(input.readings) &&
-    input.readings.some((r) => r?.family === BANK_WD_FAMILY);
+    Array.isArray(readings) &&
+    readings.some((r) => r?.family === BANK_WD_FAMILY);
   for (const file of files)
     await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
       strictMovementDisplay,
-      decimals: currencyPrecision(input.scope?.currency),
+      decimals: currencyPrecision(scope?.currency),
     });
   const state: BankInput = {
     files: files as BankInput['files'],
-    readings: input.readings,
-    scope: input.scope,
-    events: input.events,
+    readings,
+    scope,
+    events,
   };
-  return { state, result: reconcileBank(state) };
+  return { state, result: verifyBank(state, reconcileBank(state)) };
 }
 export async function saveBank(input: BankInput): Promise<ArrayBuffer> {
   const { state } = await replayBank(input);

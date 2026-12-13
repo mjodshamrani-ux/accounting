@@ -1,3 +1,4 @@
+import { verifyHierarchy } from './verification/sections.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import {
   reconcileFinancialHierarchy,
@@ -76,10 +77,10 @@ export async function replayFinancialHierarchy(
       readings,
       scope,
     },
-    result: reconcileFinancialHierarchy({
+    result: verifyHierarchy(reconcileFinancialHierarchy({
       files: files as FinHInput['files'],
       readings,
       scope,
-    }),
+    })),
   };
 }
