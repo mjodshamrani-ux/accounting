@@ -7,3 +7,5 @@ audit/split-section/capacity-regression/**/expected.csv binary
 audit/bank-statement-foundation/frozen/*.pdf binary
 audit/bank-statement-foundation/frozen/*.csv binary
 audit/bank-statement-foundation/frozen/*.xlsx binary
+# Preserve the original vendor SVG and its CRLF line endings.
+components/report-marks/oracle.svg -text whitespace=cr-at-eol

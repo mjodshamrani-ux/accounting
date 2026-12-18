@@ -3,8 +3,8 @@
   "source": [
     {
       "path": ".gitattributes",
-      "bytes": 498,
-      "sha256": "97a3cb51ede80950895427e55bb5da3414277daae51fdf080af918cda16fa20d",
+      "bytes": 622,
+      "sha256": "8fe6d6bc61d34db612359eb395b0eb3b62855697dc627ac884325fafebc6cdee",
       "kind": "text"
     },
     {
@@ -64,7 +64,7 @@
     {
       "path": "README.md",
       "bytes": 7128,
-      "sha256": "0fc33ecaec6da3d00578d99533b76ed64a57872ba005d6df7743088f5a6b7c8b",
+      "sha256": "c0a24ab021a54304c8e3204e4c19525705a7986de6acb3651cbbcc0f6c1f2da6",
       "kind": "text"
     },
     {
@@ -87,8 +87,8 @@
     },
     {
       "path": "app/page.tsx",
-      "bytes": 162115,
-      "sha256": "23a98bb556532239bf6187fc7decd8518e8fc355c89e804e65417c311bb101ec",
+      "bytes": 162239,
+      "sha256": "f67f779e8652ba86b12ca18c0548afb2cf65b9542eb67d12b5939466c495f2c4",
       "kind": "text"
     },
     {
@@ -36193,8 +36193,8 @@
     },
     {
       "path": "docs/reference/STATE.ar.md",
-      "bytes": 59042,
-      "sha256": "2368879449068323e87076e106a4670029e3a6e3501781c5cc2068f55291ad1c",
+      "bytes": 57592,
+      "sha256": "f5e8e3abd2bc400353e9ee2b62c9f43ea6bf7d48d6c5f371142ff1de65457650",
       "kind": "text"
     },
     {
@@ -36382,7 +36382,7 @@
     {
       "path": "lib/brand.ts",
       "bytes": 835,
-      "sha256": "c1189df2f12db3d819fbbe93703d0f9b28a3bca9c33f13f5e644352372023f94",
+      "sha256": "d67eb5493d2fb834d9d6720126e51560a0b446917c21d638a672c12ee0106e1b",
       "kind": "text"
     },
     {
@@ -37444,7 +37444,7 @@
     {
       "path": "package.json",
       "bytes": 65146,
-      "sha256": "e27b15ff3f08497df59af3bdd55207d0f69c1144aa040975ae6adf647f4fcfdd",
+      "sha256": "d5fe2ed83a0b6dde32c98fd819a053f7877e58a342d333cae1473dda3a931f41",
       "kind": "text"
     },
     {
@@ -73505,8 +73505,8 @@
     },
     {
       "path": "docs/roadmap/ux.ar.md",
-      "bytes": 68755,
-      "sha256": "d6230692ecd7febfa021b65c5905d83b2b0168ed715b5ab4931c25d5f3866801",
+      "bytes": 71081,
+      "sha256": "cf840a9a8a27d3cff46b790751f7d71175fdec5cd9a0054c6cb82322f55405cb",
       "kind": "text"
     },
     {
@@ -74424,6 +74424,104 @@
       "bytes": 12426,
       "sha256": "b74c7adcfae291d63398942101ceaf6099880d6f64d9c343c0a75d2217a574cb",
       "kind": "text"
+    },
+    {
+      "path": "components/report-compatibility.css",
+      "bytes": 6118,
+      "sha256": "486020cefa7cd38013f06a4e37c8595ae8a7266f393a5fb1dc985bc1f2608824",
+      "kind": "text"
+    },
+    {
+      "path": "components/report-compatibility.tsx",
+      "bytes": 5871,
+      "sha256": "45c04735a26962abd3b8e629b9db626fd6b005c3e9ba82eacb96e053409c9242",
+      "kind": "text"
+    },
+    {
+      "path": "components/report-marks/daftra.svg",
+      "bytes": 3100,
+      "sha256": "3cf297edb2592f31d0fb4240d60861106f366b328ee8f469d90fde69dfcd3862",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/dynamics.svg",
+      "bytes": 4317,
+      "sha256": "5017e931a0f5e724247a9c49e15e22bb22e252d5343e0a40f7f38366d2aeb388",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/odoo.svg",
+      "bytes": 590,
+      "sha256": "a13f9b3558d13074ef69d82186cb6476e8ac6d9e7044c8429bdcbc2975ec7d70",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/oracle.svg",
+      "bytes": 1694,
+      "sha256": "7a63af0574cf66d4b34c875f6608327d0d6f507a84eb92ec3a91349fcbd6f40a",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/qoyod.png",
+      "bytes": 10811,
+      "sha256": "68d9509193b4092e258023e66c2efa4d3b1fc4bfe70d6bc9ed21b8486f223396",
+      "kind": "approved-binary",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/quickbooks.svg",
+      "bytes": 4781,
+      "sha256": "9c14c58793bf26a5eee29585fff7a3130d5163850c52b3748cbeb6a957e87d49",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/sap.svg",
+      "bytes": 1881,
+      "sha256": "f1d179ede6a6293481f6276b8ea23bb4387a0f348750a6415cf7da089085bb18",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "components/report-marks/zoho-books.svg",
+      "bytes": 3570,
+      "sha256": "9a12539d431c744a9884856bfadbfc91c7ff6e4313acae46f5d1d28940d944c3",
+      "kind": "text",
+      "provenance": {
+        "type": "public-design",
+        "description": "Original static vendor artwork for the report strip. Source listed in docs/roadmap/ux.ar.md. No scripts, remote resources or user data."
+      }
+    },
+    {
+      "path": "lib/i18n/report-compatibility.ts",
+      "bytes": 4628,
+      "sha256": "f425584c7c580b9a9c9668a16d4ad4092e7564d60a8c6dfc14cb02b1fea71f0a",
+      "kind": "text"
     }
   ],
   "distribution": [
@@ -74434,21 +74532,21 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-io-CChJ7j19.js",
+      "path": "assets/ar-io-DmC5cur7.js",
       "bytes": 12983,
-      "sha256": "ec61f07e4a7c3ddd6818bb3c9af6a822f573a4cd1b8fe241ee1a9a88f7bd0196",
+      "sha256": "02d150257d7cb02532743e4046640086aff544cf25f78c779985d9fbe09dd021",
       "kind": "text"
     },
     {
-      "path": "assets/bank-adjustment-io-Rc5y276K.js",
+      "path": "assets/bank-adjustment-io-DskSDHGM.js",
       "bytes": 12126,
-      "sha256": "51eabed9b96366573c9abc2c03741e0791055679a2ff4ddc9ab3a5f543e9b6c3",
+      "sha256": "3a353d6bb41b7930fd445434d8e21cf5174c8789c31c5d6f4d1e34ced4e7eb63",
       "kind": "text"
     },
     {
-      "path": "assets/bank-io-2N2gsrJH.js",
+      "path": "assets/bank-io-DquDvUmu.js",
       "bytes": 6373,
-      "sha256": "c37832f3e548a911daa99d808da3a490e93c4430f829bd63a42eb13e750b2a68",
+      "sha256": "5b11b26a17c557df3ad32a56e9907c2e2481e1307ce4f15d1d75fadcef0e4010",
       "kind": "text"
     },
     {
@@ -74474,27 +74572,27 @@
       }
     },
     {
-      "path": "assets/fixed-assets-io-BRwYglHo.js",
+      "path": "assets/fixed-assets-io-C6Q5m1ea.js",
       "bytes": 10172,
-      "sha256": "dda23616a8ec88c812a22fc6007d836fc3ce910a35f7042ff26dda9936442b62",
+      "sha256": "9e06b7b541f7978b2fd6e8171158b3fcc509ac895438ad72538e02e21f1b8da7",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-io-CE9KsnjW.js",
+      "path": "assets/gl-tb-io-Cgeq4Aa4.js",
       "bytes": 2214,
-      "sha256": "74d8fa282094874d747346b000d463cf3a079213fc127ff780fa5eac727a78e0",
+      "sha256": "64ccc6b2291ec3e40f575ed5aed3d9df338cab3fce4ec9a6136733e04c3b9181",
       "kind": "text"
     },
     {
-      "path": "assets/index-CeCTbBj2.css",
-      "bytes": 308285,
-      "sha256": "8c8168c0f914b88bb900b06b56ee14e1e9039e06c5876cd7f00d4afc5bbe9d2b",
+      "path": "assets/index-BQDuYYwk.css",
+      "bytes": 313340,
+      "sha256": "56842c212f70dd32f54067ae419c433655750526b2cd1c347c73e6aea6e379c6",
       "kind": "text"
     },
     {
-      "path": "assets/index-DZyYvbz5.js",
-      "bytes": 1307308,
-      "sha256": "5338c2d5a7970ba6d585b7c2dacfb8b528e96787a6949aa6018b257716dc73ff",
+      "path": "assets/index-BGukDRXJ.js",
+      "bytes": 1352307,
+      "sha256": "66cf17d3f5b848f6ffff2a646f11ecfca8c2601dc1b5adebabe91acc9cf1b47b",
       "kind": "approved-binary",
       "provenance": {
         "type": "public-design",
@@ -74686,7 +74784,7 @@
     {
       "path": "index.html",
       "bytes": 4828,
-      "sha256": "6898576467183c9ab99d3db17447a5da676f22a63953e20b0d1921977b97ce51",
+      "sha256": "fd05bc987f41e8f594ff6877c332fbfedb2dd5eb35d20b33f7cfb3b0e8029436",
       "kind": "text"
     },
     {
@@ -74720,9 +74818,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/bank-statement-lifecycle-C_IK6FlE.js",
+      "path": "assets/bank-statement-lifecycle-t_J6BoqG.js",
       "bytes": 30571,
-      "sha256": "8f8cddadafa8cc32d7944bfe868ddd5f14d769b41044568f8396791517ff5372",
+      "sha256": "b55310f81b34833c63fd231b1641d2dbf578b3accd0960836f783481c30e6c16",
       "kind": "text"
     },
     {
@@ -74780,39 +74878,39 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-sheet-BMtWZaa2.js",
+      "path": "assets/ar-sheet-CyadxCZv.js",
       "bytes": 2045,
-      "sha256": "ca0b5a882730b2e430f7e7da36767e9d34a0675088b14ac18149b3106c65d3ff",
+      "sha256": "751753478b7a43c0edff1a5f684cb9e5c1a7a036ffe06990036f6882177d2457",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-sheet-B6x5Q-m8.js",
+      "path": "assets/payment-gateway-sheet-C5CVI0J1.js",
       "bytes": 1723,
-      "sha256": "c6b378006ef04dd6e80fe51cb9e51e423907f0f935d7c87b83d4945e96575f9f",
+      "sha256": "5d5162987c6fb12c9d7b4b764d96fbcc2a6ed9f67420b4d4b8b67b2982c95360",
       "kind": "text"
     },
     {
-      "path": "assets/reconciliation-sheet-oRBlJdPu.js",
+      "path": "assets/reconciliation-sheet-B35KHm4p.js",
       "bytes": 55268,
-      "sha256": "2fdd7ce8c11794bbc15b70a9aa9fcfa0c633eae4394732da3b9242ca9e9bae80",
+      "sha256": "c0d4ed6a8b395a1a357027d5c54ba55f0370910861801438fc65bae641b6918c",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-sheet-CJ9GhAX2.js",
+      "path": "assets/inventory-sheet-Ct8wYX0Z.js",
       "bytes": 2842,
-      "sha256": "242ca3a7124cd92acaee02ca1f1629db54a2114bcbe4e397e9c983c2eab11b73",
+      "sha256": "6133ba9f27d2cd5f802a30a7e1efa9b1143f2d97dcf9adcf1d87a1299dee7f68",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-sheet-By5lrgNx.js",
+      "path": "assets/fixed-assets-sheet-BxLrHxak.js",
       "bytes": 2149,
-      "sha256": "58fcea7ad43b7c3ec156dae84627f695afb38e30b2761e7d3683ae598965a9b9",
+      "sha256": "56b1465e47fa24ad55b4c5ba33bec23a9750f62ae74d0e2be8a1b42dfb557b08",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-sheet-BwUlUg2G.js",
+      "path": "assets/gl-tb-sheet-BF6au4YN.js",
       "bytes": 1230,
-      "sha256": "1a6511bfe62e954b5c8a005e17d6800b0c73e04d82be28f57ee1d07ba7483a88",
+      "sha256": "e68c05c4554bcef08126037835ed376cf8e35a86fe2a6cd9ee59ffd9fa29ffff",
       "kind": "text"
     },
     {
@@ -74822,39 +74920,39 @@
       "kind": "text"
     },
     {
-      "path": "assets/allocation-sheet-CpJng4wc.js",
+      "path": "assets/allocation-sheet-BZx-lsib.js",
       "bytes": 1687,
-      "sha256": "b529dc5eb2a49a3b067ab9fda1de94da263f2c4047d6f3d5217913468aefa999",
+      "sha256": "f147f52ed11d05cb12f5997be05717dd478274e5e391a56b4c0c7450fa3c6143",
       "kind": "text"
     },
     {
-      "path": "assets/bank-movements-sheet-B2cNxuKG.js",
+      "path": "assets/bank-movements-sheet-iNrelgXm.js",
       "bytes": 1765,
-      "sha256": "c5a28a8e1fe1b3c347b74731c0386416a204aa9dde6be65c3bc9a00b7d10ae50",
+      "sha256": "5cb3644d02cfbd071cd8dffdb57018c091d7f32e2edd53d1a038b250dc47c4b4",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-sheet-BIILU8qh.js",
+      "path": "assets/clearing-sheet-twj3R4KR.js",
       "bytes": 1826,
-      "sha256": "1274f3ff520bbc43facb73b303f74f8da68b2b621c474bd4eecd1112d44ccdc9",
+      "sha256": "a86a29f793641b1637fb9a2dc6948325c95ac606e840158b90fcca6f0c6a3cb7",
       "kind": "text"
     },
     {
-      "path": "assets/supplier-sheet-BApXo7t9.js",
+      "path": "assets/supplier-sheet-BDhlAXCD.js",
       "bytes": 3070,
-      "sha256": "ad916bf5720725f403673fda71a8c98028e27793e69f0456272acbcbfebd8c62",
+      "sha256": "f76ebfa349bfef85da457e224884ff26e4110a0b9c4751fbee9e449b39e75896",
       "kind": "text"
     },
     {
-      "path": "assets/financial-sheet-BfVzvkn3.js",
+      "path": "assets/financial-sheet-B0-rUFxZ.js",
       "bytes": 2373,
-      "sha256": "882501478eead887e17b58102945374488ea066c590240c9ff4036a57fe0c600",
+      "sha256": "999f6347c1d831ec30d2372d912aa7bde3f6307f4205a3ee5b5fe33b0652acdb",
       "kind": "text"
     },
     {
-      "path": "assets/intercompany-sheet-BszYyXqo.js",
+      "path": "assets/intercompany-sheet-C70j0a5W.js",
       "bytes": 2126,
-      "sha256": "24ad33a9db0c94d37d8cab1dafde7384d971f08d88c00950fe7af792a7ee5147",
+      "sha256": "21f22957b0d0cbd2729195227abcb201400751ab28b39550b1d2477ffc3d4a98",
       "kind": "text"
     },
     {
@@ -74864,9 +74962,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/payroll-sheet-DDMSS2im.js",
+      "path": "assets/payroll-sheet-BG8S-FoN.js",
       "bytes": 2191,
-      "sha256": "eab36ea1daaccf65a401d8482203b9400a27700eda3e9234432dbfd04c596f27",
+      "sha256": "4a02298c4c89babfd3cc3fb511ce1ce0909247085efea6d10ed3b3b7d0e77a5e",
       "kind": "text"
     },
     {
@@ -74908,9 +75006,9 @@
       "kind": "text"
     },
     {
-      "path": "assets/allocation-workspace-9F5mUyGb.js",
+      "path": "assets/allocation-workspace-Bw9hbTjR.js",
       "bytes": 26691,
-      "sha256": "38c30018dc2d4007b17fb37d0540570bc9160b72aef745a7a11ffd7155a41888",
+      "sha256": "7a607096b8f10e8ade305313fbe41dcf8d2275d38fdce2e683fde6bb2b43ab5d",
       "kind": "text"
     },
     {
@@ -74920,15 +75018,15 @@
       "kind": "text"
     },
     {
-      "path": "assets/ar-worker-binding-hmdz0fFQ.js",
+      "path": "assets/ar-worker-binding-BE1PKUS8.js",
       "bytes": 9743,
-      "sha256": "0c8b963da22e2d29fcf3c4d911519e566965ba29d78faf177d0973d1af47883d",
+      "sha256": "362a064dfd2e4c364123be60065a9ca1281af2516a471cc83479662e81a966f5",
       "kind": "text"
     },
     {
-      "path": "assets/ar-workspace-CBsolVK1.js",
+      "path": "assets/ar-workspace-zQRFJlQy.js",
       "bytes": 22420,
-      "sha256": "42a719c086c48f052595d942a6b9fe6a3417a0772933c936400127b9bd223d9e",
+      "sha256": "d851e000ff7c17c735643fc29466ddbc686e21882f3fe442e8ffd20a1f41b79c",
       "kind": "text"
     },
     {
@@ -74956,15 +75054,15 @@
       "kind": "text"
     },
     {
-      "path": "assets/bank-workspace-P9XhxDq3.js",
+      "path": "assets/bank-workspace-WXN1qgPP.js",
       "bytes": 124335,
-      "sha256": "9a84f3edde524eb1da723f34334f93a2b2916ee9b8b3fdb61ab3f4c7438480b4",
+      "sha256": "2f45644d46fbc2e4f97ebc55ece2849d3d4c1f15fc258a8aca09564aa9a93386",
       "kind": "text"
     },
     {
-      "path": "assets/clearing-workspace-DWSqQYow.js",
+      "path": "assets/clearing-workspace-BFRC0017.js",
       "bytes": 25843,
-      "sha256": "3dc86eff4e89ed93271b76e5909bc69540326265b796355cec35128bab168357",
+      "sha256": "a763ad1ce1f287e1e3c2e5ecd74d1580a7c2ea58544370147836acca765e2579",
       "kind": "text"
     },
     {
@@ -74974,27 +75072,27 @@
       "kind": "text"
     },
     {
-      "path": "assets/evidence-sections-CkxLvW5e.js",
+      "path": "assets/evidence-sections-5cxC3KsK.js",
       "bytes": 923,
-      "sha256": "65a87a864321404516b6b2f86de985593e3bc300358c31ca8a5aa4195fb5e7ef",
+      "sha256": "462e6f7d5c03c2fbaabc6ee43203b18e487cd9857f94db64f67f18d97b95c285",
       "kind": "text"
     },
     {
-      "path": "assets/fixed-assets-workspace-DWkMExP4.js",
+      "path": "assets/fixed-assets-workspace-CjDTjXXQ.js",
       "bytes": 40758,
-      "sha256": "32938693bf13dd29071fd0da5d8d81a483438cfed52b974c20835fe7bd521513",
+      "sha256": "d7e112976534feda7204e089cb86f935f10c5666c2883b65995d754a5e8ab4fe",
       "kind": "text"
     },
     {
-      "path": "assets/gl-tb-workspace-DSejJNam.js",
+      "path": "assets/gl-tb-workspace-CZtrXSNr.js",
       "bytes": 27847,
-      "sha256": "b6b807d02d428b53d615b9749e0ff25e079f3263d9c08040f07edf94dbe3c574",
+      "sha256": "0609ff63b44350bcc8afe99890998f87e02da05ea47bbafd68bf4c32604326eb",
       "kind": "text"
     },
     {
-      "path": "assets/intercompany-workspace-CBvdHuP7.js",
+      "path": "assets/intercompany-workspace-D85rNLTW.js",
       "bytes": 32186,
-      "sha256": "9783099ef78d7192a24fda856f16d901cad5636f0b314a5eccd3e02967894033",
+      "sha256": "5e7669fbabcd1892ec54cf3f686374122e438dc091ed8ffc889e56dce8c59588",
       "kind": "text"
     },
     {
@@ -75022,45 +75120,45 @@
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-worker-binding-DEkMJ4kT.js",
+      "path": "assets/inventory-register-worker-binding-CQWAyz7u.js",
       "bytes": 8973,
-      "sha256": "f21d9548d22105bd93025534f14e699061812cdf7bb63dcb0e99cf78260df4e0",
+      "sha256": "5229ed733f6893a0245985f918c4dbe08469d38513022bb1a08de13df59b544d",
       "kind": "text"
     },
     {
-      "path": "assets/inventory-register-workspace-BDTWreYm.js",
+      "path": "assets/inventory-register-workspace-CQrYjyAU.js",
       "bytes": 50827,
-      "sha256": "461aa3452321b50122313eba9f8ef04c441d4367aa4c115c8c4a29a4ae7de5c2",
+      "sha256": "385d13dc20d354f44828d39d48774cbab7e4f1d33e34a2ba1cde8b8ec119ac0b",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-worker-binding-7-7KdHgN.js",
+      "path": "assets/payment-gateway-worker-binding-CICunT0A.js",
       "bytes": 6222,
-      "sha256": "281a425639a09d3d7d6b2eae6ee38c4a17435ee77e3c1643523a793a1c771f33",
+      "sha256": "1dafd1dca5008685f89320360773cdfba9e87eaf738f876750d0622bd68fbb11",
       "kind": "text"
     },
     {
-      "path": "assets/payment-gateway-workspace-CluIwr9b.js",
+      "path": "assets/payment-gateway-workspace-D4oXHDol.js",
       "bytes": 38334,
-      "sha256": "dd55aa6fdd6073475414a5549dcb86b7f6f03cc4e1aa627478f5d574cad4f119",
+      "sha256": "3a6cb06b583a4457911bb43fd600f08dcfa04671d322ab710a2f6938c377b746",
       "kind": "text"
     },
     {
-      "path": "assets/payroll-workspace-CwlkRXjv.js",
+      "path": "assets/payroll-workspace-Nme4_W3h.js",
       "bytes": 47799,
-      "sha256": "a87f65fbbe58aabcc5c884b8cb3fb96f5df786d38ec08def4e7aec3cff93fbe0",
+      "sha256": "5a5e8d623ce78fd9c878223e1a0a181b6dccea944c287d9819a985798db6c233",
       "kind": "text"
     },
     {
-      "path": "assets/tb-financial-workspace-DYk9i5D3.js",
+      "path": "assets/tb-financial-workspace-DtXzsoi7.js",
       "bytes": 42775,
-      "sha256": "4e6735470bea3f193723647303dc38516d025db02ce7619af2e675911e123a69",
+      "sha256": "ff880170725f3a48c20bd8e7f979882d61b09d508614f3e162de917135dec508",
       "kind": "text"
     },
     {
-      "path": "assets/use-declared-scope-v0Ge3Rh4.js",
+      "path": "assets/use-declared-scope-DpCF7e2e.js",
       "bytes": 22759,
-      "sha256": "56bc026cbac2688f299079f620efbb3578f2d7b2edb2ff29e29dab3d1ff51865",
+      "sha256": "b4009663627da5cc9fc55ee3e781b71bd2d65c39596f8192d2fd0150759b187c",
       "kind": "text"
     },
     {

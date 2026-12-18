@@ -1,3 +1,4 @@
+import { ReportCompatibility } from '@/components/report-compatibility';
 import { reconciliationDirectoryCopy } from '@/lib/i18n/reconciliation-directory';
 import {
   ReconciliationDirectory,
@@ -1958,6 +1959,7 @@ export default function App() {
               directoryEntries.map((entry) => [entry.id, entry.title]),
             )}
           />
+          {showLanding && <ReportCompatibility />}
           <ReconciliationDirectory
             activeDomain={domain}
             disabled={

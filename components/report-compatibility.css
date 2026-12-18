@@ -1,0 +1,255 @@
+.report-compatibility {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto 30px;
+  color: var(--text);
+}
+.report-compatibility__heading,
+.report-compatibility__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.report-compatibility > .report-compatibility__heading::before,
+.report-compatibility > .report-compatibility__heading::after {
+  content: '';
+  flex: 1;
+  min-width: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-accent-strong));
+}
+.report-compatibility > .report-compatibility__heading::after {
+  transform: scaleX(-1);
+}
+.report-compatibility[dir='rtl'] > .report-compatibility__heading::before {
+  transform: scaleX(-1);
+}
+.report-compatibility[dir='rtl'] > .report-compatibility__heading::after {
+  transform: none;
+}
+.report-compatibility h2 {
+  font: var(--font-display-weight) clamp(1.2rem, 2.1vw, 1.55rem)/1.5
+    var(--font-display);
+  text-wrap: balance;
+  text-align: center;
+  margin-inline-start: 12px;
+}
+.report-compatibility button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.report-compatibility button:hover,
+.report-compatibility button:focus-visible {
+  background: var(--surface-accent-strong);
+  color: var(--text-accent);
+}
+.report-compatibility button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.report-compatibility__row {
+  margin-block-start: 9px;
+  gap: 16px;
+}
+.report-compatibility__viewport {
+  min-width: 0;
+  flex: 1;
+}
+.report-compatibility ul {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 0 26px;
+}
+.report-compatibility li {
+  font:
+    600 1.1rem/1.5 Arial,
+    sans-serif;
+  gap: 6px;
+  color: var(--text-label);
+  letter-spacing: -0.035em;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.report-compatibility li img {
+  height: 64px;
+  object-fit: contain;
+  display: block;
+}
+.report-compatibility ul[aria-hidden],
+.report-compatibility .report-compatibility__pause {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce), print {
+  .report-compatibility ul:not([aria-hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+    gap: 4px 16px;
+    max-width: 420px;
+    margin: auto;
+  }
+  .report-compatibility li {
+    min-width: 0;
+    max-width: 100%;
+    font-size: clamp(0.83rem, 3.6vw, 1rem);
+    direction: ltr;
+  }
+  .report-compatibility picture {
+    min-width: 0;
+  }
+  .report-compatibility img {
+    max-width: 100%;
+  }
+  .report-compatibility li bdi {
+    flex: none;
+  }
+}
+@media (min-width: 720px) and (prefers-reduced-motion: reduce),
+  print and (min-width: 720px) {
+  .report-compatibility ul:not([aria-hidden]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 860px;
+    gap: 8px 24px;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .report-compatibility__viewport {
+    overflow: hidden;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 6% 94%,
+      transparent
+    );
+  }
+  .report-compatibility__track {
+    display: flex;
+    width: max-content;
+    min-width: 200%;
+    animation: report-scroll 46s linear infinite paused;
+  }
+  .report-compatibility[dir='rtl'] .report-compatibility__track {
+    --report-shift: 50%;
+  }
+  .report-compatibility [data-running='true'] {
+    animation-play-state: running;
+  }
+  .report-compatibility__track ul,
+  .report-compatibility__track ul[aria-hidden] {
+    display: flex;
+    flex: 1 0 auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    justify-content: space-around;
+    gap: 0;
+  }
+  .report-compatibility li {
+    position: relative;
+    padding-inline: clamp(23px, 2.35vw, 36px);
+  }
+  .report-compatibility li::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: -3px;
+    height: 6px;
+    width: 6px;
+    border-radius: 2px;
+    background: var(--border-accent-strong);
+    transform: rotate(45deg);
+  }
+  .report-compatibility .report-compatibility__pause {
+    display: grid;
+    border-color: var(--border);
+    color: var(--text-accent);
+  }
+}
+@keyframes report-scroll {
+  to {
+    transform: translateX(var(--report-shift, -50%));
+  }
+}
+.report-compatibility dialog {
+  margin: auto;
+  width: min(36rem, calc(100% - 32px));
+  max-height: 85vh;
+  max-height: 85dvh;
+  padding: clamp(16px, 4vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.report-compatibility dialog::backdrop {
+  background: rgb(10 27 46 / 40%);
+}
+.report-compatibility dialog .report-compatibility__heading {
+  justify-content: space-between;
+  position: sticky;
+  top: calc(-1 * clamp(16px, 4vw, 30px));
+  padding-block: 10px;
+  background: var(--surface);
+  z-index: 1;
+}
+.report-compatibility dialog h2 {
+  margin: 0;
+  text-align: start;
+}
+.report-compatibility dialog h3 {
+  margin: 18px 0 4px;
+  color: var(--text-accent);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.report-compatibility dialog p {
+  color: var(--text-label);
+  font-size: 0.9375rem;
+  line-height: 1.85;
+  margin: 8px 0;
+}
+.report-compatibility dialog bdi {
+  font-weight: 650;
+  color: var(--text);
+}
+.report-compatibility dialog small {
+  display: block;
+  margin-block-start: 16px;
+  border-top: 1px solid var(--border);
+  padding-block-start: 12px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  text-align: start;
+}
+@media (max-width: 740px) {
+  .report-compatibility {
+    width: calc(100% - 32px);
+    margin-block-end: 18px;
+  }
+  .report-compatibility > .report-compatibility__heading::before,
+  .report-compatibility > .report-compatibility__heading::after {
+    display: none;
+  }
+  .report-compatibility h2 {
+    margin: 0;
+  }
+  .report-compatibility__row {
+    gap: 8px;
+    margin-block-start: 4px;
+  }
+}

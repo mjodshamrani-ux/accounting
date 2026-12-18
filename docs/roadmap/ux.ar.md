@@ -131,3 +131,20 @@
 **R2، النصوص:** [الاكتشاف والجرد](../audits/UX-R2-COPY-DISCOVERY.ar.md) على `claude/ux-r2-copy-discovery`، و[الدفعة 1 بنص صاحب المشروع](../audits/UX-R2-BATCH1.ar.md) على `claude/ux-r2-batch1` مع إغلاقها، وجرد الدفعة 2 و[دفعتها الفرعية الأولى: المقدمات](../audits/UX-R2-BATCH2-INTROS.ar.md)، و[الدفعة 2A بنص صاحب المشروع](../audits/UX-R2-BATCH2A.ar.md) على `claude/ux-r2-batch2a`، و[الدفعة 2B: الإغلاق التحريري وتصحيح اللغة المحاسبية](../audits/UX-R2-BATCH2B.ar.md) على `claude/ux-r2-batch2b`، وبها أُغلقت R2 إلا ما سُجل فيها بانتظار نص صاحب المشروع. و[جرد R3 للقراءة فقط](../audits/UX-R3-INVENTORY.ar.md) دون تنفيذ. لم يُدمج شيء ولم يُنشر.
 
 **R3، تجربة النتيجة:** [سجل التنفيذ والقياس](../audits/UX-R3.ar.md) على `claude/ux-r3` فوق R2 المقبولة (`c9e87bd`): القرارات التحريرية الأخيرة، ثم ترتيب واحد للنتيجة في المساحات الاثنتي عشرة (الملخص، فالمراجعة والقرار، فقسم «الحفظ والتصدير»، فالشرح، فالأدلة)، بقياس قبل وبعد على الحالة نفسها وفحص متصفح جديد للترتيب. لم يُحذف تكرار لأن كل مرشح فُحص فوُجد مختلف المعنى أو لازمًا لقارئ الشاشة. لم يُدمج ولم يُنشر، ولم تبدأ R4.
+
+## توافق التقارير المصدّرة في الصفحة الأولى
+
+مرشح [الطلب 53](https://github.com/mjodshamrani-ux/accounting/issues/53) يعرض شريطًا قابلًا للإيقاف بعد المقدمة، وقائمة ثابتة مع تقليل الحركة. يعرض زر المعلومات حدود كل تقرير. الأصول محلية والنصوص بالعربية والإنجليزية. تُراجع أذونات العرض خارج المستودع العام قبل النشر. لا يتصل الموقع بحسابات المستخدمين لدى المورّدين.
+
+تقتصر التجربة على ملفات مصطنعة بأعمدة مختارة. في بنود يومية Odoo 19 بصيغة CSV تحقّقنا من ثلاث مطابقات في تسوية الموردين واتجاه الدائن والاستعادة وورقة العمل. في المقاصة داخل حساب واحد أُقفلت المجموعة ذات المستند الصريح في تخطيط SAP فقط. بقيت المراجع العامة في تخطيطات الأستاذ الأخرى للمراجعة. لا يشمل الدليل دفتر بنك Dynamics أو يثبت توافق كل تصدير قياسي. يفصّل [دليل الواجهة](../../lib/i18n/report-compatibility.ts) صيغة كل تقرير وحدوده.
+
+| الأصل | مصدر المورّد |
+| --- | --- |
+| daftra.svg | [المصدر](https://static.portal.daftra.com/images/brand/logo-ar.svg) |
+| dynamics.svg | [المصدر](https://download.microsoft.com/download/498606aa-6d27-4f13-aa5c-1401078c153b/Dynamics-365-icons-scalable.zip)، ملف عائلة Dynamics 365 |
+| odoo.svg | [المصدر](https://odoocdn.com/openerp_website/static/src/img/assets/svg/odoo_logo.svg) |
+| oracle.svg | [المصدر](https://www.oracle.com/a/ocom/img/customerlogo-oracle-clr.svg) |
+| qoyod.png | [المصدر](https://www.qoyod.com/wp-content/uploads/Asset-33.png) |
+| quickbooks.svg | [المصدر](https://digitalasset.intuit.com/render/content/dam/intuit/ic/en_us/logos/quickbooks-signature-light-tally-logo-icom.svg) |
+| sap.svg | [المصدر](https://www.sap.com/dam/application/shared/logos/sap-logo-svg.svg) |
+| zoho-books.svg | [المصدر](https://www.zoho.com/books/images/new/books-product-logo-black.svg) |
