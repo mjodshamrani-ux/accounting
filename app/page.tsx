@@ -1959,7 +1959,7 @@ export default function App() {
               directoryEntries.map((entry) => [entry.id, entry.title]),
             )}
           />
-          {showLanding && <ReportCompatibility />}
+          <ReportCompatibility />
           <ReconciliationDirectory
             activeDomain={domain}
             disabled={
