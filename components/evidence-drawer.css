@@ -1,5 +1,5 @@
 /* The evidence thread (UX-10). From 1024 px a column fixed at the inline end
-   of the screen, under the top bar (88 px) and over the result index (30);
+   of the screen, under the top bar and over the result index (30);
    below it a sheet from the bottom, at most 70% of the screen. It is over the
    page and not in it, so opening or closing it moves nothing. With motion it
    slides in from its side in 160 ms; with reduced motion it is simply there. */
@@ -7,7 +7,7 @@
   --evidence-drawer-from: translateX(100%);
   position: fixed;
   z-index: 35;
-  inset-block: 88px 0;
+  inset-block: var(--topbar-height) 0;
   inset-inline-end: 0;
   inline-size: 420px;
   overflow: auto;

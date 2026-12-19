@@ -85,12 +85,22 @@ export function ResultIndex({ map }: { map: ResultParts }) {
       // of the result.
       const stuck =
         box.top <= (parseFloat(getComputedStyle(index).top) || 0) + 1;
+      // A short final section may reach the end of the page before its
+      // heading can reach the index. Keep the visible destination selected.
+      const atEnd =
+        scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
       const line = box.bottom + GAP + 12;
       let now = parts[0];
       if (stuck)
         parts.forEach((part, i) => {
           const target = document.getElementById(idList[i]);
-          if (target && target.getBoundingClientRect().top <= line) now = part;
+          if (!target) return;
+          const top = target.getBoundingClientRect().top;
+          if (
+            top <= line ||
+            (atEnd && target === document.activeElement && top < innerHeight)
+          )
+            now = part;
         });
       setCurrent(now);
     };

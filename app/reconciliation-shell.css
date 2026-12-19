@@ -114,8 +114,11 @@
 }
 
 /* Keep the first decision and the two sources on a single visual axis. */
+.reconciliation-shell {
+  --topbar-height: 64px;
+}
 .reconciliation-shell .topbar {
-  height: 64px;
+  height: var(--topbar-height);
   padding-inline: max(20px, calc((100vw - 1080px) / 2));
   border-color: #101d3210;
 }
@@ -369,8 +372,10 @@
   font-size: 13px;
 }
 @media (max-width: 650px) {
+  .reconciliation-shell {
+    --topbar-height: 58px;
+  }
   .reconciliation-shell .topbar {
-    height: 58px;
     padding-inline: 16px;
   }
   .reconciliation-shell .local-pill span {

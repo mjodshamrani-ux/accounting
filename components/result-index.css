@@ -1,10 +1,9 @@
 /* The result index (UX-4): under the alignment strip, and under the top bar
-   while the reader scrolls through the result (the top bar is 88 px tall,
-   75 px from 750 px down). No colour says that anything agreed: the part
-   being read is marked in the neutral ink of the page. */
+   while the reader scrolls through the result. The part being read is
+   marked in neutral ink without implying agreement. */
 .result-index {
   position: sticky;
-  top: 88px;
+  top: var(--topbar-height);
   z-index: 30;
   padding-block: 6px;
   border-block: 1px solid var(--border);
@@ -49,11 +48,6 @@
 [data-result-part]:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
-}
-@media (max-width: 750px) {
-  .result-index {
-    top: 75px;
-  }
 }
 /* A narrow screen: one line, the list behind one button that names the part
    being read. */
