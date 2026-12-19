@@ -1249,30 +1249,30 @@ export const en: Messages = {
     privacyNote: 'We process files on your device, with no account needed.',
     benefits: {
       kicker: 'What Tarasuf offers',
-      title: 'Easier reconciliation, results you understand',
+      title: 'Tarasuf features',
       intro:
         'Your files stay on your device and the source of every result is in front of you, with clear steps and an assistant that explains what happened.',
       local: {
-        label: 'Privacy first',
+        label: 'Your files stay on your device',
         title: 'Your files stay on your device',
         text: 'Files are compared in your browser. Store downloaded workpapers and session files securely. They contain your data without encryption.',
         link: 'Learn about the privacy limits',
         seal: 'Processed on your device',
       },
       evidence: {
-        label: 'Reviewable results',
+        label: 'Trace transactions to their source',
         title: 'How do I check a match?',
         text: 'Check the original transaction and the reason for the match. Equal amounts alone do not prove a match.',
         note: 'Transaction source and match reason',
       },
       flow: {
-        label: 'Straightforward steps',
+        label: 'A workpaper ready for review',
         title: 'A clear path for each reconciliation',
         text: 'Upload the files and review the data, then compare transactions and download the result. The engine shows you what needs your review.',
         note: 'No account or technical setup needed',
       },
       assistant: {
-        label: 'Help with explanation and review',
+        label: 'An assistant that explains differences',
         title: 'What can I ask the assistant?',
         text: 'Ask about a difference or an unmatched transaction. The assistant explains results on your device without changing any matches.',
         note: 'Based on the engine’s results and runs on your device',

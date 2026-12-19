@@ -334,6 +334,19 @@ async function verifyPrivacyNavigation(page) {
       .count(),
     4,
   );
+  // The diagrams explain the product before either disclosure is opened.
+  const cards = page.locator('.tarasuf-benefits article[data-reveal]');
+  assert.equal(await cards.count(), 4);
+  for (const kind of ['privacy', 'evidence', 'workflow', 'assistant']) {
+    const illustration = cards.locator(`.tarasuf-feature-art-${kind}`);
+    assert.equal(await illustration.count(), 1);
+    assert.equal(await illustration.isVisible(), true);
+    assert.equal(await illustration.getAttribute('viewBox'), '0 0 480 300');
+    assert.equal(
+      await illustration.evaluate((el) => !!el.closest('details')),
+      false,
+    );
+  }
   const steps = guide.locator('.tarasuf-process-track > li');
   assert.equal(await steps.count(), 3);
   assert.equal(await steps.first().isVisible(), false);

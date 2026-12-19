@@ -785,6 +785,17 @@ try {
       );
       assert.equal(sharedIllustration.localPaints, true);
       assert.equal(sharedIllustration.viewBox, '0 0 180 126');
+      // The supplier entry uses the original large papers at both breakpoints.
+      const drawings = page.locator(
+        '.source-card:visible .source-card__drawing',
+      );
+      const size = width <= 750 ? [146, 102] : [180, 126];
+      assert.deepEqual(
+        await drawings.evaluateAll((els) =>
+          els.map((el) => [el.clientWidth, el.clientHeight]),
+        ),
+        [size, size],
+      );
       result.initialBounds = await bounds(page, 'supplier source entry');
       result.fonts = await fontProof(page, language);
       await capture(page, `${language}-${width}-supplier-entry.png`);

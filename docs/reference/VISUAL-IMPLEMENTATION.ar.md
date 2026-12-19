@@ -130,7 +130,7 @@ running = inView && pageVisible && !paused && !reducedMotion
 - المصدر الأول: `--source-ink: #3373C9` و`--source-tint: #F4F8FF`؛ الثاني بنفسجي `#7944C7` و`#F8F5FF`.
 - مركز الحركة `center bottom` و`transform-box: fill-box`. الورقة مستقرة عند ميل `-5deg` أو `+5deg` وارتفاع `translateY(2px)`.
 - المرور المؤهل والتركيز والسحب ينقلانها إلى `rotate(0) translateY(-4px)` خلال `500ms cubic-bezier(0.22,1,0.36,1)`.
-- نسخة الموردين تصغر الرسم من `180 × 126` إلى `146 × 102` عند ≤`750px`. النسخة المشتركة تضبط حاويتها في `workspace-chrome.css`؛ راجع computed styles قبل تعميم قياس أحد المسارين.
+- نسخة الموردين تصغر الرسم من `180 × 126` إلى `146 × 102` عند ≤`750px`. في شاشات اللمس الداعمة لـ`animation-timeline: view()` يرتفع الرسم قليلًا عند دخوله أثناء التمرير، ويبقى حقل الملف ثابتًا. النسخة المشتركة تضبط حاويتها في `workspace-chrome.css`؛ راجع computed styles قبل تعميم قياس أحد المسارين.
 - تقليل الحركة يلغي التحويل والانتقال. بقاء `overflow:visible` لتنفس الظل لا يعفي من اختبار حدود الورقة نفسها.
 
 ### إعادة الاستخدام لا تعني تغيير حقل الملف
@@ -145,6 +145,8 @@ running = inView && pageVisible && !paused && !reducedMotion
 `WorkspaceSources` يرتب العرض حسب `primaryIndices` ويفتح الأدلة الإضافية عند انتقال `primaryReady` إلى true. لا يعاد ترتيب مصفوفة المصادر المالية من أجل التنسيق، ولا يصبح دليل مطلوب اختياريًا لأنه داخل قسم مطوي.
 
 ## المميزات ذات العمق ورسوم خطوات العمل
+
+تظهر المميزات الأربع بعد مساحة العمل وقبل دليل الاستخدام. لكل ميزة عنوان واحد ورسم ظاهر حتى إذا ظل الدليل مغلقًا. تظل الشروح وحدود الخصوصية داخل الدليل.
 
 `FeatureArt` يستخدم `viewBox="0 0 480 300"` وأربعة أنواع:
 
@@ -175,12 +177,12 @@ running = inView && pageVisible && !paused && !reducedMotion
 
 ## السلاسة عند النزول في الصفحة
 
-`useLandingReveal` يعمل على `[data-reveal]` داخل المميزات والتفاصيل، بواسطة `IntersectionObserver` بإعداد `threshold:0` و`rootMargin:"0px 0px -24px 0px"`. هذه مراقبة لدخول المنطقة المعروضة، دون استبدال تمرير المتصفح الطبيعي. [مرجع IntersectionObserver](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API).
+`useLandingReveal` يعمل على `[data-reveal]` داخل المميزات، بواسطة `IntersectionObserver` بإعداد `threshold:0` و`rootMargin:"0px 0px -24px 0px"`. هذه مراقبة لدخول المنطقة المعروضة، دون استبدال تمرير المتصفح الطبيعي. [مرجع IntersectionObserver](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API).
 
 1. ما هو ظاهر عند التهيئة يبقى ظاهرًا؛ لا يومض بالاختفاء ثم الرجوع.
 2. يضاف `tarasuf-reveal-pending` إلى العناصر الواقعة خارج الشاشة فقط.
 3. الحالة الأولى `opacity:0` و`translateY(20px) scale(.988)`، ثم `is-revealed` إلى عتامة 1 ودون تحويل، خلال `.65s`.
-4. التأخير `.08s` للبطاقتين الثانية والرابعة والخطوة الثانية، و`.14s` للخطوة الثالثة. يظهر العنصر مرة واحدة ثم يلغي المراقب مراقبته.
+4. التأخير `.08s` للبطاقتين الثانية والرابعة. يظهر العنصر مرة واحدة ثم يلغي المراقب مراقبته.
 5. التركيز بلوحة المفاتيح وروابط hash يكشفان العنصر وأسلافه اللازمة. عند غياب API يبقى المحتوى مقروءًا، وcleanup يزيل pending حتى لا يخفي المحتوى عند دورة React StrictMode التالية.
 
 تغيير تفضيل تقليل الحركة يكشف جميع العناصر ويوقف المراقبة؛ CSS يلغي الانتقالات والتحويلات المعنية. يقرأ المشروع تفضيل النظام عبر `prefers-reduced-motion` في CSS و`matchMedia` حيث يلزم. [مرجع تقليل الحركة](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion).

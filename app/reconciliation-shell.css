@@ -242,38 +242,38 @@
   padding: 0;
   gap: 16px;
 }
-.file-entry .source-card.dropzone[data-side] {
-  padding: 18px;
-  min-height: 0;
-  background: var(--source-tint);
-  border: 1px solid transparent;
-  border-radius: 22px;
-}
-.file-entry .source-card__art {
-  margin: 0 auto 6px;
-  height: 96px;
-}
-.file-entry .source-card__drawing {
-  width: 137px;
-  height: 96px;
+/* Use the original centered upload artwork and card states in globals.css.
+   The action and the reader's loading message occupy the same row. */
+.file-entry .source-card .source-card__choose,
+.file-entry .source-card .source-card__state[data-reserve] {
+  min-height: 46px;
+  margin: 12px 0 0;
 }
 .file-entry .source-card .source-card__choose {
-  color: #4037b1;
-  border: 0;
-  background: none;
-  gap: 6px;
-  margin-top: 4px;
-  min-height: 44px;
-  padding: 7px 12px;
+  padding-block: 7px;
   font-size: 15px;
 }
-.file-entry .source-card__choose:hover {
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.file-entry .source-card:focus-within,
-.file-entry .source-card[data-drag-active='true'] {
-  border-color: var(--source-ink);
+/* Touch screens have no hover. Lift only the artwork on entry, leaving the
+   native input, paper tilt and drag feedback independent of the scroll. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .file-entry .source-card__drawing {
+      animation: file-art-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 36%;
+    }
+    @keyframes file-art-arrive {
+      from {
+        transform: translateY(10px) scale(0.96);
+      }
+      65% {
+        transform: translateY(-4px) scale(1.015);
+      }
+      to {
+        transform: none;
+      }
+    }
+  }
 }
 .file-entry .source-card__state.sr-only {
   position: absolute;
@@ -392,44 +392,6 @@
 
   .file-entry .upload-surface .file-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .file-entry .source-card.dropzone[data-side] {
-    display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    column-gap: 10px;
-    align-items: center;
-    align-content: center;
-    text-align: start;
-    padding: 14px 10px;
-  }
-  .file-entry .source-card__art {
-    grid-row: 1 / span 4;
-    margin: 0;
-    height: 62px;
-  }
-  .file-entry .source-card__drawing {
-    width: 82px;
-    height: 58px;
-  }
-  .file-entry .source-card__loaded {
-    width: 48px;
-    height: 48px;
-  }
-  .file-entry .source-card.dropzone h3 {
-    font-size: 16px;
-    align-self: end;
-  }
-  .file-entry .source-card .source-card__choose {
-    padding-inline: 0;
-    justify-self: start;
-    margin: 0;
-  }
-  .file-entry .source-card.dropzone .source-card__description {
-    margin: 0;
-  }
-  .file-entry .source-card__state {
-    justify-content: start;
   }
 }
 @media (max-width: 370px) {
@@ -438,15 +400,6 @@
   }
 }
 
-.file-entry .source-card.dropzone[data-side]:focus-within,
-.file-entry .source-card.dropzone[data-side][data-drag-active='true'] {
-  border-color: var(--source-ink);
-}
-.file-entry .source-card .source-card__state[data-reserve] {
-  min-height: 44px;
-  margin: 4px 0 0;
-  text-align: inherit;
-}
 .file-entry .source-card__state[data-reserve] + .source-card__choose {
   position: absolute;
   clip-path: inset(50%);
@@ -455,10 +408,4 @@
   overflow: hidden;
   min-height: 0;
   padding: 0;
-}
-@media (max-width: 650px) {
-  .file-entry .source-card .source-card__state[data-reserve] {
-    margin: 0;
-    justify-items: start;
-  }
 }

@@ -1,8 +1,12 @@
-/* Two quiet rows. Only the requested explanation takes up space. */
 .tarasuf-landing-details {
-  width: min(100%, 840px);
+  width: min(100%, 1144px);
   margin-inline: auto;
   padding: clamp(28px, 5vw, 60px) clamp(20px, 4vw, 32px);
+}
+.tarasuf-landing-details > .guide-panel,
+.tarasuf-landing-details > #privacy {
+  max-width: 776px;
+  margin-inline: auto;
 }
 .guide-panel,
 .guide-answer {
@@ -28,11 +32,15 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
-.guide-panel h2 {
+.guide-panel h2,
+.tarasuf-benefit h3 {
   font-family: var(--font-display);
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-synthesis: none;
   color: #192c48;
   font-weight: var(--font-display-weight);
+}
+.guide-panel h2 {
+  font-size: clamp(22px, 2.2vw, 28px);
   line-height: 1.5;
 }
 .guide-panel h2 .display-heading {
@@ -50,16 +58,6 @@
   font-weight: 600;
   font-size: 1rem;
   line-height: 1.8;
-}
-.guide-illustrated {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 32%;
-  align-items: center;
-  gap: 24px;
-}
-.guide-illustrated .tarasuf-feature-art-svg {
-  width: 100%;
-  height: auto;
 }
 .guide-panel p,
 .tarasuf-process-track {
@@ -82,19 +80,10 @@
   color: var(--primary);
   font-weight: 600;
 }
-.guide-illustrated,
+.tarasuf-process-track,
+.guide-panel > p,
 .guide-answer > p {
   padding-block-end: 24px;
-}
-@media (max-width: 640px) {
-  .guide-illustrated {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .guide-illustrated .tarasuf-feature-art-svg {
-    max-width: 180px;
-    justify-self: center;
-  }
 }
 @media (hover: hover) {
   .guide-panel summary:hover,
@@ -105,5 +94,111 @@
 @media (prefers-reduced-motion: no-preference) {
   .guide-panel summary svg {
     transition: transform 180ms ease;
+  }
+}
+
+/* Keep the four original illustrations visible even with the guide closed. */
+.tarasuf-benefits {
+  margin-block: clamp(20px, 4vw, 52px) clamp(48px, 6vw, 80px);
+  text-align: center;
+}
+.tarasuf-benefits h2 {
+  margin-block-end: clamp(22px, 3vw, 34px);
+  font: var(--font-display-weight) clamp(30px, 3.4vw, 42px) / 1.5
+    var(--font-display);
+}
+.tarasuf-benefits-strip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 22px;
+}
+.tarasuf-benefit {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px 22px 14px;
+  border: 1px solid #e2e8f3;
+  border-radius: 23px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #fbfcff;
+}
+.tarasuf-benefit:where(.tarasuf-benefit-local) {
+  grid-column: span 7;
+  background: linear-gradient(145deg, #fcfdff, #f3f6fd);
+}
+.tarasuf-benefit:where(.tarasuf-benefit-evidence) {
+  grid-column: span 5;
+  background: linear-gradient(150deg, #fff, #f7f8fc);
+}
+.tarasuf-benefit:where(.tarasuf-benefit-flow) {
+  grid-column: span 5;
+  background: linear-gradient(145deg, #fcfdff, #f3f7fc);
+}
+.tarasuf-benefit:where(.tarasuf-benefit-assistant) {
+  grid-column: span 7;
+  background: linear-gradient(145deg, #fdfcff, #f5f4fc);
+}
+.tarasuf-benefit h3 {
+  font-size: clamp(23px, 2.3vw, 30px);
+  letter-spacing: normal;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.tarasuf-feature-stage {
+  display: grid;
+  place-items: center;
+  margin: 6px -12px 0;
+}
+.tarasuf-feature-art-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: clamp(208px, 23vw, 260px);
+  overflow: visible;
+}
+@media (max-width: 1000px) {
+  .tarasuf-benefit {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 720px) {
+  .tarasuf-benefits-strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .tarasuf-benefit {
+    grid-column: 1;
+    padding: 24px 16px 12px;
+    border-radius: 19px;
+  }
+  .tarasuf-feature-art-svg {
+    height: clamp(180px, 57vw, 245px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal].tarasuf-reveal-pending {
+    opacity: 0;
+    transform: translateY(20px) scale(0.988);
+    transition:
+      opacity 0.65s ease,
+      transform 0.65s cubic-bezier(0.2, 0.65, 0.3, 1);
+  }
+  [data-reveal].tarasuf-reveal-pending.is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tarasuf-benefit:nth-child(even).tarasuf-reveal-pending {
+    transition-delay: 0.08s;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tarasuf-feature-art-svg {
+    transition: transform 0.55s cubic-bezier(0.22, 0.65, 0.3, 1);
+  }
+  .tarasuf-benefit:hover .tarasuf-feature-art-svg {
+    transform: translateY(-4px);
   }
 }
