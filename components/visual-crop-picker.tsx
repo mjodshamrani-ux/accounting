@@ -98,7 +98,7 @@ export function VisualCropPicker({
     </>
   );
   return (
-    <div className="stack">
+    <div className="stack visual-crop-picker">
       {active ? (
         <button
           type="button"

@@ -834,6 +834,13 @@ th {
   cursor: crosshair;
   touch-action: none;
 }
+/* Beside a taller draft the picker stretched and its spare height went to the
+   image's row, so the surface grew and shrank in the middle of a drag as the
+   help under it changed. It keeps its own height. */
+.visual-crop-picker {
+  align-self: start;
+  align-content: start;
+}
 .visual-crop-surface:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 3px;
