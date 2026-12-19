@@ -35,6 +35,7 @@ async function verifySplitCase(page, baseUrl, lang) {
           .querySelector('.dropzone')
           ?.textContent.includes('نجهّز أداة القراءة'),
     );
+    await page.locator('.file-tools > summary').click();
     const panel = page.locator('#visual-reader');
     await panel.locator('summary').first().click();
     await panel
@@ -51,9 +52,8 @@ async function verifySplitCase(page, baseUrl, lang) {
     const form = table.locator('.visual-accounting-review');
     await form.locator('summary').click();
     assert.ok(
-      await page
-        .getByRole('button', { name: 'أكّد البيانات', exact: true })
-        .isDisabled(),
+      (await page.locator('.upload-surface .surface-footer button').count()) ===
+        0 && (await page.locator('.dropzone.has-file').count()) === 0,
       'restoring evidence alone must not import accounting data',
     );
     const roles = ['المرجع', 'التاريخ', 'مدين', 'دائن', 'الرصيد'];
@@ -93,9 +93,8 @@ async function verifySplitCase(page, baseUrl, lang) {
     await transfer.click();
     await form.getByRole('alert').waitFor();
     assert.ok(
-      await page
-        .getByRole('button', { name: 'أكّد البيانات', exact: true })
-        .isDisabled(),
+      (await page.locator('.upload-surface .surface-footer button').count()) ===
+        0 && (await page.locator('.dropzone.has-file').count()) === 0,
       'currency contradiction cannot silently import',
     );
     await form.getByLabel('عملة الصورة', { exact: true }).fill('SAR');

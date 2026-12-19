@@ -40,6 +40,7 @@ export async function verifyMultilineSourceReview(
           exact: true,
         })
         .click();
+      await page.locator('.file-tools > summary').click();
       const ui = page.locator('[data-multiline-source-review]');
       assert.equal(
         await ui.locator('[data-source-review-toggle]').textContent(),
@@ -103,10 +104,8 @@ export async function verifyMultilineSourceReview(
           [0, 0],
         );
         assert.equal(
-          await page
-            .locator('.upload-surface .surface-footer button')
-            .isDisabled(),
-          true,
+          await page.locator('.upload-surface .surface-footer button').count(),
+          0,
         );
         assert.equal(
           await page.locator('[data-testid="comparison-result"]').count(),

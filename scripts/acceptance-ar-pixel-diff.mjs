@@ -63,6 +63,7 @@ async function shot(server, width, screen) {
   if (screen === 'diagnosis') {
     await page.getByLabel('كشف المورد', { exact: true }).setInputFiles({ name: 'image-only.pdf', mimeType: 'application/pdf', buffer: Buffer.from(syntheticPdf([[]], 10, 'q 30 0 0 30 0 0 cm\nBI /W 1 /H 1 /CS /G /BPC 8 ID\nX\nEI\nQ')) });
     await page.getByRole('alert').waitFor();
+    await page.locator('.file-tools > summary').click();
     await page.locator('#visual-reader summary').click();
   }
   if (screen === 'pdf' || screen === 'ambiguity') {

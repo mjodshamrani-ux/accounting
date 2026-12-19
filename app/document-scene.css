@@ -1,4 +1,5 @@
 .document-scene {
+  position: relative;
   width: min(100%, 520px);
   margin: 0 auto;
   color: #0a1b2e;
@@ -399,45 +400,86 @@
   font-size: calc(100cqw * 11 / 196);
 }
 
-.document-scene__caption {
+/* The controls live outside the aria-hidden artwork. Only the corner
+   affordance appears on the page. Its full 44px target surrounds the icon. */
+.document-scene__details-trigger,
+.document-scene__details-close {
+  position: absolute;
   display: grid;
-  justify-items: center;
-  gap: 2px;
-  color: var(--text-secondary, #637088);
-  font: inherit;
-  font-size: 13px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+}
+
+.document-scene__details-trigger {
+  inset-inline-end: 0;
+  bottom: 5%;
+}
+
+.document-scene__details-close {
+  inset-inline-end: 10px;
+  top: 10px;
+}
+
+.document-scene__details-trigger svg,
+.document-scene__details-close svg {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--surface-quiet);
+  transition: background-color 160ms ease;
+}
+
+.document-scene__details-trigger:hover svg,
+.document-scene__details-close:hover svg {
+  background: var(--border);
+}
+
+.document-scene__details {
+  margin: auto;
+  width: min(36rem, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
   line-height: 1.7;
 }
 
-.document-scene__caption-line {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-height: 44px;
+.document-scene__details::backdrop {
+  background: rgb(10 27 46 / 38%);
 }
 
-.document-scene__type {
-  flex-basis: 100%;
-  color: #24354d;
-  font-size: 13px;
-  font-weight: 600;
+.document-scene__detail-content {
+  position: relative;
+  /* Leave the close button and its focus ring a line of their own. */
+  padding: 56px clamp(18px, 5vw, 36px) 18px;
   text-align: center;
 }
 
-.document-scene__caption-separator {
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  background: #9ba6b9;
+.document-scene__type.display-heading {
+  width: 100%;
+  margin: 0 auto 10px;
+  padding-inline: 16px;
+  font-size: clamp(24px, 5vw, 31px);
+  line-height: 1.45;
+  text-wrap: balance;
 }
 
-/* Every type's sources share one cell; only the chosen one shows, and the
-   cell keeps the room of the longest. */
 .document-scene__sources {
   display: grid;
-  width: 100%;
 }
 
 .document-scene__source-list {
@@ -446,11 +488,19 @@
   flex-wrap: wrap;
   justify-content: center;
   align-content: start;
-  gap: 6px 10px;
+  gap: 14px 20px;
+  min-width: 0;
 }
 
 .document-scene__source-list[data-current='false'] {
   visibility: hidden;
+}
+
+/* Inactive types must not reserve space inside a shorter dialog. */
+.document-scene__source-list[aria-hidden='true'] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 .document-scene__source {
@@ -472,18 +522,16 @@
 
 .document-scene__source-formats {
   color: #526278;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
-/* The three obstacles under the stage: their titles together, the mark,
-   and the sentence of the act shown, each sentence in the same cell so the
-   longest keeps the room. */
 .document-scene__acts {
-  gap: 8px;
+  gap: 0;
 }
 
 .document-scene__acts-mark {
+  margin-block-end: 20px;
   flex-basis: 100%;
   color: var(--text-secondary, #637088);
   font-size: 13px;
@@ -491,100 +539,54 @@
 }
 
 .document-scene__act-buttons {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   flex-basis: 100%;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  gap: 4px;
   min-inline-size: 0;
   margin: 0;
-  padding: 0;
+  padding: 4px;
   border: 0;
+  border-radius: 16px;
+  background: var(--surface-quiet);
 }
 
 .document-scene__act-button {
   min-height: 44px;
-  padding: 6px 14px;
-  border: 1px solid #d5deec;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #3d4c63;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-label);
   font: inherit;
   font-size: 13px;
-  line-height: 1.4;
-  cursor: pointer;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease;
+  line-height: 1.5;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: background-color 160ms ease;
 }
 
 .document-scene__act-button:hover {
-  border-color: #9fb4d8;
-  color: #0a1b2e;
+  background: var(--border);
 }
 
 .document-scene__act-button[aria-pressed='true'] {
-  border-color: #386fd4;
-  background: #eef4ff;
-  color: #0a1b2e;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(10 27 46 / 16%);
+  color: var(--text);
   font-weight: 600;
 }
 
-.document-scene__act-button:focus-visible {
-  outline: 2px solid #2d8cff;
-  outline-offset: 3px;
+@media (max-width: 480px) {
+  .document-scene__act-buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-/* R1: the act's sentence is the example's detail, closed at first. The
-   summary is a quiet text control of full target size; opened, the sentence
-   keeps the cell where every act's sentence stands. */
-.document-scene__act-details {
-  flex-basis: 100%;
-  text-align: center;
-}
-.document-scene__act-details > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  color: #3d4c63;
-  font-size: 13px;
-  cursor: pointer;
-  list-style: none;
-}
-.document-scene__act-details > summary::-webkit-details-marker {
-  display: none;
-}
-.document-scene__act-details > summary::after {
-  content: '';
-  width: 7px;
-  height: 7px;
-  margin-block-end: 4px;
-  /* Physical sides, so the chevron points down in both directions. */
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 160ms ease;
-}
-.document-scene__act-details[open] > summary::after {
-  margin-block: 4px 0;
-  transform: rotate(-135deg);
-}
-.document-scene__act-details > summary:hover {
-  color: #0a1b2e;
-  background: #f0f2f8;
-}
-.document-scene__act-details > summary:focus-visible {
-  outline: 2px solid #2d8cff;
-  outline-offset: 3px;
-}
 .document-scene__act-lines {
   display: grid;
   flex-basis: 100%;
-  margin-block-start: 6px;
+  margin-block: 20px 4px;
 }
 
 .document-scene__act-line {
@@ -594,7 +596,8 @@
   color: #24354d;
   font-size: 15px;
   line-height: 1.7;
-  text-align: center;
+  text-align: start;
+  text-wrap: pretty;
 }
 
 .document-scene__act-line[data-current='false'] {
@@ -606,6 +609,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  margin-block-start: 14px;
   min-width: 106px;
   min-height: 44px;
   padding: 4px 8px;
@@ -642,7 +646,7 @@
 
 .document-scene__motion-toggle:disabled {
   cursor: default;
-  color: #718094;
+  color: var(--text-secondary);
 }
 
 .document-scene[data-running='true'] .document-scene__float,
@@ -675,9 +679,6 @@
   .document-scene {
     max-width: 380px;
   }
-  .document-scene__caption-line {
-    gap: 9px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -694,9 +695,8 @@
     transform: translateY(var(--ink-dy));
   }
   .document-scene .document-scene__act-button,
-  .document-scene .document-scene__act-details > summary::after {
-    transition: none;
-  }
+  .document-scene .document-scene__details-trigger svg,
+  .document-scene .document-scene__details-close svg,
   .document-scene .document-scene__motion-toggle,
   .document-scene .document-scene__slot,
   .document-scene .document-scene__sheet {

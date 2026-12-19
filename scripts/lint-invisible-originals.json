@@ -168,11 +168,6 @@
       "sha256": "b2678f2da3cf23bb3be40f5394e4d756676efd14b248c860d2a43ffc05fbc089"
     },
     {
-      "path": "scripts/browser-acceptance-bilingual.mjs",
-      "bytes": 23762,
-      "sha256": "7021f5d721a39d18b56d7061beb11cdcd1500981777145b5d6cfaf27cd49f5b7"
-    },
-    {
       "path": "tests/helpers/i18n-source-scan.ts",
       "bytes": 2730,
       "sha256": "81c5abab76fa950c61819a20b8c4915c8bc736a5aca8170af93b34b37d51e12c"

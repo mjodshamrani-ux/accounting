@@ -1,17 +1,12 @@
 // R1, the landing refinement, in the built application (synthetic page only).
 // Arabic and English at 320×568, 390×664, 390×844, 768×1024, 1024×768 and
 // 1440×900 with motion reduced: the owner's approved words exactly and the
-// retired ones gone; the headline in its display face with the gradient on
-// its second line, two Arabic lines on phones; text of 13 px or more, the
-// action's of 15 px or more, in the secondary colour where it is secondary;
-// targets of 44 px; the action whole in the first screen; centred on phones
-// and beside the scene above 750 px; no sideways page. With motion on, the
-// scene still plays. From the keyboard: the order of the hero, a visible
-// focus on each of its controls, and the example details opened and closed.
-// Across 751 to 901 px the header keeps one line and every section it links
-// to stays reachable. The header's start action shows on the first page and not once any of the
-// twelve workspaces is open (D5), and comes back on the first page. A
-// workspace keeps its result when another is opened and it is opened again.
+// retired ones gone. The headline and two links sit together above the
+// illustration at every width. The two phrases may share a line without
+// breaking words. Keep a single start link, 44px targets, 13px minimum
+// type and a 15px primary action, fully inside the first screen. The plus
+// opens a keyboard-accessible example dialog. Motion and keyboard focus
+// work across sizes, and opening another workspace preserves results.
 // At 200% zoom (1280×1024 seen at 640×512) and at 400% (320×256), and with
 // WCAG 1.4.12 text spacing, nothing is pushed sideways or broken in a word.
 //   node scripts/landing-hero-browser.mjs
@@ -167,22 +162,20 @@ try {
       await context.close();
     }
 
-    // The header's section links give way below 900 px (owner-approved):
-    // across the change, every header item keeps one line and each section
-    // stays reachable from a visible link.
+    // A single navigation route for each section across tablet sizes.
     for (const width of [751, 800, 850, 899, 900, 901]) {
       const { context, page } = await open(language, width, 900);
       const hero = await readHero(page);
       assertHero(hero, language, 'header transition');
       assert.equal(
-        hero.destinations.every((d) => d.inHeader),
-        width > 900,
-        `${language} ${width}: the section links show only above 900 px`,
+        hero.destinations.every((d) => !d.inHeader && d.elsewhere),
+        true,
+        `${language} ${width}: navigation stays available without duplicate header links`,
       );
       await context.close();
     }
 
-    // Phone widths: the approved header action keeps its words and the
+    // Phone widths: the primary action keeps its words and the
     // header's brand and actions stay inside its padding at every width.
     for (const width of [320, 340, 360, 375, 390, 414, 430]) {
       const { context, page } = await open(language, width, 800);
@@ -241,7 +234,7 @@ try {
                   ? 'motion'
                   : el.matches('.document-scene__act-button')
                     ? 'act'
-                    : el.matches('.document-scene__act-details > summary')
+                    : el.matches('.document-scene__details-trigger')
                       ? 'details'
                       : el.tagName.toLowerCase(),
             ring:
@@ -267,7 +260,7 @@ try {
       // The motion toggle is disabled while motion is reduced, so it is not a stop.
       assert.deepEqual(
         roles,
-        ['action', 'how', 'act', 'details'],
+        ['action', 'how', 'details'],
         `${language} ${width}: the hero's controls in reading order`,
       );
       for (const f of order) {
@@ -300,12 +293,18 @@ try {
         true,
         `${language} ${width}: the sentence shows`,
       );
-      await page.keyboard.press('Space');
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await page.locator('.document-scene__act-button:focus').count(),
+        1,
+      );
+      await page.keyboard.press('Escape');
+      await page.locator('.document-scene__details-trigger:focus').waitFor();
       hero = await readHero(page);
       assert.equal(
         hero.details.open,
         false,
-        `${language} ${width}: Space closes them`,
+        `${language} ${width}: Escape closes them`,
       );
       await context.close();
     }
@@ -409,9 +408,9 @@ try {
         `${language} zoom ${scale * 100}%: no headline word broken`,
       );
       assert.deepEqual(
-        hero.descriptionBroken,
+        hero.actionsBroken,
         [],
-        `${language} zoom ${scale * 100}%: no description word broken`,
+        `${language} zoom ${scale * 100}%: no action word broken`,
       );
       await page.screenshot({
         path: path.join(out, `${language}-zoom-${scale * 100}.png`),

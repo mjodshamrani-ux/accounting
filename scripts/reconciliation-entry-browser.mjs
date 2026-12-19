@@ -145,6 +145,15 @@ try {
               )
           );
         });
+        // The same examples and source identities are now available through
+        // a single affordance, not a second block of text below the scene.
+        const trigger = page.locator('.document-scene__details-trigger');
+        const dialog = page.locator('.document-scene__details');
+        assert.equal(await dialog.isVisible(), false);
+        await trigger.click();
+        await dialog
+          .locator('[data-current="true"] .document-scene__type')
+          .waitFor();
         const evidence = await page.evaluate((initial) => {
           const selectors = [
             '.landing-intro',
@@ -216,6 +225,11 @@ try {
               .selectedOptions[0].textContent.trim(),
           };
         }, sharedSections);
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() =>
+          document.activeElement?.matches('.document-scene__details-trigger'),
+        );
         await page.evaluate(
           (top) => window.scrollTo({ top, behavior: 'instant' }),
           scrolled,
@@ -261,13 +275,13 @@ try {
               evidence.papers.every((title) =>
                 evidence.actLine.toLowerCase().includes(title.toLowerCase()),
               ),
-            `${stage}: the supplier act under the stage names both papers (${evidence.actLine})`,
+            `${stage}: the supplier act in the dialog names both papers (${evidence.actLine})`,
           );
         else
           assert.deepEqual(
             evidence.papers,
             evidence.sources,
-            `${stage}: the papers read the sources named under them, in order`,
+            `${stage}: the papers read the sources named in the dialog, in order`,
           );
         return evidence;
       }
@@ -345,7 +359,35 @@ try {
         'whole landing has no horizontal overflow',
       );
       result.links = [];
-      for (const selector of ['.primary-link', '.nav-start']) {
+      assert.equal(
+        await page.locator('.nav-start').count(),
+        0,
+        'no duplicate start link',
+      );
+      const guideLink = page.locator('.hero-actions .quiet-link');
+      const guide = page.locator('#how-it-works');
+      assert.equal(await guideLink.getAttribute('href'), '#how-it-works');
+      assert.equal(await guide.evaluate((el) => el.open), false);
+      await guideLink.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(
+        () =>
+          location.hash === '#how-it-works' &&
+          document.activeElement?.matches('#how-it-works[open] > summary'),
+      );
+      assert.equal(
+        await guide.locator('.tarasuf-process-track').isVisible(),
+        true,
+      );
+      await page.keyboard.press('Enter');
+      assert.equal(await guide.evaluate((el) => el.open), false);
+      result.links.push({
+        selector: '.quiet-link',
+        target: 'how-it-works',
+        focus: true,
+      });
+      {
+        const selector = '.primary-link';
         const link = page.locator(selector);
         assert.equal(await link.getAttribute('href'), '#reconciliation-types');
         await link.focus();
@@ -395,7 +437,11 @@ try {
         const bounds = document
           .getElementById('privacy-details')
           .getBoundingClientRect();
-        return bounds.bottom > 0 && bounds.top < window.innerHeight;
+        return (
+          bounds.bottom > 0 &&
+          bounds.top < window.innerHeight &&
+          document.activeElement?.matches('#privacy-details[open] > summary')
+        );
       });
       assert.equal(
         await type.inputValue(),

@@ -352,9 +352,11 @@ try {
     .click();
   await page.getByText('فرق الأرصدة الفعلي', { exact: false }).waitFor();
   assert.ok(
-    (await page.locator('[aria-live="polite"]').innerText()).includes(
-      '3,500.00',
-    ),
+    (
+      await page
+        .locator('[aria-live="polite"][aria-relevant="additions"]:visible')
+        .innerText()
+    ).includes('3,500.00'),
   );
   await page
     .getByRole('button', { name: 'مساعد فهم النتيجة', exact: true })

@@ -125,9 +125,10 @@ const fontsFor = (language) =>
 const latinDisplayHeadings = [
   '[data-display-heading="heroLine1"]',
   '[data-display-heading="heroLine2"]',
-  '.tarasuf-benefits-heading h2',
-  '.tarasuf-benefit h3',
-  '.tarasuf-privacy-formal-heading h2',
+  '[data-display-heading="upload"]',
+  '[data-display-heading="process"]',
+  '.document-scene__details[open] [data-current="true"] .document-scene__type',
+  '[data-display-heading="privacy"]',
 ];
 const report = {
   synthetic: true,
@@ -560,6 +561,9 @@ async function fontProof(page, language) {
   // face, at the one weight it has, with no fallback for any glyph; the
   // Arabic headings keep the authentic bold face (UX-8).
   const display = [];
+  // The example heading now lives inside the illustration's detail dialog.
+  await page.locator('.document-scene__details-trigger').press('Enter');
+  await page.locator('.document-scene__details[open]').waitFor();
   for (const selector of latinDisplayHeadings) {
     const used = await usedFonts(page, selector);
     const style = await page
@@ -603,6 +607,8 @@ async function fontProof(page, language) {
       `${selector}: the browser draws no bold or italic of its own`,
     );
   }
+  await page.keyboard.press('Escape');
+  await page.locator('.document-scene__details').waitFor({ state: 'hidden' });
   return { faces, logo, heading, display };
 }
 

@@ -7,6 +7,7 @@ import {
   type AnimationEvent,
   type CSSProperties,
 } from 'react';
+import { Plus, X } from 'lucide-react';
 import '../app/document-scene.css';
 import { useI18n } from '@/lib/i18n/context';
 import type { ReconciliationDomain } from '@/lib/i18n/reconciliation-directory';
@@ -441,7 +442,7 @@ function StatementSheet({
 
 /** Decorative illustration only. Its motion has no connection to import,
  * progress, accounting results, source values or matching decisions. The
- * papers wear the roles of the chosen type; the caption names the type. */
+ * papers wear the roles of the chosen type; details are available on demand. */
 export function DocumentScene({
   domain = 'supplier',
   titles = {},
@@ -453,6 +454,9 @@ export function DocumentScene({
   const { t, lang, dir } = useI18n();
   const prefix = `tarasuf-scene-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const element = useRef<HTMLElement | null>(null);
+  const details = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [reading, setReading] = useState(false);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [inView, setInView] = useState(false);
@@ -476,8 +480,6 @@ export function DocumentScene({
     updateVisibility();
     preference.addEventListener('change', updatePreference);
     document.addEventListener('visibilitychange', updateVisibility);
-    // The motion is on the stage; the sources and acts under it are words that
-    // do not move. So the stage is what must be seen for the motion to run.
     const target =
       element.current?.querySelector('.document-scene__stage') ??
       element.current;
@@ -497,7 +499,10 @@ export function DocumentScene({
     };
   }, []);
 
-  const running = inView && pageVisible && !paused && !reducedMotion;
+  // Keep the active example still while it is being read, independently
+  // of the visitor's pause setting and their system motion preference.
+  const running =
+    inView && pageVisible && !paused && !reducedMotion && !reading;
   const roles = typeStageRoles[lang][shown];
   const acts = stageActsCopy[lang];
   // The acts are performed on the supplier papers only: their capabilities
@@ -580,8 +585,6 @@ export function DocumentScene({
   return (
     <figure
       className="document-scene"
-      // R1: the figure is named by its caption's description alone, not by
-      // every control and sentence the caption also holds.
       aria-labelledby={`${prefix}-caption`}
       ref={element}
       data-running={running ? 'true' : 'false'}
@@ -885,69 +888,96 @@ export function DocumentScene({
         </svg>
       </div>
       <figcaption className="document-scene__caption" dir={dir}>
-        <span className="document-scene__caption-line">
-          <span
-            className="document-scene__caption-text"
-            id={`${prefix}-caption`}
-          >
-            {t.scene.illustration}
-          </span>
-          <span
-            className="document-scene__caption-separator"
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            className="document-scene__motion-toggle"
-            disabled={reducedMotion}
-            aria-pressed={paused || reducedMotion}
-            aria-label={
-              reducedMotion
-                ? t.scene.motionReducedLabel
-                : paused
-                  ? t.scene.playLabel
-                  : t.scene.pauseLabel
-            }
-            onClick={() => setPaused((value) => !value)}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              {paused || reducedMotion ? (
-                <path d="m5 3 8 5-8 5Z" />
-              ) : (
-                <path d="M4.5 3v10M11.5 3v10" />
-              )}
-            </svg>
-            {reducedMotion
-              ? t.scene.motionReduced
-              : paused
-                ? t.scene.play
-                : t.scene.pause}
-          </button>
+        <span
+          className="document-scene__caption-text sr-only"
+          id={`${prefix}-caption`}
+        >
+          {t.scene.illustration}
         </span>
-        <StageSources
-          domain={domain}
-          titles={titles}
-          act={act}
-          onPick={pickAct}
-        />
+        <button
+          ref={trigger}
+          type="button"
+          className="document-scene__details-trigger"
+          aria-label={domain === 'supplier' ? acts.details : acts.sources}
+          aria-haspopup="dialog"
+          aria-controls={`${prefix}-details`}
+          onClick={() => {
+            details.current?.showModal();
+            setReading(true);
+          }}
+        >
+          <Plus aria-hidden="true" size={18} />
+        </button>
+        <dialog
+          ref={details}
+          id={`${prefix}-details`}
+          className="document-scene__details"
+          aria-labelledby={`${prefix}-title`}
+          onClose={() => {
+            setReading(false);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+          closedby="any"
+        >
+          <div className="document-scene__detail-content">
+            <button
+              type="button"
+              className="document-scene__details-close"
+              aria-label={t.common.close}
+              onClick={() => details.current?.close()}
+            >
+              <X aria-hidden="true" size={18} />
+            </button>
+            <StageSources
+              titleId={`${prefix}-title`}
+              domain={domain}
+              titles={titles}
+              act={act}
+              onPick={pickAct}
+            />
+            <button
+              type="button"
+              className="document-scene__motion-toggle"
+              disabled={reducedMotion}
+              aria-label={
+                reducedMotion
+                  ? t.scene.motionReducedLabel
+                  : paused
+                    ? t.scene.playLabel
+                    : t.scene.pauseLabel
+              }
+              onClick={() => setPaused((value) => !value)}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                {paused || reducedMotion ? (
+                  <path d="m5 3 8 5-8 5Z" />
+                ) : (
+                  <path d="M4.5 3v10M11.5 3v10" />
+                )}
+              </svg>
+              {reducedMotion
+                ? t.scene.motionReduced
+                : paused
+                  ? t.scene.play
+                  : t.scene.pause}
+            </button>
+          </div>
+        </dialog>
       </figcaption>
     </figure>
   );
 }
 
-/**
- * Under the stage, the chosen type by name and its sources as readable text,
- * in the order of the papers and of the upload cards. Every type's list is laid
- * out in the same cell and only the chosen one shows, so the room it takes
- * is the room of the longest and choosing a type never moves the type list
- * below the intro.
- */
+// Keep each domain's sources in reading order, with only the selected
+// domain exposed to the keyboard and assistive technology.
 function StageSources({
+  titleId,
   domain,
   titles,
   act,
   onPick,
 }: {
+  titleId: string;
   domain: ReconciliationDomain;
   titles: Partial<Record<ReconciliationDomain, string>>;
   act: number;
@@ -960,10 +990,6 @@ function StageSources({
     <div className="document-scene__sources">
       {(Object.keys(all) as ReconciliationDomain[]).map((candidate) => {
         const current = candidate === domain;
-        // Suppliers: the three obstacles, their titles read together as
-        // buttons and the sentence of the one shown under them, behind the
-        // example's details (R1). The progress of the acts is not announced;
-        // the sentence is read where it stands.
         if (candidate === 'supplier')
           return (
             <div
@@ -974,7 +1000,12 @@ function StageSources({
               data-current={current ? 'true' : 'false'}
               aria-hidden={current ? undefined : 'true'}
             >
-              <span className="document-scene__type">{acts.title}</span>
+              <h2
+                id={current ? titleId : undefined}
+                className="document-scene__type display-heading"
+              >
+                {acts.title}
+              </h2>
               <span className="document-scene__acts-mark">{acts.mark}</span>
               <fieldset className="document-scene__act-buttons">
                 <legend className="sr-only">{acts.group}</legend>
@@ -991,35 +1022,39 @@ function StageSources({
                   </button>
                 ))}
               </fieldset>
-              {/* R1: the sentence of the act shown is the example's detail,
-                  closed at first; opened, it stands where it always did. */}
-              <details className="document-scene__act-details">
-                <summary>{acts.details}</summary>
-                <span className="document-scene__act-lines">
-                  {acts.acts.map((item, index) => (
-                    <span
-                      key={item.id}
-                      className="document-scene__act-line"
-                      data-act-line={item.id}
-                      data-current={index === act ? 'true' : 'false'}
-                      aria-hidden={index === act ? undefined : 'true'}
-                    >
-                      {item.line}
-                    </span>
-                  ))}
-                </span>
-              </details>
+              <span
+                className="document-scene__act-lines"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                {acts.acts.map((item, index) => (
+                  <span
+                    key={item.id}
+                    className="document-scene__act-line"
+                    data-act-line={item.id}
+                    data-current={index === act ? 'true' : 'false'}
+                    aria-hidden={index === act ? undefined : 'true'}
+                  >
+                    {item.line}
+                  </span>
+                ))}
+              </span>
             </div>
           );
         return (
-          <span
+          <div
             key={candidate}
             className="document-scene__source-list"
             data-stage-sources={candidate}
             data-current={current ? 'true' : 'false'}
             aria-hidden={current ? undefined : 'true'}
           >
-            <span className="document-scene__type">{titles[candidate]}</span>
+            <h2
+              id={current ? titleId : undefined}
+              className="document-scene__type display-heading"
+            >
+              {titles[candidate] ?? acts.sources}
+            </h2>
             <span className="sr-only">{t.scene.sources}</span>
             {all[candidate].map((role, index) => (
               <span
@@ -1032,7 +1067,7 @@ function StageSources({
                 </span>
               </span>
             ))}
-          </span>
+          </div>
         );
       })}
     </div>

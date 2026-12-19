@@ -37,6 +37,7 @@ export async function verifyVisualAccounting(page, baseUrl) {
           .querySelector('.dropzone')
           ?.textContent.includes('نجهّز أداة القراءة'),
     );
+    await page.locator('.file-tools > summary').click();
     const panel = page.locator('#visual-reader');
     await panel.locator('summary').first().click();
     await panel
@@ -53,9 +54,8 @@ export async function verifyVisualAccounting(page, baseUrl) {
     const form = table.locator('.visual-accounting-review');
     await form.locator('summary').click();
     assert.ok(
-      await page
-        .getByRole('button', { name: 'أكّد البيانات', exact: true })
-        .isDisabled(),
+      (await page.locator('.upload-surface .surface-footer button').count()) ===
+        0 && (await page.locator('.dropzone.has-file').count()) === 0,
       'restoring evidence alone must not import accounting data',
     );
     const roles = ['المرجع', 'التاريخ', 'مبلغ الحركة', 'الرصيد'];
@@ -107,9 +107,8 @@ export async function verifyVisualAccounting(page, baseUrl) {
     await transfer.click();
     await form.getByRole('alert').waitFor();
     assert.ok(
-      await page
-        .getByRole('button', { name: 'أكّد البيانات', exact: true })
-        .isDisabled(),
+      (await page.locator('.upload-surface .surface-footer button').count()) ===
+        0 && (await page.locator('.dropzone.has-file').count()) === 0,
       'currency contradiction cannot silently import',
     );
     await form.getByLabel('عملة الصورة', { exact: true }).fill('SAR');
@@ -148,7 +147,9 @@ export async function verifyVisualAccounting(page, baseUrl) {
       0,
       'source meaning is read-only in accounting configuration',
     );
-    await page.getByRole('button', { name: 'قارن السجلين', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
+      .click();
     await page
       .getByRole('heading', { name: 'مساحة المراجعة', exact: true })
       .waitFor();
@@ -161,12 +162,17 @@ export async function verifyVisualAccounting(page, baseUrl) {
       fullPage: true,
     });
     async function download(label, path) {
-      const [event] = await Promise.all([page.waitForEvent('download',{timeout:60000}), page.getByRole('button', { name: label, exact: true }).click()]);
+      const [event] = await Promise.all([
+        page.waitForEvent('download', { timeout: 60000 }),
+        page.getByRole('button', { name: label, exact: true }).click(),
+      ]);
       const bytes = await readFile(await event.path());
       await writeFile(path, bytes);
       return bytes;
     }
-    await page.getByRole('button', {name:'أعدّ ورقة العمل',exact:true}).click();
+    await page
+      .getByRole('button', { name: 'أعدّ ورقة العمل', exact: true })
+      .click();
     await download('صدّر ورقة العمل الجزئية', 'work/qa/p6-accounting-ar.xlsx');
     const session = await download(
       'احفظ الجلسة',
@@ -192,7 +198,10 @@ export async function verifyVisualAccounting(page, baseUrl) {
       path: 'work/qa/p6-accounting-en-mobile.png',
       fullPage: true,
     });
-    await download('Download partial workpaper', 'work/qa/p6-accounting-en.xlsx');
+    await download(
+      'Download partial workpaper',
+      'work/qa/p6-accounting-en.xlsx',
+    );
     await page.getByRole('button', { name: /^AR\b/ }).click();
     await page
       .getByRole('button', { name: 'ابدأ تسوية جديدة', exact: true })
@@ -214,8 +223,13 @@ export async function verifyVisualAccounting(page, baseUrl) {
       await page.locator('.metric').first().locator('strong').innerText(),
       '1',
     );
-    await page.getByRole('button', {name:'أعدّ ورقة العمل',exact:true}).click();
-    await download('صدّر ورقة العمل الجزئية', 'work/qa/p6-accounting-restored.xlsx');
+    await page
+      .getByRole('button', { name: 'أعدّ ورقة العمل', exact: true })
+      .click();
+    await download(
+      'صدّر ورقة العمل الجزئية',
+      'work/qa/p6-accounting-restored.xlsx',
+    );
     assert.deepEqual(violations, []);
     assert.deepEqual(errors, []);
     const report = {

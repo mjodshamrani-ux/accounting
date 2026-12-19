@@ -76,10 +76,6 @@ export const retired = {
   ],
 };
 
-export const SECONDARY_TEXT = 'rgb(99, 112, 136)'; // --text-secondary, #637088
-export const PHONE_MAX = 750; // the hero centres at and below this width
-export const SPLIT_MIN = 751; // and stands beside the scene above it
-export const DESKTOP_MIN = 1001; // where the words are centred on the papers
 export const MIN_TEXT = 13;
 export const MIN_CTA_TEXT = 15;
 export const MIN_TARGET = 44;
@@ -143,7 +139,7 @@ export function readHero(page) {
     };
     const lines = [...hero.querySelectorAll('.hero-title .display-heading')];
     const supplier = q('[data-stage-sources="supplier"]', hero);
-    const details = q('.document-scene__act-details', hero);
+    const details = q('dialog.document-scene__details', hero);
     const own = [];
     for (const el of hero.querySelectorAll('*')) {
       if (
@@ -201,16 +197,9 @@ export function readHero(page) {
         .map((f) => f.family.replaceAll(/["']/g, '')),
       titleAlign: getComputedStyle(q('.hero-title', hero)).textAlign,
       titleBroken: brokenWords(q('.hero-title', hero)),
-      descriptionBroken: brokenWords(q('.hero-description', hero)),
-      description: {
-        text: text(q('.hero-description', hero)),
-        ...box(q('.hero-description', hero)),
-        size: parseFloat(
-          getComputedStyle(q('.hero-description', hero)).fontSize,
-        ),
-        color: getComputedStyle(q('.hero-description', hero)).color,
-        align: getComputedStyle(q('.hero-description', hero)).textAlign,
-      },
+      actionsBroken: brokenWords(q('.hero-actions', hero)),
+      actions: box(q('.hero-actions', hero)),
+      description: text(q('.hero-description', hero)),
       cta: {
         text: text(cta),
         href: cta.getAttribute('href'),
@@ -223,13 +212,8 @@ export function readHero(page) {
         ...box(quiet),
         size: parseFloat(getComputedStyle(quiet).fontSize),
       },
-      privacy: {
-        text: text(q('.hero-privacy', hero)),
-        ...box(q('.hero-privacy', hero)),
-        size: parseFloat(getComputedStyle(q('.hero-privacy', hero)).fontSize),
-        color: getComputedStyle(q('.hero-privacy', hero)).color,
-      },
-      privacyText: text(q('.hero-privacy', hero)),
+      privacy: text(q('.hero-privacy', hero)),
+      local: q('.local-pill')?.getAttribute('aria-label'),
       copy: box(q('.hero-copy', hero)),
       stage: box(q('.document-scene__stage', hero)),
       eyebrows: hero.querySelectorAll('.hero-eyebrow').length,
@@ -288,7 +272,9 @@ export function readHero(page) {
       stageTitle: text(q('.document-scene__type', supplier)),
       stageMark: text(q('.document-scene__acts-mark', supplier)),
       details: details && {
-        summary: text(q(':scope > summary', details)),
+        summary: q('.document-scene__details-trigger', hero)?.getAttribute(
+          'aria-label',
+        ),
         open: details.open,
         lineShown: shown(
           q('.document-scene__act-line[data-current="true"]', details),
@@ -309,7 +295,7 @@ export function readHero(page) {
       ].map((b) => b.getAttribute('aria-label') ?? text(b)),
       // Every place the header's section links lead, and whether a visible,
       // focusable link still leads there from anywhere on the page.
-      destinations: ['#how-it-works', '#privacy'].map((href) => ({
+      destinations: ['#how-it-works', '#privacy-details'].map((href) => ({
         href,
         inHeader: [
           ...document.querySelectorAll(`.site-nav a[href="${href}"]`),
@@ -337,12 +323,13 @@ export function assertHero(hero, language, where) {
   assert.deepEqual(
     hero.lines.map((l) => l.text),
     [words.line1, words.line2],
-    `${at}: the headline is the approved two lines`,
+    `${at}: the headline keeps both phrases`,
   );
-  assert.equal(hero.description.text, words.description, `${at}: description`);
+  assert.equal(hero.description, null, `${at}: description`);
   assert.equal(hero.cta.text, words.cta, `${at}: primary action`);
   assert.equal(hero.cta.href, '#reconciliation-types', `${at}: action target`);
-  assert.equal(hero.privacy.text, words.privacy, `${at}: privacy reassurance`);
+  assert.equal(hero.privacy, null, `${at}: privacy reassurance`);
+  assert.ok(hero.quiet);
   if (hero.quiet) {
     assert.equal(hero.quiet.text, words.how, `${at}: how-it-works link`);
     assert.equal(hero.quiet.href, '#how-it-works', `${at}: its target`);
@@ -352,7 +339,7 @@ export function assertHero(hero, language, where) {
   assert.equal(hero.stageTitle, words.stageTitle, `${at}: example heading`);
   assert.equal(hero.stageMark, words.stageMark, `${at}: example data label`);
   assert.equal(hero.details?.summary, words.details, `${at}: example details`);
-  assert.equal(hero.navStartText, words.navStart, `${at}: header action words`);
+  assert.equal(hero.navStartText, null, `${at}: header action words`);
   assert.equal(
     hero.howSection,
     words.howSection,
@@ -406,16 +393,12 @@ export function assertHero(hero, language, where) {
   // Readable, unbroken words, no sideways page.
   assert.ok(hero.scrollWidth <= hero.vw, `${at}: no horizontal overflow`);
   assert.deepEqual(hero.titleBroken, [], `${at}: no headline word broken`);
-  assert.deepEqual(
-    hero.descriptionBroken,
-    [],
-    `${at}: no description word broken`,
-  );
+  assert.deepEqual(hero.actionsBroken, [], `${at}: no action word broken`);
   if (language === 'ar')
     assert.deepEqual(
       hero.lines.map((l) => l.rows),
       [1, 1],
-      `${at}: the Arabic headline is two lines`,
+      `${at}: each Arabic phrase fits on one line`,
     );
   const small = hero.ownText.filter((t) => t.size < MIN_TEXT);
   assert.deepEqual(small, [], `${at}: hero text is ${MIN_TEXT}px or more`);
@@ -424,11 +407,16 @@ export function assertHero(hero, language, where) {
     `${at}: action text ${hero.cta.size}px`,
   );
   assert.equal(
-    hero.description.color,
-    SECONDARY_TEXT,
-    `${at}: description colour`,
+    hero.local,
+    language === 'ar' ? 'المعالجة على جهازك' : 'Processed on your device',
+    at,
   );
-  assert.equal(hero.privacy.color, SECONDARY_TEXT, `${at}: privacy colour`);
+  assert.equal(
+    hero.targets.length,
+    3,
+    at + ' two actions and one details trigger',
+  );
+  assert.equal(hero.details.open, false, at + ' example starts closed');
   // The action whole in the first screen, below the header.
   assert.ok(
     hero.cta.top >= hero.headerBottom && hero.cta.bottom <= hero.vh,
@@ -448,40 +436,14 @@ export function assertHero(hero, language, where) {
       hero.quiet.right <= hero.cta.left;
     assert.ok(apart, `${at}: the two links do not overlap`);
   }
-  if (hero.vw <= PHONE_MAX) {
-    // Phones: one centred column, the scene under the words.
-    for (const [name, b] of [
-      ['line 1', hero.lines[0]],
-      ['line 2', hero.lines[1]],
-      ['description', hero.description],
-      ['action', hero.cta],
-      ['privacy', hero.privacy],
-    ])
-      assert.ok(
-        Math.abs(b.cx - hero.vw / 2) <= 2,
-        `${at}: ${name} is centred (${Math.round(b.cx)} of ${hero.vw / 2})`,
-      );
-    assert.equal(hero.titleAlign, 'center', `${at}: headline centred`);
-    assert.equal(hero.description.align, 'center', `${at}: text centred`);
-    assert.ok(hero.stage.top >= hero.privacy.bottom, `${at}: scene below`);
-  } else {
-    // Wider: the words beside the scene. From 1001 px the words are centred
-    // on the papers; on a tablet they are taller than the papers, so they
-    // start with them instead.
-    const beside =
-      hero.copy.left >= hero.stage.right || hero.copy.right <= hero.stage.left;
-    assert.ok(beside, `${at}: words and scene stand side by side`);
-    if (hero.vw >= DESKTOP_MIN)
-      assert.ok(
-        Math.abs(hero.copy.cy - hero.stage.cy) <= 32,
-        `${at}: the words are centred on the papers (${Math.round(hero.copy.cy - hero.stage.cy)} px)`,
-      );
-    else
-      assert.ok(
-        Math.abs(hero.copy.top - hero.stage.top) <= 48,
-        `${at}: the words start with the papers (${Math.round(hero.copy.top - hero.stage.top)} px)`,
-      );
+  for (const item of [hero.copy, hero.actions, hero.stage]) {
+    assert.ok(
+      Math.abs(item.cx - hero.vw / 2) <= 2,
+      at + ' single centred column',
+    );
   }
+  assert.equal(hero.titleAlign, 'center', at + ' centred heading');
+  assert.ok(hero.stage.top >= hero.copy.bottom, at + ' scene below actions');
 }
 
 /** D5: once a workspace is open the header has no start action. */
@@ -491,5 +453,9 @@ export function assertSessionHeader(hero, where) {
 }
 export function assertLandingHeader(hero, where) {
   assert.equal(hero.inSession, false, `${where}: the first page`);
-  assert.equal(hero.navStartShown, true, `${where}: header start action shows`);
+  assert.equal(
+    hero.navStartShown,
+    false,
+    `${where}: one primary action in the hero`,
+  );
 }

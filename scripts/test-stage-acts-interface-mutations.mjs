@@ -2,7 +2,7 @@
 // acts (shown with another type, under it or on its papers; following one
 // another after a pick, not at all, or on a timer with motion reduced; the
 // pressed act and its sentence; the final state when paused; waiting off
-// screen, or running only when the whole scene is seen; records leaving the
+// screen and while the reader is in the dialog; records leaving the
 // table or jumping; the state before the move or never; the state reaching
 // the edge of the stage; the sentences keeping one place; the relation in one
 // act only; hidden buttons taking the focus) is
@@ -162,12 +162,10 @@ const mutations = [
 `,
   ],
   [
-    'seen-by-the-whole-scene',
+    'examples-move-while-reading',
     SCENE,
-    `    const target =
-      element.current?.querySelector('.document-scene__stage') ??
-      element.current;`,
-    `    const target = element.current;`,
+    'inView && pageVisible && !paused && !reducedMotion && !reading;',
+    'inView && pageVisible && !paused && !reducedMotion;',
   ],
   [
     // The state and its reason fill the stage to its edges on a narrow

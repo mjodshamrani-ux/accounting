@@ -456,8 +456,11 @@ try {
             'button[data-testid="allocation-workflow-handoff"]:not([hidden])',
           )?.disabled,
       );
+      await page.locator('[data-stage-target="supplier"]').waitFor();
+      // Only the workflow must survive unchanged. The off-screen animated
+      // illustration defers turning its papers until it returns to view.
       const supplierSnapshot = await page
-        .locator('.in-session:visible')
+        .locator('.in-session [data-domain-panel="supplier"]:visible')
         .innerText();
       const note = `handoff-retained-${language}-${width}`;
       for (let attempt = 1; attempt <= 2; attempt++) {
@@ -678,8 +681,11 @@ try {
           true,
           'shared type selection returns to the retained supplier workflow heading',
         );
+        await page.locator('[data-stage-target="supplier"]').waitFor();
         assert.equal(
-          await page.locator('.in-session:visible').innerText(),
+          await page
+            .locator('.in-session [data-domain-panel="supplier"]:visible')
+            .innerText(),
           supplierSnapshot,
           'supplier source and workflow state survive fresh allocation',
         );

@@ -35,6 +35,7 @@ export async function verifyVisualRegions(page, baseUrl) {
       () => !document.body.innerText.includes('جارٍ تجهيز أداة المقارنة'),
     );
     const sourceBefore = await page.locator('.dropzone').allTextContents();
+    await page.locator('.file-tools > summary').click();
     const panel = page.locator('#visual-reader');
     await panel.locator('summary').first().click();
     await page
@@ -313,9 +314,8 @@ export async function verifyVisualRegions(page, baseUrl) {
       sourceBefore,
     );
     assert.ok(
-      await page
-        .getByRole('button', { name: 'أكّد البيانات', exact: true })
-        .isDisabled(),
+      (await page.locator('.upload-surface .surface-footer button').count()) ===
+        0 && (await page.locator('.dropzone.has-file').count()) === 0,
     );
     assert.deepEqual(violations, []);
     assert.deepEqual(errors, []);

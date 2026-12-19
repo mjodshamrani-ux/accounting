@@ -1,9 +1,9 @@
 // UX-7(c): the three obstacles of supplier reconciliation on the type stage,
 // in the built application.
 // With motion reduced, in Arabic and English at 1440, 390 and 320 px: the
-// supplier type shows the three acts under the stage in the words of the copy
-// module, one pressed and its sentence behind the example's details, closed
-// at first (R1), then shown once they are opened; each act is drawn in its final
+// the supplier stage has one detail button. Its dialog holds all three acts
+// in the words of the copy module, one pressed, with its sentence visible.
+// Back on the stage each act is drawn in its final
 // state and none follows another; the buttons change the act from the
 // keyboard; another type shows no act, on the papers or under them, and its
 // buttons cannot take the focus; and the sentence of every act keeps one
@@ -109,15 +109,14 @@ const readActs = () => {
       panelShown: false,
       panelsShown: scene.querySelectorAll('[data-stage-acts]').length,
     };
-  // Shown: drawn with a box, and visible. display: none has no box, and a
-  // closed <details> keeps its content's boxes, so checkVisibility() decides.
+  // Only the selected type has visible controls inside the open dialog.
   const visible = (element) =>
     !!element &&
     element.getClientRects().length > 0 &&
     getComputedStyle(element).visibility === 'visible' &&
     element.checkVisibility({ visibilityProperty: true });
   const lines = [...panel.querySelectorAll('.document-scene__act-line')];
-  const details = panel.querySelector('.document-scene__act-details');
+  const details = scene.querySelector('dialog.document-scene__details');
   const current = lines.find((line) => line.dataset.current === 'true');
   const stage = scene.querySelector('.document-scene__stage');
   return {
@@ -149,11 +148,8 @@ const readActs = () => {
     line: current?.textContent.trim(),
     lineId: current?.dataset.actLine,
     lineShown: visible(current),
-    details: details && {
-      open: details.open,
-      summary: details.querySelector(':scope > summary')?.textContent.trim(),
-      summaryShown: visible(details.querySelector(':scope > summary')),
-    },
+    open: details?.open,
+    overflow: details && details.scrollWidth > details.clientWidth + 1,
     lineTop: Math.round(current?.getBoundingClientRect().top ?? -1),
     otherLinesShown: lines.filter((line) => line !== current && visible(line))
       .length,
@@ -193,29 +189,59 @@ const readActs = () => {
 const stateWords = (act) =>
   act.reason ? `${act.state}${act.reason}` : act.state;
 
-/** R1: the sentence waits behind the example's details, closed at first;
- * opened, every check of the sentence below holds as it did. */
-async function openDetails(page, acts, copy, where) {
+const trigger = '.document-scene__details-trigger';
+const close = '.document-scene__details-close';
+async function openDetails(page, copy, where) {
+  const opener = page.locator(trigger);
+  const before = await page.evaluate(readActs);
+  assert.equal(before.open, false, `${where}: details start closed`);
   assert.equal(
-    acts.details?.summary,
-    copy.details,
-    `${where}: the details' summary`,
-  );
-  assert.equal(acts.details?.summaryShown, true, `${where}: the summary shows`);
-  assert.equal(acts.details?.open, false, `${where}: the details start closed`);
-  assert.equal(
-    acts.lineShown,
+    before.lineShown || before.panelShown,
     false,
-    `${where}: the sentence waits behind them`,
+    `${where}: no examples below the stage`,
   );
-  await page
-    .locator(`${SUPPLIER_ACTS} .document-scene__act-details > summary`)
-    .click();
-  await page.waitForFunction(
-    (s) =>
-      document.querySelector(`${s} .document-scene__act-details`)?.open ===
-      true,
-    SUPPLIER_ACTS,
+  assert.equal(
+    await page.locator('.document-scene button:visible').count(),
+    1,
+    `${where}: one button on the stage`,
+  );
+  assert.equal(
+    await opener.getAttribute('aria-label'),
+    copy.details,
+    `${where}: the trigger names the example details`,
+  );
+  assert.equal(await opener.getAttribute('aria-haspopup'), 'dialog');
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const acts = await page.evaluate(readActs);
+  assert.equal(
+    acts.open && acts.panelShown,
+    true,
+    `${where}: the examples open from the keyboard`,
+  );
+  assert.equal(acts.overflow, false, `${where}: the dialog fits its width`);
+  assert.equal(
+    acts.running,
+    'false',
+    `${where}: the scene waits while the reader reads`,
+  );
+  assert.equal(
+    await page.locator(close).evaluate((el) => document.activeElement === el),
+    true,
+    `${where}: the close button receives focus`,
+  );
+  return acts;
+}
+
+async function closeDetails(page, where) {
+  await page.keyboard.press('Escape');
+  await expectSoon(
+    page,
+    (selector) =>
+      document.activeElement?.matches(selector) &&
+      !document.querySelector('dialog.document-scene__details').open,
+    trigger,
+    `${where}: Escape returns focus to the trigger`,
   );
 }
 
@@ -262,7 +288,7 @@ try {
       try {
         const { page, errors } = await open(context, language);
         await page.locator('.document-scene').scrollIntoViewIfNeeded();
-        let acts = await page.evaluate(readActs);
+        let acts = await openDetails(page, copy, where);
         assert.equal(
           acts.panelShown && acts.panelsShown === 1,
           true,
@@ -291,18 +317,14 @@ try {
           true,
           `${where}: drawn in the final state`,
         );
-        // R1: the details are opened only here, after every check that does
-        // not need the sentence, so a defect those checks hold still fails as
-        // an assertion and not as a click the defect blocks.
-        await openDetails(page, acts, copy, where);
-        acts = await page.evaluate(readActs);
         expectAct(acts, copy, 0, `${where} first`);
         // Before any act is picked the acts would follow one another, so a
         // whole act is waited out here: with motion reduced none follows.
         if (width === 1440) {
+          await closeDetails(page, where);
           await page.waitForTimeout(ACT_MS + 800);
           expectAct(
-            await page.evaluate(readActs),
+            await openDetails(page, copy, where),
             copy,
             0,
             `${where}: with motion reduced, a whole act later, the first act stays`,
@@ -365,7 +387,8 @@ try {
           0,
           `${where} from the keyboard`,
         );
-        // Another type: no act, on the papers or under them.
+        await closeDetails(page, where);
+        // Another type: no act, on the papers or in its dialog.
         const type = page.locator('select[data-reconciliation-type-select]');
         await type.selectOption('ar');
         await expectSoon(
@@ -376,7 +399,13 @@ try {
           null,
           `${where}: another type is shown at once`,
         );
+        await page.locator(trigger).click();
         acts = await page.evaluate(readActs);
+        assert.equal(
+          acts.open,
+          true,
+          `${where}: the other type's dialog opens`,
+        );
         assert.equal(
           acts.panelShown || acts.panelsShown > 0,
           false,
@@ -390,6 +419,7 @@ try {
         assert.deepEqual(acts.ink, [], `${where} ar: no act on the papers`);
         assert.equal(acts.act, null, `${where} ar: the stage plays no act`);
         assert.equal(acts.state, undefined, `${where} ar: no state shown`);
+        await page.locator(close).click();
         await type.selectOption('supplier');
         await page.locator('.document-scene').scrollIntoViewIfNeeded();
         await expectSoon(
@@ -426,10 +456,21 @@ try {
         null,
         `${where}: on screen with motion on, the stage runs`,
       );
-      let acts = await page.evaluate(readActs);
-      await openDetails(page, acts, copy, where);
-      acts = await page.evaluate(readActs);
+      let acts = await openDetails(page, copy, where);
       expectAct(acts, copy, 0, `${where} first`);
+      assert.ok(
+        acts.actAnimations.every((animation) => animation.state === 'paused'),
+        `${where}: the dialog holds the example still`,
+      );
+      await closeDetails(page, where);
+      await expectSoon(
+        page,
+        () =>
+          document.querySelector('.document-scene').dataset.running === 'true',
+        null,
+        `${where}: autoplay resumes after reading`,
+      );
+      acts = await page.evaluate(readActs);
       assert.ok(
         acts.actAnimations.some(
           (animation) => animation.name === 'document-scene-act-clock',
@@ -460,10 +501,19 @@ try {
           `${where}: when an act ends the next one plays (${id})`,
         );
         expectAct(
-          await page.evaluate(readActs),
+          await openDetails(page, copy, where),
           copy,
           (index + 1) % 3,
           `${where} next ${id}`,
+        );
+        await closeDetails(page, where);
+        await expectSoon(
+          page,
+          () =>
+            document.querySelector('.document-scene').dataset.running ===
+            'true',
+          null,
+          `${where}: the next act runs`,
         );
       }
       // Off screen the act waits.
@@ -490,7 +540,9 @@ try {
         `${where}: seen again the stage runs`,
       );
       // Paused: the final state, still, and no act follows.
+      await page.locator(trigger).click();
       await scene.locator('.document-scene__motion-toggle').click();
+      await page.locator(close).click();
       await expectSoon(
         page,
         () =>
@@ -517,7 +569,9 @@ try {
         pausedAct,
         `${where}: paused, no act follows another`,
       );
+      await page.locator(trigger).click();
       await scene.locator('.document-scene__motion-toggle').click();
+      await page.locator(close).click();
       await expectSoon(
         page,
         () =>
@@ -526,11 +580,20 @@ try {
         `${where}: the stage runs again`,
       );
       // A picked act plays from its start and stays.
+      await page.locator(trigger).click();
       await page
         .locator(`${SUPPLIER_ACTS} [data-act-button="payments"]`)
         .click();
       acts = await page.evaluate(readActs);
       expectAct(acts, copy, 2, `${where} picked`);
+      await closeDetails(page, where);
+      await expectSoon(
+        page,
+        () =>
+          document.querySelector('.document-scene').dataset.running === 'true',
+        null,
+        `${where}: the picked example runs`,
+      );
       const clockTime = await page.evaluate(
         () =>
           document
@@ -552,7 +615,7 @@ try {
           animation.currentTime = duration;
       }, ACT_MS);
       await page.waitForTimeout(400);
-      acts = await page.evaluate(readActs);
+      acts = await openDetails(page, copy, where);
       expectAct(acts, copy, 2, `${where}: a picked act stays when it ends`);
       assert.equal(
         acts.finalDrawn,
@@ -566,11 +629,8 @@ try {
     }
   }
 
-  // The motion runs when its stage is seen, whatever lies under the stage: on
-  // a phone the acts make the scene about twice its stage. The page is put
-  // where the share of the stage in view is over the scene's threshold (12%)
-  // and the share of the whole scene is under it. The window is short, so the
-  // page can stand there in both languages; it is checked that it does.
+  // The trigger overlays the stage. No caption should extend it or
+  // change how much artwork needs to be in view to resume motion.
   for (const language of ['ar', 'en']) {
     const where = `${language} 390 seen`;
     const context = await browser.newContext({
@@ -588,25 +648,27 @@ try {
             .getBoundingClientRect().height,
         };
       });
-      const shown = Math.round((0.12 * (sizes.stage + sizes.scene)) / 2);
-      assert.ok(
-        shown > 0.12 * sizes.stage + 4 && shown < 0.12 * sizes.scene - 4,
-        `${where}: the scene is taller than its stage (${JSON.stringify(sizes)})`,
+      assert.equal(
+        sizes.scene,
+        sizes.stage,
+        `${where}: only the illustration takes space`,
       );
+      const shown = Math.ceil(0.12 * sizes.stage) + 6;
       await page.evaluate((shown) => {
         const stage = document.querySelector('.document-scene__stage');
-        const top = stage.getBoundingClientRect().top + window.scrollY;
+        // The compact intro can begin within 44px of the top of the page.
+        // Expose the bottom edge, which can always be positioned exactly.
+        const bottom = stage.getBoundingClientRect().bottom + window.scrollY;
         window.scrollTo({
-          top: top - innerHeight + shown,
+          top: bottom - shown,
           behavior: 'instant',
         });
       }, shown);
       const inView = await page.evaluate(
         () =>
-          innerHeight -
           document
             .querySelector('.document-scene__stage')
-            .getBoundingClientRect().top,
+            .getBoundingClientRect().bottom,
       );
       assert.ok(
         Math.abs(inView - shown) <= 2,
@@ -639,12 +701,16 @@ try {
         const sweep = { language, width, acts: [] };
         for (const id of ids) {
           const where = `${language} ${width} ${id}`;
+          await page.locator(trigger).click();
           await page
             .locator(`${SUPPLIER_ACTS} [data-act-button="${id}"]`)
             .click();
+          await page.locator(close).click();
           await expectSoon(
             page,
             (id) =>
+              document.querySelector('.document-scene').dataset.running ===
+                'true' &&
               document.querySelector('.document-scene').dataset.act === id &&
               !!document.querySelector('.document-scene__act-clock'),
             id,

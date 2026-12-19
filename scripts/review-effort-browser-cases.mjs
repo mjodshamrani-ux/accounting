@@ -41,6 +41,7 @@ export async function verifyReviewEffort(page, baseUrl) {
         .click();
       const t = messages[lang],
         v = t.reviewEffort;
+      await page.locator('.file-tools > summary').click();
       const panel = page.locator('#visual-reader');
       await panel.locator('summary').first().click();
       await panel

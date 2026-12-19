@@ -35,9 +35,12 @@ export async function verifyVisualTable(page, baseUrl) {
       .getByRole('button', { name: 'جرّب المثال', exact: true })
       .waitFor();
     await page.waitForFunction(() =>
-      Array.from(document.querySelectorAll('.dropzone')).every(el => !el.textContent.includes('نجهّز أداة القراءة')),
+      Array.from(document.querySelectorAll('.dropzone')).every(
+        (el) => !el.textContent.includes('نجهّز أداة القراءة'),
+      ),
     );
     const native = await page.locator('.dropzone').allTextContents();
+    await page.locator('.file-tools > summary').click();
     const panel = page.locator('#visual-reader');
     await panel.locator('summary').first().click();
     await panel
@@ -314,9 +317,8 @@ export async function verifyVisualTable(page, baseUrl) {
     await page.getByRole('button', { name: /^AR\b/ }).click();
     assert.deepEqual(await page.locator('.dropzone').allTextContents(), native);
     assert.ok(
-      await page
-        .getByRole('button', { name: 'أكّد البيانات', exact: true })
-        .isDisabled(),
+      (await page.locator('.upload-surface .surface-footer button').count()) ===
+        0 && (await page.locator('.dropzone.has-file').count()) === 0,
     );
     assert.deepEqual(violations, []);
     assert.deepEqual(errors, []);

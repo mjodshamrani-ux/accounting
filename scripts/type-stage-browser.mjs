@@ -2,8 +2,8 @@
 // For each of the twelve types in the type list, in Arabic and English at
 // 1440, 390 and 320 px: the two papers of the intro wear the roles the
 // workspace's own file inputs name, in reading order, with the formats those
-// inputs accept, the first role on the blue paper; the type is named under
-// the stage as the list names it; clearing is one upright paper in the
+// inputs accept, the first role on the blue paper; the type is named inside
+// the dialog as the list names it; clearing is one upright paper in the
 // middle; every name fits its band and every chip ends before the mark; and
 // the type list does not move when the type changes.
 // The scene's own geometry is held first, as the landing check holds it: a
@@ -149,6 +149,10 @@ const readStage = (domain) => {
         .querySelector('.document-scene__source-formats')
         .textContent.trim(),
     })),
+    visibleLists: [
+      ...scene.querySelectorAll('.document-scene__source-list'),
+    ].filter((list) => list.checkVisibility({ visibilityProperty: true }))
+      .length,
     currentLists: scene.querySelectorAll(
       '.document-scene__source-list[data-current="true"]',
     ).length,
@@ -267,7 +271,25 @@ try {
             domain,
             `${where}: with motion reduced the papers take the chosen type at once`,
           );
+          const before = await page.evaluate(readStage, domain);
+          assert.equal(
+            before.visibleLists,
+            0,
+            `${where}: no lists before opening`,
+          );
+          await page.locator('.document-scene__details-trigger').click();
           const stage = await page.evaluate(readStage, domain);
+          assert.equal(
+            stage.visibleLists,
+            1,
+            `${where}: exactly one list visible inside the dialog`,
+          );
+          assert.equal(
+            stage.selectTop,
+            before.selectTop,
+            `${where}: the dialog leaves the type selector in place`,
+          );
+          await page.locator('.document-scene__details-close').click();
           const facts = await page.evaluate(sceneFacts);
           tops.add(stage.selectTop);
           assert.ok(
@@ -324,7 +346,7 @@ try {
                 name: input.name,
                 formats: formats(input.accept),
               })),
-              `${where}: the sources under the stage are the workspace's, in order`,
+              `${where}: the sources in the dialog are the workspace's, in order`,
             );
             assert.equal(
               stage.typeTitle,
@@ -389,7 +411,20 @@ try {
         `${language}: on screen with motion on, the stage runs`,
       );
 
-      // Off screen the papers wait: choosing a type scrolls its workspace in.
+      // The compact page can temporarily shrink while the next workspace
+      // loads. A short window keeps the illustration offscreen throughout
+      // that transition, including the browser's scroll clamping.
+      await page.setViewportSize({ width: 1440, height: 540 });
+      await type.evaluate((select) =>
+        select.scrollIntoView({ block: 'start', behavior: 'instant' }),
+      );
+      await expectSoon(
+        page,
+        () =>
+          document.querySelector('.document-scene').dataset.running === 'false',
+        null,
+        `${language}: the stage is out of view before the change`,
+      );
       await type.selectOption('bank');
       await page.locator('[data-domain-panel="bank"]').waitFor();
       await sourcesArrive(page, 'bank', `${language} bank`);
@@ -413,6 +448,7 @@ try {
       );
 
       // Seen again, they turn: sample both halves of the turn, paused.
+      await page.setViewportSize({ width: 1440, height: 900 });
       await scene.scrollIntoViewIfNeeded();
       await expectSoon(
         page,
@@ -551,6 +587,7 @@ try {
       assert.equal(one.papers.length, 1, `${language}: clearing is one paper`);
 
       // Paused by the reader: the papers change at once and do not turn.
+      await scene.locator('.document-scene__details-trigger').click();
       await scene
         .getByRole('button', {
           name:
@@ -560,6 +597,7 @@ try {
           exact: true,
         })
         .click();
+      await scene.locator('.document-scene__details-close').click();
       await type.selectOption('payroll');
       await page.locator('[data-domain-panel="payroll"]').waitFor();
       await sourcesArrive(page, 'payroll', `${language} payroll`);
@@ -579,6 +617,7 @@ try {
         0,
         `${language}: paused, nothing turns`,
       );
+      await scene.locator('.document-scene__details-trigger').click();
       await scene
         .getByRole('button', {
           name:
@@ -588,6 +627,8 @@ try {
           exact: true,
         })
         .click();
+
+      await scene.locator('.document-scene__details-close').click();
 
       // Reduced motion: at once, no turn.
       await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -65,6 +65,7 @@ export async function verifyVisualReader(page, baseUrl) {
     .getAttribute('content');
   assert.ok(csp?.includes("connect-src 'none'"));
   assert.ok(csp?.includes('worker-src blob:'));
+  await page.locator('.file-tools > summary').click();
   const panel = page.locator('#visual-reader');
   await panel.locator('summary').first().click();
   const fileInput = page.getByLabel('صورة أو PDF للقراءة التجريبية', {
@@ -74,7 +75,7 @@ export async function verifyVisualReader(page, baseUrl) {
     name: 'أكّد البيانات',
     exact: true,
   });
-  assert.equal(await confirm.isDisabled(), true);
+  assert.equal(await confirm.count(), 0);
   let nativeSources = await page.locator('.dropzone').allTextContents();
   const emptyNativeSources = [...nativeSources];
   assert.equal(nativeSources.length, 2);
@@ -183,7 +184,9 @@ export async function verifyVisualReader(page, baseUrl) {
   });
   const assertIsolated = async (phase) => {
     assert.equal(
-      await confirm.isDisabled(),
+      (await page.locator('.dropzone.has-file').count()) === 1
+        ? await confirm.isDisabled()
+        : (await confirm.count()) === 0,
       true,
       `${phase}: OCR cannot unlock reconciliation`,
     );
@@ -219,11 +222,14 @@ export async function verifyVisualReader(page, baseUrl) {
         `${name}: real OCR must preserve ${expected}; observed ${JSON.stringify(words)}`,
       );
     assert.ok(
-      (await panel.locator('details').filter({
-        has: page.getByText('تفاصيل الملف وأداة القراءة', { exact: true }),
-      }).textContent()).includes(
-        createHash('sha256').update(source).digest('hex'),
-      ),
+      (
+        await panel
+          .locator('details')
+          .filter({
+            has: page.getByText('تفاصيل الملف وأداة القراءة', { exact: true }),
+          })
+          .textContent()
+      ).includes(createHash('sha256').update(source).digest('hex')),
       `${name}: draft hash must identify these exact source bytes`,
     );
     await assertIsolated(name);

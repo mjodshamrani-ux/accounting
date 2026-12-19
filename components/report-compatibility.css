@@ -10,31 +10,14 @@
   justify-content: center;
   gap: 8px;
 }
-.report-compatibility > .report-compatibility__heading::before,
-.report-compatibility > .report-compatibility__heading::after {
-  content: '';
-  flex: 1;
-  min-width: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border-accent-strong));
-}
-.report-compatibility > .report-compatibility__heading::after {
-  transform: scaleX(-1);
-}
-.report-compatibility[dir='rtl'] > .report-compatibility__heading::before {
-  transform: scaleX(-1);
-}
-.report-compatibility[dir='rtl'] > .report-compatibility__heading::after {
-  transform: none;
-}
 .report-compatibility h2 {
   font: var(--font-display-weight) clamp(1.2rem, 2.1vw, 1.55rem)/1.5
     var(--font-display);
   text-wrap: balance;
   text-align: center;
-  margin-inline-start: 12px;
+  margin: 0;
 }
-.report-compatibility button {
+.report-compatibility dialog button {
   display: grid;
   place-items: center;
   flex: none;
@@ -92,7 +75,7 @@
   display: block;
 }
 .report-compatibility ul[aria-hidden],
-.report-compatibility .report-compatibility__pause {
+.report-motion {
   display: none;
 }
 @media (prefers-reduced-motion: reduce), print {
@@ -163,20 +146,12 @@
     position: relative;
     padding-inline: clamp(23px, 2.35vw, 36px);
   }
-  .report-compatibility li::after {
-    content: '';
-    position: absolute;
-    inset-inline-end: -3px;
-    height: 6px;
-    width: 6px;
-    border-radius: 2px;
-    background: var(--border-accent-strong);
-    transform: rotate(45deg);
-  }
-  .report-compatibility .report-compatibility__pause {
-    display: grid;
-    border-color: var(--border);
-    color: var(--text-accent);
+  .report-motion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
   }
 }
 @keyframes report-scroll {
@@ -241,10 +216,6 @@
     width: calc(100% - 32px);
     margin-block-end: 18px;
   }
-  .report-compatibility > .report-compatibility__heading::before,
-  .report-compatibility > .report-compatibility__heading::after {
-    display: none;
-  }
   .report-compatibility h2 {
     margin: 0;
   }
@@ -252,4 +223,19 @@
     gap: 8px;
     margin-block-start: 4px;
   }
+}
+
+.report-compatibility__info {
+  font: inherit;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-height: 44px;
+}
+.report-compatibility .report-compatibility__info:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }

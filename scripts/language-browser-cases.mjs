@@ -145,6 +145,29 @@ async function assertNoStrayEnglish(page, where) {
     false,
     'inventory scope starts collapsed',
   );
+  const directory = page.locator('[data-domain-navigation]');
+  const compactHeight = await directory.evaluate((node) => node.offsetHeight);
+  assert.equal(await stockSummary.getAttribute('aria-label'), 'حدود التسوية');
+  assert.equal(
+    (await stockSummary.innerText()).trim(),
+    '',
+    'icon-only trigger',
+  );
+  await stockSummary.focus();
+  await page.keyboard.press('Space');
+  assert.equal(await stockLimit.isVisible(), true, 'keyboard opens limits');
+  assert.equal(
+    await directory.evaluate((node) => node.offsetHeight),
+    compactHeight,
+    'opening limits does not displace the workspace',
+  );
+  await page.keyboard.press('Escape');
+  assert.equal(await stockLimit.isVisible(), false, 'Escape closes limits');
+  assert.equal(
+    await stockSummary.evaluate((node) => node === document.activeElement),
+    true,
+    'focus stays on the disclosure after Escape',
+  );
   await stockSummary.click();
   try {
     assert.equal(
@@ -310,7 +333,9 @@ export async function verifyLanguages(page, url) {
     'true',
     'the selected tab survives the switch',
   );
-  const answer = await page.locator('[aria-live="polite"]').innerText();
+  const answer = await page
+    .locator('[aria-live="polite"][aria-relevant="additions"]:visible')
+    .innerText();
   assert.ok(
     answer.includes('Why is there a difference in the balances?'),
     answer,

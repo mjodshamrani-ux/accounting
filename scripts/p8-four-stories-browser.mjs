@@ -343,6 +343,7 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 async function sourceReview(page, definition, run, assist, phase) {
+  await page.locator('.file-tools > summary').click();
   const ui = page.locator('[data-multiline-source-review]');
   await ui.locator('[data-source-review-toggle]').click();
   assist('source-review', 1, 'Open deterministic source reviewer');

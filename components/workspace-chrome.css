@@ -158,49 +158,31 @@
 [dir='rtl'] .workspace-back-icon {
   transform: rotate(180deg);
 }
+/* The type selector above already names the active workspace, so its intro
+   reads as the page's own heading and sentence, not as another card: no
+   frame, shadow or decorative emblem, and its scope details a quiet ruled
+   disclosure rather than a boxed panel. */
 .reconciliation-workspace .workspace-intro {
   position: relative;
-  isolation: isolate;
-  padding: 28px;
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-panel);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   display: grid;
   grid-template-columns: 1fr;
-  align-items: center;
-  gap: 16px;
+  align-items: start;
+  gap: 10px;
 }
-.reconciliation-workspace
-  .workspace-intro:not(:has(.workspace-intro__context)) {
-  grid-template-columns: 1fr;
-}
-.workspace-intro__emblem {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 12px;
-  border: 1px solid var(--border-accent);
-  border-radius: 12px;
-  background: linear-gradient(
-    150deg,
-    var(--source-b-tint),
-    var(--surface-accent-strong)
-  );
-  color: var(--text-accent);
-  box-shadow: var(--shadow-card);
-}
-.workspace-intro__emblem svg {
-  width: 22px;
-  height: 22px;
+.reconciliation-workspace .workspace-intro__emblem {
+  display: none;
 }
 .workspace-intro__heading h1 {
   font-size: clamp(25px, 2.7vw, 36px);
   font-weight: 700;
   line-height: 1.55;
   letter-spacing: -0.7px;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   text-wrap: balance;
 }
 .workspace-intro__heading h1[lang='ar'] {
@@ -228,11 +210,28 @@
 }
 .reconciliation-workspace details.workspace-intro__context {
   padding: 0;
-  border-inline-start: 2px solid var(--border-accent-strong);
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  border-radius: 0;
+  overflow: visible;
 }
 .reconciliation-workspace .workspace-intro__context > summary {
-  padding: 10px 14px;
+  padding: 10px 0;
+  background: transparent;
+  color: var(--text-label);
   font-size: var(--type-xs);
+}
+.reconciliation-workspace .workspace-intro__context[open] > summary {
+  border-bottom: 0;
+}
+.reconciliation-workspace .workspace-intro__context > summary:focus-visible {
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.reconciliation-workspace
+  .workspace-intro__context
+  > .workspace-intro__context-content {
+  margin: 0 0 12px;
 }
 .workspace-intro__context-content {
   display: grid;
@@ -848,15 +847,6 @@
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 800px) {
-  .reconciliation-workspace .workspace-intro {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .workspace-intro__context {
-    padding: 18px 20px;
-  }
-}
 @media (max-width: 600px) {
   .workspace-source-groups .workspace-sources {
     grid-template-columns: 1fr;
@@ -886,10 +876,6 @@
   }
   .workspace-header .brand-wordmark {
     min-width: 80px;
-  }
-  .reconciliation-workspace .workspace-intro {
-    padding: 24px 20px;
-    border-radius: 16px;
   }
   .workspace-intro__heading h1 {
     font-size: 25px;
@@ -966,9 +952,6 @@
   }
   .reconciliation-workspace [data-testid$='-metrics'] > div {
     padding: 18px;
-  }
-  .workspace-intro__context {
-    padding: 16px;
   }
 }
 .reconciliation-workspace

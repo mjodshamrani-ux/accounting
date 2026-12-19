@@ -35,10 +35,8 @@ export const reconciliationDirectoryCopy = {
     },
     boundary:
       'المسارات متاحة ضمن عقود مصادر محددة. النتيجة لا تثبت أصالة المصدر أو اكتمال السجلات، والمساعد لا يمنح اعتمادًا ماليًا.',
-    // Why the selector is closed, by its cause (UX-3): each fits the line
-    // of a path's description, so the card keeps its height when it opens.
-    waitingTools: 'نجهّز أدوات العمل قبل فتح المسار.',
-    waitingWork: 'انتظر انتهاء العملية الحالية قبل فتح مسار.',
+    waitingTools: 'نجهّز أدوات التسوية…',
+    waitingWork: 'انتظر انتهاء العملية الحالية.',
     supplier: [
       'قارن كشف المورد بسجلاتك، وراجع المطابقات والفروق ومصادرها.',
       'تساوي المبالغ وحده لا يثبت تطابق المستندات. تخصيص الدفعات الجزئية له مسار مستقل.',
@@ -116,9 +114,8 @@ export const reconciliationDirectoryCopy = {
     },
     boundary:
       'Workflows support specific source contracts. Results do not prove source authenticity or record completeness, and the assistant grants no financial approval.',
-    waitingTools: 'Preparing the work tools before a workflow opens.',
-    waitingWork:
-      'Wait for the current operation to finish before opening a workflow.',
+    waitingTools: 'Preparing tools…',
+    waitingWork: 'Wait for processing to finish.',
     supplier: [
       'Compare the supplier statement with your records, and review the matches, differences and their sources.',
       'Equal amounts alone do not prove that documents match. Partial payment allocation has its own workflow.',

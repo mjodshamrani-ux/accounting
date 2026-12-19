@@ -21,7 +21,7 @@ import {
 import { syntheticPdf } from '../tests/helpers/pdf-fixture.ts';
 
 const catalogs = { ar, en };
-const ARABIC = /[؀-ۿ]/;
+const ARABIC = /[\u0600-ۿ]/;
 const outArg = process.argv.indexOf('--out');
 const out = outArg > 0 ? process.argv[outArg + 1] : 'work/acceptance-bilingual.json';
 const STAGES = [
@@ -471,6 +471,7 @@ async function states(context, lang) {
   });
   await page.getByRole('alert').filter({ hasText: m.app.importStop.at(1, 1).trim() }).waitFor();
   const diagnosis = await page.getByRole('alert').innerText();
+  await page.locator('.file-tools > summary').click();
   await page.locator('#visual-reader summary').click();
   await page
     .getByRole('button', { name: m.visualReader.tryCandidate, exact: true })

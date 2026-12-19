@@ -1,9 +1,6 @@
 import { ReportCompatibility } from '@/components/report-compatibility';
 import { reconciliationDirectoryCopy } from '@/lib/i18n/reconciliation-directory';
-import {
-  ReconciliationDirectory,
-  navigateToReconciliationDirectory,
-} from '@/components/reconciliation-directory';
+import { ReconciliationDirectory } from '@/components/reconciliation-directory';
 import {
   ReconciliationNavigationProvider,
   WorkspaceIdentityProvider,
@@ -52,11 +49,7 @@ import {
   VISUAL_SOURCE_INVALID,
 } from '@/lib/reconciliation/visual-accounting-source';
 import { BrandMark, BrandWordmark, DisplayHeading } from '@/components/brand';
-import {
-  LandingIntro,
-  LandingDetails,
-  LandingBenefits,
-} from '@/components/landing';
+import { LandingIntro, LandingDetails } from '@/components/landing';
 import { SourceUpload } from '@/components/source-upload';
 import { MultilineSourceReview } from '@/components/multiline-source-review';
 import { SourceStructureReview } from '@/components/source-structure-review';
@@ -97,16 +90,14 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import {
+  ChevronDown,
   ShieldCheck,
-  FileSpreadsheet,
   FlaskConical,
-  LockKeyhole,
   Check,
   Download,
   LoaderCircle,
   RotateCcw,
   Search,
-  CircleHelp,
   X,
   FileCheck2,
   Pencil,
@@ -1925,27 +1916,18 @@ export default function App() {
             <BrandMark />
             <BrandWordmark />
           </a>
-          <nav className="site-nav" aria-label={t.app.shell.mainNav}>
-            <a href="#how-it-works">{t.app.shell.navHow}</a>
-            <a href="#privacy">{t.app.shell.navPrivacy}</a>
-          </nav>
           <div className="topbar-actions">
             <LanguageSwitcher />
             <button
               className="local-pill"
+              title={t.app.shell.localPill}
+              aria-label={t.app.shell.localPill}
               aria-expanded={privacy}
               aria-controls={privacy ? 'privacy-info' : undefined}
               onClick={togglePrivacy}
             >
               <ShieldCheck size={16} /> <span>{t.app.shell.localPill}</span>
             </button>
-            <a
-              className="nav-start"
-              href="#reconciliation-types"
-              onClick={navigateToReconciliationDirectory}
-            >
-              {t.app.shell.navStart} <ForwardArrow size={15} />
-            </a>
           </div>
         </header>
         <div
@@ -2161,12 +2143,12 @@ export default function App() {
           </div>
 
           <div hidden={domain !== 'supplier'} data-domain-panel="supplier">
-            <div className="workspace" id="reconciliation">
+            <div
+              className={step === 0 ? 'workspace file-entry' : 'workspace'}
+              id="reconciliation"
+            >
               <div className="page-heading">
                 <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-line" /> {t.app.shell.eyebrow}
-                  </div>
                   {showLanding ? (
                     <h2
                       className="workflow-title"
@@ -2194,13 +2176,11 @@ export default function App() {
                       />
                     </h1>
                   )}
-                  <p>{t.app.shell.stepIntro[Math.min(step, 3)]}</p>
+                  {step > 0 && (
+                    <p>{t.app.shell.stepIntro[Math.min(step, 3)]}</p>
+                  )}
                 </div>
                 <div className="stack">
-                  <span className="version-badge">
-                    {`${t.app.shell.beta} `}
-                    <bdi>{APP_VERSION}</bdi>
-                  </span>
                   {files.some(Boolean) && (
                     <Button
                       variant="ghost"
@@ -2213,37 +2193,39 @@ export default function App() {
                   )}
                 </div>
               </div>
-              <nav className="steps" aria-label={t.app.shell.stepsNav}>
-                <ol>
-                  {t.app.shell.steps.map((label, index) => (
-                    <li
-                      key={index}
-                      className={
-                        index === step
-                          ? 'active'
-                          : index < step
-                            ? 'complete'
-                            : ''
-                      }
-                      aria-current={index === step ? 'step' : undefined}
-                    >
-                      <span className="step-number" aria-hidden="true">
-                        {index < step ? <Check size={16} /> : index + 1}
-                      </span>
-                      <span className="step-label">
-                        {label}
-                        <span className="sr-only">
-                          {index < step
-                            ? t.app.shell.stepDone
-                            : index === step
-                              ? t.app.shell.stepCurrent
-                              : t.app.shell.stepLater}
+              {step > 0 && (
+                <nav className="steps" aria-label={t.app.shell.stepsNav}>
+                  <ol>
+                    {t.app.shell.steps.map((label, index) => (
+                      <li
+                        key={index}
+                        className={
+                          index === step
+                            ? 'active'
+                            : index < step
+                              ? 'complete'
+                              : ''
+                        }
+                        aria-current={index === step ? 'step' : undefined}
+                      >
+                        <span className="step-number" aria-hidden="true">
+                          {index < step ? <Check size={16} /> : index + 1}
                         </span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
+                        <span className="step-label">
+                          {label}
+                          <span className="sr-only">
+                            {index < step
+                              ? t.app.shell.stepDone
+                              : index === step
+                                ? t.app.shell.stepCurrent
+                                : t.app.shell.stepLater}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              )}
               {demo && (
                 <div className="notice">
                   <FlaskConical
@@ -2333,13 +2315,6 @@ export default function App() {
               {step === 0 && (
                 <>
                   <section className="surface upload-surface">
-                    <div className="section-heading">
-                      <div>
-                        <h2>{t.app.upload.heading}</h2>
-                        <p>{t.app.upload.constraints}</p>
-                      </div>
-                      <FileSpreadsheet size={23} />
-                    </div>
                     <div className="file-grid">
                       {t.app.sides.map((label, side) => (
                         <SourceUpload
@@ -2359,61 +2334,66 @@ export default function App() {
                         />
                       ))}
                     </div>
-                    <p className="source-file-limits" id="source-file-limits">
-                      <span>
-                        <bdi>XLSX</bdi> · <bdi>CSV</bdi> ·{' '}
-                        {t.app.upload.pdfBefore}
-                        <bdi>PDF</bdi>
-                        {t.app.upload.pdfAfter}
-                      </span>
-                      <span>
+                    <details
+                      className="source-file-limits"
+                      id="source-file-limits"
+                    >
+                      <summary>
+                        <span>
+                          <bdi>XLSX</bdi> · <bdi>CSV</bdi> ·{' '}
+                          {t.app.upload.pdfBefore}
+                          <bdi>PDF</bdi>
+                          {t.app.upload.pdfAfter}
+                        </span>{' '}
+                        <ChevronDown size={16} aria-hidden="true" />
+                      </summary>
+                      <p>{t.app.upload.constraints}</p>
+                      <p>
                         {t.app.upload.upTo}
                         <bdi>8 MB</bdi>
                         {t.app.upload.perFile}
                         <bdi>{MAX_PDF_PAGES}</bdi>
                         {t.app.upload.pagesPer}
                         <bdi>PDF</bdi>
-                      </span>
-                      <span>{t.app.upload.imageHint}</span>
-                    </p>
-                    <div className="surface-footer">
-                      <span>
-                        <LockKeyhole size={16} />
-                        {t.app.upload.noServer}
-                      </span>
-                      <Button
-                        disabled={!files.every(Boolean) || !!busy}
-                        onClick={() => setStep(1)}
-                      >
-                        {t.app.upload.next}
-                        <ForwardArrow size={17} />
-                      </Button>
-                    </div>
-                  </section>
-                  <MultilineSourceReview />
-                  <VisualReader
-                    key={`${visualRevision}:${visualCandidate ? `${visualCandidate.name}:${visualCandidate.lastModified}` : 'visual'}`}
-                    candidate={visualCandidate}
-                    scope={scope}
-                    onSource={loadFile}
-                    active={domain === 'supplier'}
-                  />
-                  <div className="demo-strip">
-                    <div>
-                      <FlaskConical size={23} />
-                      <div>
-                        <strong>{t.app.upload.demoTitle}</strong>
-                        <p>{t.app.upload.demoText}</p>
-                        {/* The note every start row gives before an example
-                            opens, described by the example as there. */}
-                        <p
-                          id="supplier-example-note"
-                          data-workspace-example-note
+                      </p>
+                      <p>{t.app.upload.imageHint}</p>
+                    </details>
+                    {files.some(Boolean) && (
+                      <div className="surface-footer">
+                        <Button
+                          disabled={!files.every(Boolean) || !!busy}
+                          onClick={() => setStep(1)}
                         >
-                          {workspaceCopy[lang].exampleNote}
-                        </p>
+                          {t.app.upload.next}
+                          <ForwardArrow size={17} />
+                        </Button>
                       </div>
-                    </div>
+                    )}
+                  </section>
+                  <details
+                    className="file-tools"
+                    open={visualCandidate ? true : undefined}
+                  >
+                    <summary>
+                      {t.app.upload.tools}{' '}
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </summary>
+                    <MultilineSourceReview />
+                    <VisualReader
+                      key={`${visualRevision}:${visualCandidate ? `${visualCandidate.name}:${visualCandidate.lastModified}` : 'visual'}`}
+                      candidate={visualCandidate}
+                      scope={scope}
+                      onSource={loadFile}
+                      active={domain === 'supplier'}
+                    />
+                  </details>
+                  <div className="demo-strip">
+                    <span
+                      id="supplier-example-note"
+                      data-workspace-example-note
+                    >
+                      {workspaceCopy[lang].exampleNote}
+                    </span>
                     <Button
                       variant="outline"
                       onClick={loadDemo}
@@ -2851,9 +2831,12 @@ export default function App() {
                 </fieldset>
               )}
               {step === 0 && !files.some(Boolean) && (
-                <section className="surface pad">
-                  <label>
-                    {t.app.upload.resume}{' '}
+                <div className="restore-session">
+                  <label
+                    className="file-button"
+                    title={t.app.upload.resumeNote}
+                  >
+                    {t.app.upload.resume}
                     <input
                       type="file"
                       aria-label={t.app.upload.resumeLabel}
@@ -2865,8 +2848,7 @@ export default function App() {
                       }}
                     />
                   </label>
-                  <p className="muted">{t.app.upload.resumeNote}</p>
-                </section>
+                </div>
               )}
               {result && step >= 2 && (
                 <>
@@ -3560,26 +3542,11 @@ export default function App() {
               )}
               {/* Drawn only while the page prints, wherever the step. */}
               <SheetPrint sheet={paper.sheet} />
-              <footer className="footnote">
-                {t.app.shell.footnote}
-                <br />
-                <button
-                  onClick={togglePrivacy}
-                  aria-expanded={privacy}
-                  aria-controls={privacy ? 'privacy-info' : undefined}
-                  style={{ textDecoration: 'underline', marginTop: 8 }}
-                >
-                  <CircleHelp
-                    size={13}
-                    style={{ display: 'inline', marginInlineEnd: 5 }}
-                  />
-                  {t.app.shell.footnotePrivacy}
-                </button>{' '}
-                · {APP_VERSION}
-              </footer>
+              {!showLanding && (
+                <footer className="footnote">{t.app.shell.footnote}</footer>
+              )}
             </div>
           </div>
-          <LandingBenefits />
           <LandingDetails />
         </div>
         <footer className="site-footer">
@@ -3591,6 +3558,7 @@ export default function App() {
             <BrandMark />
             <BrandWordmark />
           </a>
+          <bdi>{APP_VERSION}</bdi>
           <a className="footer-privacy-link" href="#privacy-details">
             {t.app.shell.footerPrivacy}
           </a>

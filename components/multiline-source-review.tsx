@@ -195,6 +195,7 @@ export function MultilineSourceReview() {
     <section
       className="surface pad stack"
       data-multiline-source-review
+      aria-label={t.toggle}
       style={{ minWidth: 0, overflowWrap: 'anywhere' }}
     >
       <Button

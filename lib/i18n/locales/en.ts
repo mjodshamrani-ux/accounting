@@ -853,7 +853,7 @@ export const en: Messages = {
       confirm: 'Check the data before comparing',
       review: 'Review the differences between the two records',
       export: 'Your workpaper is ready for review',
-      process: 'From files to workpaper',
+      process: 'How Tarasuf works',
       privacy: 'Your files stay on your device',
       cta: 'Start a new reconciliation',
     },
@@ -1255,14 +1255,14 @@ export const en: Messages = {
       local: {
         label: 'Privacy first',
         title: 'Your files stay on your device',
-        text: 'We read and compare the files in your browser, without sending them to a processing server or saving transactions automatically between sessions.',
+        text: 'Files are compared in your browser. Store downloaded workpapers and session files securely. They contain your data without encryption.',
         link: 'Learn about the privacy limits',
         seal: 'Processed on your device',
       },
       evidence: {
         label: 'Reviewable results',
-        title: 'Know the reason for every match',
-        text: 'Review each transaction’s source and why it was matched. If the engine does not find enough evidence for a match, it leaves it for you to review.',
+        title: 'How do I check a match?',
+        text: 'Check the original transaction and the reason for the match. Equal amounts alone do not prove a match.',
         note: 'Transaction source and match reason',
       },
       flow: {
@@ -1273,8 +1273,8 @@ export const en: Messages = {
       },
       assistant: {
         label: 'Help with explanation and review',
-        title: 'Ask the assistant about the result',
-        text: 'Ask about the difference, an unmatched transaction, or the next step. The assistant explains what the engine’s results confirm without changing any matches.',
+        title: 'What can I ask the assistant?',
+        text: 'Ask about a difference or an unmatched transaction. The assistant explains results on your device without changing any matches.',
         note: 'Based on the engine’s results and runs on your device',
       },
     },
@@ -1285,19 +1285,19 @@ export const en: Messages = {
         {
           number: '1',
           title: 'Add your reconciliation files',
-          text: 'Add the records you want to compare. Each reconciliation shows its primary files and any supporting evidence it requires',
+          text: 'Choose a reconciliation type and add each file in its place.',
           detail: 'Start with the data you have',
         },
         {
           number: '2',
           title: 'Review matches and differences',
-          text: 'You see matched transactions, differences, and cases that need your decision, with the source of every transaction.',
+          text: 'Check the imported data, then start the comparison.',
           detail: 'The source beside each result',
         },
         {
           number: '3',
           title: 'Download the workpaper',
-          text: 'Download an Excel file that brings together the results, sources, and your notes, ready to review with your team.',
+          text: 'Review the differences and their sources, then download the workpaper.',
           detail: 'Keep the results and details',
         },
       ],
@@ -1540,6 +1540,7 @@ export const en: Messages = {
     },
     upload: {
       heading: 'Add the two reconciliation files',
+      tools: 'File and image tools',
       constraints: 'One supplier · One entity · One currency',
       pdfBefore: 'text-based ',
       pdfAfter: ' without images',

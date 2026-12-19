@@ -1,6 +1,6 @@
 // UX-7(b) interface mutations: each planted defect in the type stage (the
 // roles the papers wear, their reading order and formats, one record in the
-// middle, the type named under the stage, the room kept for the longest type,
+// middle, the type named in the dialog, the type list staying in place,
 // the turn that waits for the stage and keeps its budget, and the scene's own
 // geometry) is built into a private copy of the application, and the type
 // stage check (scripts/type-stage-browser.mjs, against that build) must fail
@@ -92,14 +92,15 @@ const mutations = [
     "{ name: 'دفتر الصندوق', accept: both },",
   ],
   [
-    'room-of-the-longest-not-kept',
+    'details-move-the-type-list',
     STYLE,
-    `.document-scene__source-list[data-current='false'] {
-  visibility: hidden;
-}`,
-    `.document-scene__source-list[data-current='false'] {
-  display: none;
-}`,
+    `.document-scene__details-trigger {
+  inset-inline-end: 0;`,
+    `.document-scene:has(.document-scene__details[open]) .document-scene__details-trigger {
+  position: relative;
+}
+.document-scene__details-trigger {
+  inset-inline-end: 0;`,
   ],
   [
     'turns-while-off-screen',

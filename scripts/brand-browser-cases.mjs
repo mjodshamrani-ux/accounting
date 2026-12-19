@@ -171,8 +171,9 @@ export async function verifyDisplayTypography(page) {
         await new Promise((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(resolve)),
         );
-        const selector =
-          '.display-heading, .brand-wordmark-arabic, .tarasuf-benefits-heading h2, .tarasuf-privacy-formal-heading h2, .tarasuf-benefit h3';
+        // All display titles, including the two disclosure headings, now use
+        // DisplayHeading. Measure their text once, not the parent box as a line.
+        const selector = '.display-heading, .brand-wordmark-arabic';
         const headings = [...document.querySelectorAll(selector)]
           .filter((element) => element.getClientRects().length)
           .map((element) => {
@@ -323,16 +324,39 @@ async function verifyReadableTarget(target, description) {
 }
 
 async function verifyPrivacyNavigation(page) {
-  assert.equal(await page.locator('.tarasuf-benefit').count(), 4);
-  const assistantFeature = page.locator('.tarasuf-benefit-assistant');
+  const guide = page.locator('#how-it-works');
+  const policy = page.locator('#privacy-details');
+  assert.equal(await guide.evaluate((element) => element.open), false);
+  assert.equal(await policy.evaluate((element) => element.open), false);
   assert.equal(
-    await assistantFeature.count(),
-    1,
-    'one feature explains the local accounting assistant',
+    await page
+      .locator('.tarasuf-landing-details .tarasuf-feature-art-svg')
+      .count(),
+    4,
   );
+  const steps = guide.locator('.tarasuf-process-track > li');
+  assert.equal(await steps.count(), 3);
+  assert.equal(await steps.first().isVisible(), false);
+  await page.locator('.landing-intro a[href="#how-it-works"]').click();
+  await page.waitForSelector('#how-it-works[open] > summary:focus');
+  assert.equal(new URL(page.url()).hash, '#how-it-works');
+  await verifyReadableTarget(
+    page.locator('#process-title'),
+    'the guide opens at its heading',
+  );
+  for (const step of await steps.all()) {
+    assert.equal(await step.isVisible(), true);
+    assert.ok((await step.innerText()).trim().length > 12);
+  }
+  const assistantFeature = guide.locator('.tarasuf-benefit-assistant');
+  assert.equal(await assistantFeature.count(), 1);
+  assert.equal(await assistantFeature.locator('p').isVisible(), false);
+  await assistantFeature.locator('summary').click();
+  assert.equal(await assistantFeature.locator('p').isVisible(), true);
   assert.match(await assistantFeature.innerText(), /نتائج المحرك/);
   assert.match(await assistantFeature.innerText(), /على جهازك/);
-  assert.equal(await page.locator('.tarasuf-process-track > li').count(), 3);
+  await guide.locator(':scope > summary').click();
+  assert.equal(await steps.first().isVisible(), false);
   const marketingLabels = await page
     .locator('.hero-bottomline, .tarasuf-section-kicker')
     .allTextContents();
@@ -340,19 +364,12 @@ async function verifyPrivacyNavigation(page) {
     marketingLabels.every((text) => !/[A-Za-z]/.test(text)),
     'Arabic marketing labels do not mix in English slogans',
   );
-  await page
-    .getByRole('link', { name: 'تعرّف على حدود الخصوصية', exact: true })
-    .click();
+  // The older privacy bookmark and the footer both lead to one disclosure.
+  await page.evaluate(() => {
+    window.location.hash = 'privacy';
+  });
+  await page.waitForSelector('#privacy-details[open] > summary:focus');
   assert.equal(new URL(page.url()).hash, '#privacy');
-  await verifyReadableTarget(
-    page.locator('#privacy-title'),
-    'privacy anchor reveals the actual readable heading',
-  );
-  await page
-    .getByRole('link', { name: 'اقرأ حدود الخصوصية بالتفصيل', exact: true })
-    .click();
-  assert.equal(new URL(page.url()).hash, '#privacy-details');
-  const policy = page.locator('#privacy-details');
   await verifyReadableTarget(
     page.locator('#privacy-formal-title'),
     'the formal privacy anchor cannot leave its target hidden by a reveal',
@@ -394,20 +411,18 @@ async function verifyPrivacyNavigation(page) {
     .locator('.site-footer')
     .getByRole('link', { name: 'الخصوصية وحدود النسخة', exact: true });
   assert.equal(await footerLink.getAttribute('href'), '#privacy-details');
-  await footerLink.click();
-  assert.equal(new URL(page.url()).hash, '#privacy-details');
-  // The supplier's privacy control opens and closes the panel in place: its
-  // name stays «الخصوصية وحدود النسخة» and its state is aria-expanded.
-  const toggle = page
-    .locator('footer.footnote')
-    .getByRole('button', { name: 'الخصوصية وحدود النسخة', exact: true });
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-  await toggle.click();
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-  await toggle.click();
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-
-  // The existing compact panel remains available during an active session.
+  // Reopening after a manual close must work even when the hash is unchanged.
+  for (let visit = 0; visit < 2; visit++) {
+    await policy.locator(':scope > summary').click();
+    assert.equal(await policy.evaluate((element) => element.open), false);
+    await footerLink.click();
+    await page.waitForSelector('#privacy-details[open] > summary:focus');
+    assert.equal(new URL(page.url()).hash, '#privacy-details');
+  }
+  await page.keyboard.press('Space');
+  assert.equal(await policy.evaluate((element) => element.open), false);
+  // The shared privacy panel remains available without duplicate controls.
+  assert.equal(await page.locator('.topbar .local-pill').count(), 1);
   const opener = page
     .locator('.topbar')
     .getByRole('button', { name: 'المعالجة على جهازك', exact: true });
@@ -1163,11 +1178,23 @@ export async function verifyBrandLanding(page) {
     1,
     'the native type selector has its visible Arabic label',
   );
-  for (const selector of ['.primary-link', '.nav-start'])
-    assert.equal(
-      await page.locator(selector).getAttribute('href'),
-      '#reconciliation-types',
-    );
+  assert.equal(
+    await page.locator('.hero-actions .primary-link').getAttribute('href'),
+    '#reconciliation-types',
+  );
+  assert.equal(
+    await page.locator('.hero-actions .quiet-link').getAttribute('href'),
+    '#how-it-works',
+  );
+  assert.equal(
+    await page
+      .locator(
+        '.nav-start, .site-nav, .hero-description, .hero-privacy, .steps',
+      )
+      .count(),
+    0,
+    'the initial page avoids duplicate navigation and premature workflow steps',
+  );
   await verifyVisiblePageTitle(page, 'the landing has one visible page title');
   assert.equal(
     await page.locator('.brand-wordmark-latin').count(),
@@ -1257,12 +1284,16 @@ export async function verifyBrandLanding(page) {
   await page.waitForFunction(
     () => document.querySelector('.document-scene')?.dataset.running === 'true',
   );
+  const details = scene.locator('.document-scene__details-trigger');
+  const close = scene.locator('.document-scene__details-close');
+  await details.click();
   const pause = scene.getByRole('button', {
     name: 'أوقف الحركة التوضيحية',
     exact: true,
   });
-  assert.equal(await pause.getAttribute('aria-pressed'), 'false');
+  assert.equal(await pause.getAttribute('aria-pressed'), null);
   await pause.click();
+  await close.click();
   await page.waitForFunction(
     () =>
       document.querySelector('.document-scene')?.dataset.running === 'false',
@@ -1270,8 +1301,8 @@ export async function verifyBrandLanding(page) {
   assert.equal(
     await scene
       .locator('.document-scene__motion-toggle')
-      .getAttribute('aria-pressed'),
-    'true',
+      .getAttribute('aria-label'),
+    'شغّل الحركة التوضيحية',
   );
   await page.waitForFunction(() => {
     const animations =
@@ -1290,9 +1321,11 @@ export async function verifyBrandLanding(page) {
     'false',
     'scrolling back never overrides the user pause',
   );
+  await details.click();
   await scene
     .getByRole('button', { name: 'شغّل الحركة التوضيحية', exact: true })
     .click();
+  await close.click();
   await page.waitForFunction(
     () => document.querySelector('.document-scene')?.dataset.running === 'true',
   );

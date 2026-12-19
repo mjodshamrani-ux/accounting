@@ -244,10 +244,6 @@ export function SourceUpload({
         select(event.dataTransfer.files);
       }}
     >
-      <div className="source-card__top" aria-hidden="true">
-        <span>{t.upload.origin[side]}</span>
-        <bdi>{side === 0 ? '01' : '02'}</bdi>
-      </div>
       <div className="source-card__art">
         {filename ? (
           <FileCheck2
@@ -260,19 +256,23 @@ export function SourceUpload({
         )}
       </div>
       <h3>{label}</h3>
-      <p className="source-card__description">
-        {filename ? <bdi>{filename}</bdi> : t.upload.description[side]}
-      </p>
+      {filename && (
+        <p className="source-card__description">
+          <bdi>{filename}</bdi>
+        </p>
+      )}
       {/* While the reader is prepared, the line keeps the room of the
           sentence that takes its place (data-reserve, drawn hidden), so the
           card does not grow when the reader is ready (UX-3). */}
       <span
-        className="source-card__state"
+        className={
+          filename || dragging || blocked || busy || !ready
+            ? 'source-card__state'
+            : 'source-card__state sr-only'
+        }
         id={stateId}
         role={blocked ? 'alert' : undefined}
-        data-reserve={
-          !blocked && !busy && !ready ? t.upload.dragOrChoose : undefined
-        }
+        data-reserve={!blocked && !busy && !ready ? t.upload.choose : undefined}
       >
         {blocked ? (
           blocked === 'busy' ? (

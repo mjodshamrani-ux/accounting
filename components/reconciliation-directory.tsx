@@ -1,21 +1,18 @@
-import { useId, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, type MouseEvent } from 'react';
 import {
   ArrowLeftRight,
-  BookOpen,
   BriefcaseBusiness,
   Building2,
   ChevronDown,
   CreditCard,
   GitCompareArrows,
-  Handshake,
   Landmark,
   NotebookTabs,
   Package,
-  ShieldCheck,
+  Info,
   Split,
   Truck,
   UsersRound,
-  WalletCards,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/context';
 import {
@@ -83,18 +80,15 @@ export function navigateToReconciliationDirectory(
 const groups = [
   {
     id: 'relationships',
-    icon: Handshake,
     domains: ['supplier', 'ar', 'intercompany'],
   },
   {
     id: 'money',
-    icon: WalletCards,
     domains: ['bank', 'clearing', 'allocation', 'gateway'],
   },
-  { id: 'books', icon: BookOpen, domains: ['gl-tb', 'tb-financial'] },
+  { id: 'books', domains: ['gl-tb', 'tb-financial'] },
   {
     id: 'operations',
-    icon: Building2,
     domains: ['stock', 'assets', 'payroll'],
   },
 ] as const;
@@ -134,91 +128,104 @@ export function ReconciliationDirectory({
   const uid = useId();
   const current = entries.find((entry) => entry.id === activeDomain);
   const Icon = icons[activeDomain];
+  const scope = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function dismiss(event: Event) {
+      if (scope.current?.open && !scope.current.contains(event.target as Node))
+        scope.current.open = false;
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, []);
   return (
     <section
       id="reconciliation-types"
       className="reconciliation-directory is-compact"
       tabIndex={-1}
-      aria-labelledby={`${uid}-label`}
+      aria-label={copy.title}
       data-domain-navigation
       dir={dir}
     >
-      <div className="directory-picker">
-        <span className="directory-session-icon" aria-hidden="true">
-          <Icon size={22} strokeWidth={1.6} />
-        </span>
-        <div className="directory-picker-field">
-          <label id={`${uid}-label`} htmlFor={`${uid}-select`}>
-            {copy.title}
-          </label>
-          <div className="directory-select-control">
-            <select
-              id={`${uid}-select`}
-              data-reconciliation-type-select
-              aria-label={copy.title}
-              aria-describedby={`${uid}-description`}
-              value={activeDomain}
-              disabled={disabled}
-              onChange={(event) => {
-                const selected = entries.find(
-                  (entry) => entry.id === event.target.value,
-                );
-                if (selected && selected.id !== activeDomain && !disabled)
-                  onSelect(selected.id);
-              }}
-            >
-              {groups.map(({ id, domains }) => (
-                <optgroup key={id} label={copy.groups[id][0]}>
-                  {domains.map((domain) => {
-                    const entry = entries.find(
-                      (candidate) => candidate.id === domain,
-                    );
-                    return entry ? (
-                      <option
-                        key={domain}
-                        value={domain}
-                        data-domain-entry={domain}
-                      >
-                        {entry.title}
-                      </option>
-                    ) : null;
-                  })}
-                </optgroup>
-              ))}
-            </select>
-            <ChevronDown size={18} aria-hidden="true" />
-          </div>
-        </div>
-        <span className="directory-note">
-          <ShieldCheck size={17} aria-hidden="true" />
-          {copy.localNote}
-        </span>
-      </div>
-      <div className="directory-selected-info">
-        {/* While the selector is closed its reason takes the description's
-            place, and each keeps the room of the other (data-reserve), so
-            the card keeps its height when the tools are ready (UX-3). */}
-        <p
-          id={`${uid}-description`}
-          data-reserve={disabled ? copy[activeDomain][0] : copy.waitingTools}
+      <div className="directory-select-control">
+        <select
+          id={`${uid}-select`}
+          data-reconciliation-type-select
+          aria-label={copy.title}
+          aria-describedby={`${uid}-description`}
+          value={activeDomain}
+          disabled={disabled}
+          onChange={(event) => {
+            const selected = entries.find(
+              (entry) => entry.id === event.target.value,
+            );
+            if (selected && selected.id !== activeDomain && !disabled)
+              onSelect(selected.id);
+          }}
         >
-          <span className="reserve-now">
-            {disabled ? waiting : copy[activeDomain][0]}
-          </span>
-        </p>
-        <details className="directory-selected-scope" key={activeDomain}>
-          <summary>
-            {copy.limits}
-            <ChevronDown size={12} aria-hidden="true" />
-          </summary>
-          <div>
-            <strong>{current?.title}</strong>
-            <p>{copy[activeDomain][1]}</p>
-            <p className="reconciliation-directory-boundary">{copy.boundary}</p>
-          </div>
-        </details>
+          {groups.map(({ id, domains }) => (
+            <optgroup key={id} label={copy.groups[id][0]}>
+              {domains.map((domain) => {
+                const entry = entries.find(
+                  (candidate) => candidate.id === domain,
+                );
+                return entry ? (
+                  <option
+                    key={domain}
+                    value={domain}
+                    data-domain-entry={domain}
+                  >
+                    {entry.title}
+                  </option>
+                ) : null;
+              })}
+            </optgroup>
+          ))}
+        </select>
+
+        {/* A native select cannot wrap its value. The visual label can, and
+            pointer events still go directly to the native control. */}
+        <div className="directory-value">
+          <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
+          {disabled ? (
+            <output>
+              <span id={`${uid}-description`}>{waiting}</span>
+            </output>
+          ) : (
+            <span aria-hidden="true">{current?.title}</span>
+          )}
+          <ChevronDown size={18} aria-hidden="true" />
+        </div>
       </div>
-      {disabled && <output className="directory-waiting">{waiting}</output>}
+      <details
+        className="directory-selected-scope"
+        key={activeDomain}
+        ref={scope}
+      >
+        <summary
+          aria-label={copy.limits}
+          title={copy.limits}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && scope.current?.open) {
+              event.preventDefault();
+              scope.current.open = false;
+            }
+          }}
+        >
+          <Info size={19} aria-hidden="true" />
+        </summary>
+        <div>
+          <strong>{current?.title}</strong>
+          <span id={disabled ? undefined : `${uid}-description`}>
+            {copy[activeDomain][0]}
+          </span>
+          <p>{copy[activeDomain][1]}</p>
+          <p className="reconciliation-directory-boundary">{copy.boundary}</p>
+        </div>
+      </details>
     </section>
   );
 }

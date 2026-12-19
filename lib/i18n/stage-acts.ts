@@ -10,9 +10,8 @@ import { typeStageRoles } from './type-stage.ts';
  * on the two acts the engine leaves for review, and the sources named as the
  * supplier workspace names its inputs.
  *
- * R1: the heading, the data label and the details' summary are the product
- * owner's approved words; the sentence of the act shown waits behind the
- * details, closed at first.
+ * The illustration's details button opens these examples on demand.
+ * The selected example stays still while the reader is in the dialog.
  */
 export type StageActId = 'names' | 'lines' | 'payments';
 export type StageAct = {
@@ -23,7 +22,7 @@ export type StageAct = {
   state: string;
   /** The engine's own reason, where it writes one. */
   reason?: string;
-  /** The live sentence under the stage. */
+  /** The explanation of this example in the dialog. */
   line: string;
 };
 
@@ -49,6 +48,7 @@ export const stageActsCopy = {
     title: 'أمثلة على تحديات التسوية',
     mark: 'بيانات افتراضية للتوضيح',
     details: 'تفاصيل المثال',
+    sources: 'مصادر التسوية',
     group: 'أمثلة على تحديات التسوية',
     relation: 'المرجع',
     acts: [
@@ -56,13 +56,13 @@ export const stageActsCopy = {
         id: 'names',
         title: 'مسميان لمرجع واحد',
         state: 'بمصدر كل سطر',
-        line: `${statement.head} في ${arStatement} و${report.head} في ${arReport}، و${statement.reference} هنا و${report.reference} هناك: يقترح تراصف أنهما عمود المرجع فتؤكد ذلك، ويقرأ المرجعين مرجعًا واحدًا، ويعرض السطرين متقابلين بمصدر كل منهما.`,
+        line: `يقترح تراصف «${statement.head}» في ${arStatement} و«${report.head}» في ${arReport} للمرجع. بعد تأكيدك، يقرأ ${statement.reference} و${report.reference} كمرجع واحد ويعرض السطرين بمصدر كل منهما.`,
       },
       {
         id: 'lines',
         title: 'فاتورة وأسطرها',
         state: 'للمراجعة',
-        line: `فاتورة واحدة في ${arReport} يقسمها ${arStatement} ثلاثة أسطر بالمرجع نفسه: يجمعها تراصف تحتها ويعرضها مجموعة بأدلتها. والمجموع المتساوي وحده لا يثبت أعضاءها، فتبقى للمراجعة.`,
+        line: `تظهر فاتورة ${arReport} في ${arStatement} على ثلاثة أسطر بالمرجع نفسه. يجمعها تراصف تحتها للمراجعة. تساوي المبالغ وحده لا يثبت أن الأسطر تخص الفاتورة.`,
       },
       {
         id: 'payments',
@@ -77,6 +77,7 @@ export const stageActsCopy = {
     title: 'Examples of reconciliation challenges',
     mark: 'Illustrative sample data',
     details: 'Example details',
+    sources: 'Reconciliation sources',
     group: 'Examples of reconciliation challenges',
     relation: 'Reference',
     acts: [
@@ -84,13 +85,13 @@ export const stageActsCopy = {
         id: 'names',
         title: 'Two names for one reference',
         state: "with each line's source",
-        line: `${statement.head} in the ${enStatement.toLowerCase()} and ${report.head} in the ${enReport.toLowerCase()}, ${statement.reference} here and ${report.reference} there: Tarasuf proposes both as the reference column for you to confirm, reads the two references as one, and shows the two lines side by side, each with its source.`,
+        line: `Tarasuf suggests “${statement.head}” in the ${enStatement.toLowerCase()} and “${report.head}” in the ${enReport.toLowerCase()} as reference columns for you to confirm. It then reads ${statement.reference} and ${report.reference} as one reference and shows each line with its source.`,
       },
       {
         id: 'lines',
         title: 'One invoice and its lines',
         state: 'for review',
-        line: `One invoice in the ${enReport.toLowerCase()} that the ${enStatement.toLowerCase()} splits into three lines with the same reference: Tarasuf gathers them under it and shows them as one group with its evidence. An equal total alone does not prove its members, so it stays for review.`,
+        line: `One invoice in the ${enReport.toLowerCase()} appears as three lines with the same reference in the ${enStatement.toLowerCase()}. Tarasuf groups them with their evidence. An equal total alone cannot prove the group is correct, so it stays for review.`,
       },
       {
         id: 'payments',

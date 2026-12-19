@@ -7,7 +7,7 @@ import odooMark from './report-marks/odoo.svg?inline';
 import dynamicsMark from './report-marks/dynamics.svg?inline';
 import daftraMark from './report-marks/daftra.svg?inline';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Info, Pause, Play, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n/context';
 import { reportCompatibilityCopy } from '@/lib/i18n/report-compatibility';
 import './report-compatibility.css';
@@ -122,21 +122,17 @@ export function ReportCompatibility() {
       )}
     </li>
   ));
-  const MotionIcon = paused ? Play : Pause;
-  const motionLabel = paused ? copy.resume : copy.pause;
   return (
     <section
       className="report-compatibility"
       dir={dir}
       aria-labelledby={heading}
     >
-      <div className="report-compatibility__heading">
-        <h2 id={heading}>{copy.title}</h2>
+      <h2 id={heading}>
         <button
           type="button"
           className="report-compatibility__info"
-          title={copy.info}
-          aria-label={copy.info}
+          title={copy.options}
           aria-haspopup="dialog"
           onClick={() => {
             dialog.current?.showModal();
@@ -144,9 +140,9 @@ export function ReportCompatibility() {
             setReading(true);
           }}
         >
-          <Info size={18} aria-hidden="true" />
+          {copy.title}
         </button>
-      </div>
+      </h2>
       <div className="report-compatibility__row">
         <div ref={viewport} className="report-compatibility__viewport">
           <div
@@ -157,15 +153,6 @@ export function ReportCompatibility() {
             <ul aria-hidden="true">{items}</ul>
           </div>
         </div>
-        <button
-          type="button"
-          className="report-compatibility__pause"
-          aria-label={motionLabel}
-          title={motionLabel}
-          onClick={() => setPaused((value) => !value)}
-        >
-          <MotionIcon size={15} aria-hidden="true" fill="currentColor" />
-        </button>
       </div>
       <dialog
         ref={dialog}
@@ -182,6 +169,14 @@ export function ReportCompatibility() {
             <X size={20} aria-hidden="true" />
           </button>
         </div>
+        <label className="report-motion">
+          <input
+            type="checkbox"
+            checked={paused}
+            onChange={(event) => setPaused(event.target.checked)}
+          />
+          {copy.pause}
+        </label>
         <p>{copy.scope}</p>
         <h3>{copy.supplier}</h3>
         {reports.map(({ product, proof }) => (
