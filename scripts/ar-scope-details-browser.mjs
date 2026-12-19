@@ -165,14 +165,10 @@ try {
         await page
           .getByRole('button', { name: 'EN English', exact: true })
           .click();
-      assert.equal(
-        (await page.locator('footer.footnote').innerText())
-          .trim()
-          .split('·')
-          .at(-1)
-          .trim(),
-        version,
-      );
+      const release = page.locator('footer.site-footer > bdi');
+      await release.waitFor({ state: 'visible' });
+      const displayedAppVersion = (await release.innerText()).trim();
+      assert.equal(displayedAppVersion, version);
       await openDomainWorkspace(page, 'ar');
       const w = page.locator('[data-ar-workspace]');
       const button = (name) => w.getByRole('button', { name, exact: true });

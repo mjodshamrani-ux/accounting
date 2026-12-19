@@ -37595,8 +37595,8 @@
     },
     {
       "path": "scripts/ar-scope-details-browser.mjs",
-      "bytes": 18205,
-      "sha256": "e3afed43586d4ae16207a7fb648b9444cd14498bec5b7b97c767c774ced9f923",
+      "bytes": 18256,
+      "sha256": "e0c7ac6c1cf19d6dd08fd4578c86dbebd57f11b7354ff640060a8a4f1d651c69",
       "kind": "text"
     },
     {
@@ -38057,8 +38057,8 @@
     },
     {
       "path": "scripts/payment-gateway-signed-browser.mjs",
-      "bytes": 14946,
-      "sha256": "9100b1ec78cc085d7bb6f50fa19de358247eba07ac42d8eaab6553390bbe3d44",
+      "bytes": 14994,
+      "sha256": "2f82f4a329e73e69d1c29fe40c549a324d8d60f25a251dcc1c9059b97101d2fb",
       "kind": "text"
     },
     {

@@ -115,9 +115,9 @@ try {
           .locator('header.topbar .language-switch')
           .getByRole('button', { name: 'EN English', exact: true })
           .click();
-      const displayedAppVersion = (
-        await page.locator('footer.footnote').innerText()
-      ).trim().split('·').at(-1)?.trim();
+      const release = page.locator('footer.site-footer > bdi');
+      await release.waitFor({ state: 'visible' });
+      const displayedAppVersion = (await release.innerText()).trim();
       assert.equal(displayedAppVersion, expectedAppVersion);
       const copy = gatewayCopy[lang];
       await openDomainWorkspace(page, 'gateway');
