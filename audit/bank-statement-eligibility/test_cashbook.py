@@ -158,12 +158,61 @@ class Cashbook(unittest.TestCase):
         self.assertEqual(amount['entries'][0]['amount'], 115000)
         self.assertEqual(amount['exercised']['precisionNotes'], 1)
 
+    def test_the_number_format_decides_what_a_cell_shows(self):
+        amount = lambda code, value='1150': dict(  # noqa: E731
+            cells={'E2': f'<c r="E2" s="1"><v>{value}</v></c>'}, xfs=('<xf/>', '<xf numFmtId="164" applyNumberFormat="1"/>'),
+            formats=('<numFmt numFmtId="164" formatCode="%s"/>' % code.replace('"', '&quot;').replace('>', '&gt;'),))
+        cases = {
+            'other-currency': (amount('"USD "0.00'), ('CURRENCY', 2)),
+            'other-sign': (amount('[$€-407]0.00'), ('CURRENCY', 2)),
+            'other-bare-sign': (amount('£0.00'), ('CURRENCY', 2)),
+            'declared-currency': (amount('"SAR "#,##0.00'), None),
+            'declared-sign': (amount('0.00 "ر.س"'), None),
+            'number-and-text': (amount('0.00;@'), None),
+            'padded': (amount('_(* #,##0.00_)'), None),
+            'repeated-character': (amount('*00.00'), ('CELL', 2)),
+            'condition': (amount('[>1000]0.00;0'), ('CELL', 2)),
+            'quoted-semicolons': (amount('";""-0.00"";"0.00;0.00', '-5'), ('CELL', 2)),
+            'general-unsigned': (amount('0.00;General', '-5'), ('CELL', 2)),
+            'two-colours': (amount('[Black][Yellow]0.00'), ('CELL', 2)),
+            'white-date': (dict(cells={'A2': f'<c r="A2" s="1"><v>{serial(date(2027, 1, 5))}</v></c>'},
+                                xfs=('<xf/>', '<xf numFmtId="164" applyNumberFormat="1"/>'),
+                                formats=('<numFmt numFmtId="164" formatCode="[White]yyyy-mm-dd"/>',)), ('CELL', 2)),
+        }
+        for name, (kw, want) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(verdict(book(name, **kw)), want)
+        # A trailing minus is a sign too: the amount is refused, not the format.
+        self.assertTrue(cashbook.transparent_numeric('0.00;0.00-', -5.0))
+
+    def test_what_covers_or_moves_the_text_is_refused(self):
+        cell = {'C2': '<c r="C2" s="1" t="inlineStr"><is><t>x</t></is></c>'}
+        font = lambda c: dict(cells=cell, fonts=('<font/>', f'<font>{c}</font>'),  # noqa: E731
+                              xfs=('<xf/>', '<xf fontId="1" applyFont="1"/>'))
+        fill = lambda f: dict(cells=cell, fills=(f'<fill>{f}</fill>',), xfs=('<xf/>', '<xf fillId="2" applyFill="1"/>'))  # noqa: E731
+        cases = {
+            'soft-gray': (font('<color rgb="FF999999"/>'), None),
+            'pale-gray': (font('<color rgb="FFAAAAAA"/>'), ('CELL', 2)),
+            'palette-gray': (font('<color indexed="22"/>'), ('CELL', 2)),
+            'palette-navy': (font('<color indexed="18"/>'), None),
+            'foreign-colour': (font('<color rgb="FFFFFFFF"/><x:color xmlns:x="urn:x" rgb="FF000000"/>'), ('CELL', 2)),
+            'bare-gray125': (fill('<patternFill patternType="gray125"/>'), None),
+            'coloured-gray125': (fill('<patternFill patternType="gray125"><fgColor rgb="FF000000"/></patternFill>'), ('CELL', 2)),
+            'fill-alignment': (dict(cells=cell, xfs=('<xf/>', '<xf><alignment horizontal="fill"/></xf>')), ('CELL', 2)),
+            'deep-indent': (dict(cells=cell, xfs=('<xf/>', '<xf><alignment indent="16"/></xf>')), ('CELL', 2)),
+        }
+        for name, (kw, want) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(verdict(book(name, **kw)), want)
+
     def test_the_table_rules(self):
         cases = {
             'hidden-sheet': (dict(state='hidden'), ('SHEET', 1)),
             'two-sheets': (dict(sheets=2), ('HEADER', 1)),
             'extra-column': (dict(cells={'G3': '<c r="G3" t="inlineStr"><is><t>note</t></is></c>'}), ('HEADER', 1)),
-            'styled-empty-column': (dict(cells={'G2': '<c r="G2" s="0"/>'}), ('HEADER', 1)),
+            'styled-empty-column': (dict(cells={'G2': '<c r="G2" s="0"/>'}), None),
+            'styled-hidden-column': (dict(cells={'G2': '<c r="G2" s="0"/>'}, cols='<col min="7" max="7" hidden="1"/>'), ('HEADER', 1)),
+            'merged-past-the-table': (dict(cells={'G2': '<c r="G2" s="0"/>'}, merges=('G2:G3',)), ('HEADER', 1)),
             'header': (dict(rows=[['Date', 'Voucher No', *ROWS[0][2:]], *ROWS[1:]]), ('HEADER', 1)),
             'empty-row': (dict(rows=[*ROWS[:2], ['', '', '', '', '', ''], *ROWS[2:]],
                                cells={'A3': '<c r="A3" t="inlineStr"><is><t></t></is></c>'}), ('ROW', 3)),
@@ -175,7 +224,7 @@ class Cashbook(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(verdict(book(name, **kw)), want)
 
-    def test_a_hidden_row_reads_and_is_noted_while_the_decision_is_open(self):
+    def test_a_hidden_row_is_refused(self):
         path = book('hidden-row', rows=ROWS)
         with zipfile.ZipFile(path) as z:
             parts = {n: z.read(n) for n in z.namelist()}
@@ -183,9 +232,7 @@ class Cashbook(unittest.TestCase):
         with zipfile.ZipFile(path, 'w') as z:
             for n, b in parts.items():
                 z.writestr(n, b)
-        r = cashbook.check(path)
-        self.assertIsNone(r['refused'])
-        self.assertEqual(r['notes'], {'hiddenRows': [3]})
+        self.assertEqual(verdict(path), ('SHEET', 3))
 
     def test_core_properties_as_exceljs_reads_them(self):
         default = (f'<?xml version="1.0"?><coreProperties xmlns="{CP}" xmlns:dc="{DC}">'

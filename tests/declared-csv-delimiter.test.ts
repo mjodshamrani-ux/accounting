@@ -4,6 +4,7 @@ import { declaredDelimiter } from '../lib/reconciliation/declared-csv-delimiter.
 import { gatewayCSV } from '../lib/reconciliation/payment-gateway-csv.ts';
 import { stockCSV } from '../lib/reconciliation/inventory-register-csv.ts';
 import { assetCSV } from '../lib/reconciliation/fixed-assets-csv.ts';
+import { assetSectionsCSV } from '../lib/reconciliation/fixed-assets-sections-io.ts';
 import { payrollCSV } from '../lib/reconciliation/payroll-csv.ts';
 
 const readers = [
@@ -204,3 +205,14 @@ for (const { name, read, csvCode, limitCode } of readers) {
     });
   });
 }
+
+void test('the asset sections family keeps the comma its contract fixes', () => {
+  assert.deepEqual(assetSectionsCSV(encode('a;b\n1,2\n')), [
+    ['a;b'],
+    ['1', '2'],
+  ]);
+  assert.deepEqual(assetSectionsCSV(encode('a\tb\n"1;2",3\n')), [
+    ['a\tb'],
+    ['1;2', '3'],
+  ]);
+});

@@ -65,7 +65,7 @@ export function assetSectionsReadCode(
 export function assetSectionsCSV(original: ArrayBuffer): string[][] {
   if (!original.byteLength) refuseAssetSections('SOURCE');
   try {
-    return assetCSV(original);
+    return assetCSV(original, ',');
   } catch (error) {
     return refuseAssetSections(assetSectionsReadCode(error, original));
   }

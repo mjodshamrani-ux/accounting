@@ -180,6 +180,7 @@ const mutations = [
   {"name": "display65-delimiter-ignored-payment-gateway", "file": "lib/reconciliation/payment-gateway-csv.ts", "changes": [["if (c === delimiter) {", "if (c === ',') {"]]},
   {"name": "display65-delimiter-ignored-inventory-register", "file": "lib/reconciliation/inventory-register-csv.ts", "changes": [["if (c === delimiter) {", "if (c === ',') {"]]},
   {"name": "display65-delimiter-ignored-fixed-assets", "file": "lib/reconciliation/fixed-assets-csv.ts", "changes": [["if (c === delimiter) {", "if (c === ',') {"]]},
+  {"name": "display65-delimiter-guessed-asset-sections", "file": "lib/reconciliation/fixed-assets-sections-io.ts", "changes": [["return assetCSV(original, ',');", "return assetCSV(original);"]]},
   {"name": "display65-delimiter-ignored-payroll", "file": "lib/reconciliation/payroll-csv.ts", "changes": [["if (c === delimiter) {", "if (c === ',') {"]]},
   {"name": "display65-currency-sign-ignored", "file": "lib/reconciliation/scope-labels.ts", "changes": [["sign.test(shown) && !codes.includes(declared)", "false"]]},
   {"name": "display65-currency-effective-format-ignored", "file": "lib/reconciliation/scope-labels.ts", "changes": [["sheet.numericDisplayFormats?.[address] ?? (cell ? [cell.format] : [])", "(cell ? [cell.format] : [])"]]},

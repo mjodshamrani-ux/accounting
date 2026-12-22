@@ -24,6 +24,7 @@ from xml.dom import minidom
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = {
@@ -31,6 +32,7 @@ SOURCES = {
     'io': ROOT / 'lib/reconciliation/io.ts',
     'display': ROOT / 'lib/reconciliation/xlsx-display.ts',
     'namespaces': ROOT / 'lib/reconciliation/xlsx-namespaces.ts',
+    'labels': ROOT / 'lib/reconciliation/scope-labels.ts',
 }
 HEADERS = ['Date', 'Voucher', 'Description', 'Reference', 'Receipts', 'Payments']
 DECIMALS = {'SAR': 2, 'USD': 2, 'EUR': 2, 'GBP': 2, 'AED': 2, 'QAR': 2, 'EGP': 2,
@@ -57,14 +59,31 @@ DISPLAY_FORMATS = {0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9
 # ExcelJS's built-in formats (lib/xlsx/defaultnumformats.js), which decide
 # whether it reads a number as a date.
 EXCELJS_FORMATS = dict(DISPLAY_FORMATS)
+DISPLAY_FORMATS.update({14: 'mm-dd-yy', 15: 'd-mmm-yy',
+                        41: r'_(* #,##0_);_(* \(#,##0\);_(* "-"_);_(@_)',
+                        43: r'_(* #,##0.00_);_(* \(#,##0.00\);_(* "-"??_);_(@_)'})
 EXCELJS_FORMATS.update({14: 'mm-dd-yy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy',
                         18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss',
                         22: 'm/d/yy "h":mm', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mmss.0',
                         48: '##0.0E+0'})
 THEME_SLOTS = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4',
                'accent5', 'accent6', 'hlink', 'folHlink']
-INDEXED = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF',
-           '000000', 'FFFFFF']
+INDEXED = (
+    '000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF '
+    '800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF '
+    '000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 '
+    '3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333'
+).split()
+# The namespaces xlsx-display.ts reads; a tag outside its part's own is passed over.
+OFFICE = {'', MAIN, 'http://purl.oclc.org/ooxml/spreadsheetml/main',
+          'http://schemas.openxmlformats.org/drawingml/2006/main', 'http://purl.oclc.org/ooxml/drawingml/main',
+          'http://schemas.openxmlformats.org/package/2006/relationships'}
+# scope-labels.ts currencySigns: a sign in a number format and what it can stand for.
+SIGNS = [(r'\$', 'USD AUD CAD NZD SGD HKD TWD MXN ARS CLP COP BRL UYU DOP JMD TTD BND FJD NAD BBD BSD BMD '
+                 'BZD KYD GYD LRD SBD SRD XCD'),
+         ('€', 'EUR'), ('£', 'GBP EGP SDG SSP SYP LBP GIP FKP SHP'), ('¥', 'JPY CNY'), ('₹', 'INR'), ('₩', 'KRW'),
+         (r'ر\.س', 'SAR'), (r'د\.إ', 'AED'), (r'د\.ك', 'KWD'), (r'ر\.ق', 'QAR'), (r'د\.ب', 'BHD'),
+         (r'ر\.ع', 'OMR'), (r'ج\.م', 'EGP'), ('\u20c1', 'SAR'), ('\ufdfc', 'SAR QAR OMR YER IRR')]
 MAX_FILE = 8 * 1024 * 1024
 MAX_TEXT = 4096
 PRECISION_NOTE = 'precision'
@@ -81,18 +100,36 @@ def drift():
                   "(name === 'Receipts' || name === 'Payments') &&",
                   'recorded(1);', 'recorded(at);',
                   "if (receipt > 0 === payment > 0)",
-                  "if (!voucher || vouchers.has(voucher))"],
-        'io': ["if (sections.length > 4) return false;",
-               "return /^(?:#*0+|#{1,3},##0)(?:\\.[0#]+)?$/.test(section);",
+                  "if (!voucher || vouchers.has(voucher))",
+                  "...(sheet.hiddenRows.includes(at) ? ['hidden row'] : []),",
+                  "if (currencyDisplayConflict(sheet, at, column - 1, currency))"],
+        'io': ["if (sections.length > 4 || shown.length > 1) return false;",
+               "const negative = value < 0 && numberFormatSections(format).length > 1;",
+               "shown[0].replace(/_.|\\*[ \\u00a0]/gu, '')",
+               "JPY|QAR|BHD|OMR|EGP|\\u20c1|\\ufdfc|(?:ر\\.[سقع]|د\\.[إكب]|ج\\.م)\\.?)$/i",
+               "return /^(?:general|(?:#*0+|#{1,3},##0)(?:\\.[0#]+)?)$/i.test(section);",
                "if (/^0+$/.test(format) && Number.isInteger(value)) {",
-               "if (sections.length < 4) return true;",
+               "if (shownFormatSections(format, undefined).length > 4) return false;",
+               "/_.|\\*[ \\u00a0]|\\\\ |\"\\s*\"|\\[\\$-[^\\]]*\\]/gu, '')",
+               "value instanceof Date ? 1 : value,",
+               "while (columnCount > lastFilled && !sheet.getColumn(columnCount).hidden)",
                "(!Number.isFinite(value) || Math.abs(value) >= 1e15)",
                "/^0{2,}$/.test(cell.numFmt) &&",
                "workbook.worksheets.length > MAX_SHEETS"],
-        'display': ["(Math.max(fore, back) + 0.05) / (Math.min(fore, back) + 0.05) >= 3",
+        'display': ["(Math.max(fore, back) + 0.05) / (Math.min(fore, back) + 0.05) >= 2.4",
                     "info?.cellStyles.get(address) ??\n      info?.rowStyles.get(row) ??\n      info?.columnStyles.get(column) ??\n      0",
-                    "if (fill.pattern !== 'none' && fill.pattern !== 'gray125') {",
-                    "/\\[(Black|White|Blue|Cyan|Green|Magenta|Red|Yellow|Color\\d+)\\]/i"],
+                    "(fill.pattern === 'gray125' && !fill.fgColor && !fill.bgColor);",
+                    "/\\[(Black|White|Blue|Cyan|Green|Magenta|Red|Yellow|Color\\d+)\\]/gi",
+                    "argb: !second && colors[match[1].toLowerCase()]",
+                    "(a.horizontal === 'fill' || Number(a.indent ?? 0) > 15) &&",
+                    "return tag.uri === own;",
+                    "if (tag.local !== 'alpha' || val !== '100000')",
+                    "if (kind === 'styles' && path !== 'xl/styles.xml')"],
+        'labels': ["const CONDITION = /^(?:\\[[^\\]]*\\])*\\[[<>=]/;",
+                   "format.match(/\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.|[_*].|./gu)",
+                   "return sections.length > 3 || holdsText(last) ? last : undefined;",
+                   "/\"([^\"]*)\"|\\[\\$([^\\]-]*)(?:-[^\\]]*)?\\]|[\\\\*](.)|_.|\\[[^\\]]*\\]|(.)/gu,",
+                   "[/\\ufdfc/, ['SAR', 'QAR', 'OMR', 'YER', 'IRR']],"],
         'namespaces': ["if (decimalIdentity(raw) !== decimalIdentity(String(Number(raw))))",
                        "return known && renamed;"],
     }
@@ -142,17 +179,69 @@ def decimal_identity(text):
     return f"{'-' if negative else ''}{trimmed}e{exponent}"
 
 
+def format_sections(fmt):
+    """scope-labels.ts formatSections: split at the semicolons Excel splits at."""
+    sections = ['']
+    for token in re.findall(r'"[^"]*"|\[[^\]]*\]|\\.|[_*].|.', fmt):
+        if token == ';':
+            sections.append('')
+        else:
+            sections[-1] += token
+    return sections
+
+
+def holds_text(section):
+    return '@' in re.sub(r'"[^"]*"|\[[^\]]*\]|[_*\\].', '', section)
+
+
+def number_sections(fmt):
+    """scope-labels.ts numberFormatSections."""
+    sections = format_sections(fmt)
+    return sections[:-1] if 1 < len(sections) < 4 and holds_text(sections[-1]) else sections
+
+
+def shown_sections(fmt, value):
+    """scope-labels.ts shownFormatSections."""
+    sections = format_sections(fmt)
+    if value is None or any(re.match(r'(?:\[[^\]]*\])*\[[<>=]', s) for s in sections):
+        return sections
+    numbers = len(number_sections(fmt))
+    return [sections[1 if value < 0 and numbers > 1 else 2 if value == 0 and numbers > 2 else 0]]
+
+
+def text_section(fmt):
+    """scope-labels.ts textFormatSection."""
+    sections = format_sections(fmt)
+    return sections[-1] if len(sections) > 3 or holds_text(sections[-1]) else None
+
+
+def currency_conflict(fmt, value, currency):
+    """scope-labels.ts currencyDisplayConflict, on the one format a cell shows."""
+    for section in shown_sections(fmt, value):
+        if section in ('', 'General'):
+            continue
+        for m in re.finditer(r'"([^"]*)"|\[\$([^\]-]*)(?:-[^\]]*)?\]|[\\*](.)|_.|\[[^\]]*\]|(.)', section):
+            shown = re.sub('[\u061c\u200e\u200f]', '', next((g for g in m.groups() if g is not None), ''))
+            if any(re.search(sign, shown) and currency not in codes.split() for sign, codes in SIGNS):
+                return True
+            for word in re.findall(r'\b[a-z]{3}\b', shown, re.I | re.A):
+                code = word.upper()
+                if (m.group(2) is not None or code in DECIMALS or word == code) and code != currency:
+                    return True
+    return False
+
+
 def transparent_numeric(fmt, value):
     """io.ts transparentNumericFormat."""
     if not fmt or re.fullmatch(r'general', fmt, re.I):
         return True
-    sections = fmt.split(';')
-    if len(sections) > 4:
+    shown = shown_sections(fmt, value)
+    if len(format_sections(fmt)) > 4 or len(shown) > 1:
         return False
-    index = 1 if value < 0 and len(sections) > 1 else 2 if value == 0 and len(sections) > 2 else 0
-    section = re.sub(r'_.|\*.', '', sections[index])
+    negative = value < 0 and len(number_sections(fmt)) > 1
+    section = re.sub(r'_.|\*[ \u00a0]', '', shown[0])
     currency = lambda s: re.fullmatch(  # noqa: E731
-        r'(?:[$€£¥₹₩]|SAR|USD|EUR|GBP|AED|KWD|JPY|ر\.س\.?|د\.إ\.?|د\.ك\.?)',
+        r'(?:[$€£¥₹₩]|SAR|USD|EUR|GBP|AED|KWD|JPY|QAR|BHD|OMR|EGP|\u20c1|\ufdfc|(?:ر\.[سقع]|د\.[إكب]|ج\.م)\.?)',
         re.sub('[‎‏؜]', '', s).strip(), re.I) is not None
     understood = [True]
 
@@ -160,7 +249,7 @@ def transparent_numeric(fmt, value):
         lit = m.group(1)
         if not lit.strip():
             return ''
-        if value == 0 and lit == '-':
+        if value == 0 and lit.strip() == '-':
             return '-'
         if not currency(lit):
             understood[0] = False
@@ -180,18 +269,18 @@ def transparent_numeric(fmt, value):
     section = re.sub(r'[$€£¥₹₩\s]', '', section)
     if not understood[0] or re.search(r'["\\\[\]%]', section):
         return False
-    if re.fullmatch(r'general', section, re.I):
-        return True
     if value == 0 and re.fullmatch(r'-\?*', section):
         return True
-    if index == 1:
+    if negative:
         if section.startswith('-'):
             section = section[1:]
+        elif section.endswith('-'):
+            section = section[:-1]
         elif section.startswith('(') and section.endswith(')'):
             section = section[1:-1]
         else:
             return False
-    return re.fullmatch(r'(?:#*0+|#{1,3},##0)(?:\.[0#]+)?', section) is not None
+    return re.fullmatch(r'(?:general|(?:#*0+|#{1,3},##0)(?:\.[0#]+)?)', section, re.I) is not None
 
 
 def numeric_reference(fmt, value):
@@ -208,12 +297,12 @@ def numeric_reference(fmt, value):
 
 def transparent_text(fmt):
     """io.ts transparentTextFormat."""
-    sections = fmt.split(';')
-    if len(sections) < 4:
-        return True
-    if len(sections) != 4:
+    if len(format_sections(fmt)) > 4:
         return False
-    s = re.sub(r'_.|\*.', '', sections[3])
+    section = text_section(fmt)
+    if section is None:
+        return True
+    s = re.sub(r'_.|\*[ \u00a0]|\\ |"\s*"|\[\$-[^\]]*\]', '', section)
     return re.sub(r'\[(?:Black|Blue|Cyan|Green|Magenta|Red|Yellow)\]', '', s, flags=re.I).strip() == '@'
 
 
@@ -256,7 +345,24 @@ def ns(tag):
 
 
 def attrs(el):
-    return {local(k): v for k, v in el.attrib.items()}
+    """The attributes Excel reads: those without a namespace, and r:id."""
+    return {local(k): v for k, v in el.attrib.items() if ns(k) in ('', OFFICE_REL)}
+
+
+def own_part(data):
+    """xlsx-display.ts ownTags: the part without what is outside its root's namespace."""
+    root = ET.fromstring(data)
+    if ns(root.tag) not in OFFICE:
+        raise Refused('XLSX', 0, 'a display part in another namespace')
+    stack = [root]
+    while stack:
+        el = stack.pop()
+        for child in list(el):
+            if ns(child.tag) == ns(root.tag):
+                stack.append(child)
+            else:
+                el.remove(child)
+    return root
 
 
 class Refused(Exception):
@@ -298,12 +404,22 @@ class Display:
     def __init__(self, z):
         self.theme, self.indexed, self.fonts, self.fills = {}, [], [], []
         self.xfs, self.bases, self.formats = [], [], dict(DISPLAY_FORMATS)
-        self.dxfs = []
+        self.dxfs, self.displaced = [], []
         names = set(z.namelist())
-        if 'xl/theme/theme1.xml' not in names:
+        theme_path = 'xl/theme/theme1.xml'
+        for e in own_part(z.read('xl/_rels/workbook.xml.rels')).iter():
+            a = attrs(e)
+            kind = re.search(r'/(theme|styles)$', a.get('Type', '')) if local(e.tag) == 'Relationship' else None
+            if kind:
+                target = unquote(urlsplit(urljoin('https://xlsx.invalid/xl/workbook.xml', a['Target'])).path)[1:]
+                if kind[1] == 'styles' and target != 'xl/styles.xml':
+                    raise Refused('XLSX', 0, 'styles in another place')
+                if kind[1] == 'theme':
+                    theme_path = target
+        if theme_path not in names:
             self.theme = {0: 'FFFFFF', 1: '000000'}
         else:
-            root = ET.fromstring(z.read('xl/theme/theme1.xml'))
+            root = own_part(z.read(theme_path))
             for scheme in root.iter():
                 if local(scheme.tag) != 'clrScheme':
                     continue
@@ -314,9 +430,13 @@ class Display:
                                 a = attrs(c)
                                 self.theme[THEME_SLOTS.index(local(slot.tag))] = (
                                     a.get('lastClr') if local(c.tag) == 'sysClr' else a.get('val'))
+                                # A change of the colour is not computed.
+                                if any(local(t.tag) != 'alpha' or attrs(t).get('val') != '100000'
+                                       for t in c.iter() if t is not c):
+                                    self.theme[THEME_SLOTS.index(local(slot.tag))] = '[unsupported]'
         self.styled = 'xl/styles.xml' in names
         if self.styled:
-            root = ET.fromstring(z.read('xl/styles.xml'))
+            root = own_part(z.read('xl/styles.xml'))
             for child in root:
                 name = local(child.tag)
                 if name == 'fonts':
@@ -337,11 +457,17 @@ class Display:
                                 for q in p:
                                     if local(q.tag) == 'fgColor':
                                         fill['fgColor'] = attrs(q)
+                                    if local(q.tag) == 'bgColor':
+                                        fill['bgColor'] = attrs(q)
                             if local(p.tag) == 'gradientFill':
                                 fill = {'type': 'gradient'}
                         self.fills.append(fill)
                 if name == 'cellXfs':
                     self.xfs = [attrs(x) for x in child if local(x.tag) == 'xf']
+                    # Content repeated across the cell, or pushed out of it.
+                    self.displaced = [any(local(p.tag) == 'alignment' and (
+                        attrs(p).get('horizontal') == 'fill' or float(attrs(p).get('indent', 0)) > 15) for p in x)
+                        for x in child if local(x.tag) == 'xf']
                 if name == 'cellStyleXfs':
                     self.bases = [attrs(x) for x in child if local(x.tag) == 'xf']
                 if name == 'numFmts':
@@ -354,9 +480,9 @@ class Display:
                             self.indexed.append(attrs(x).get('rgb'))
                 if name == 'dxfs':
                     self.dxfs = list(child)
-        self.styles = [self._raw(xf) for xf in self.xfs]
+        self.styles = [self._raw(xf, moved) for xf, moved in zip(self.xfs, self.displaced)]
 
-    def _raw(self, xf):
+    def _raw(self, xf, displaced):
         base = self.bases[int(xf.get('xfId', 0))] if int(xf.get('xfId', 0)) < len(self.bases) else None
         off = lambda k: xf.get(k) in ('0', 'false')  # noqa: E731
         font_id = int((base or {}).get('fontId', 0)) if off('applyFont') else int(xf.get('fontId', (base or {}).get('fontId', 0)))
@@ -367,7 +493,7 @@ class Display:
         fmt = self.formats.get(fmt_id, '[unsupported]')
         any_off = off('applyFont') or off('applyFill') or off('applyNumberFormat')
         return {'font': font, 'fill': fill, 'format': fmt,
-                'valid': font is not None and fill is not None and (not any_off or base is not None)}
+                'valid': not displaced and font is not None and fill is not None and (not any_off or base is not None)}
 
     def effective(self, sheet, row, column, ref):
         index = sheet['cellStyles'].get(ref, sheet['rowStyles'].get(row, sheet['columnStyles'].get(column, 0)))
@@ -421,7 +547,8 @@ class Display:
         if fill:
             if fill.get('type') != 'pattern':
                 return False
-            if fill['pattern'] not in ('none', 'gray125'):
+            if fill['pattern'] != 'none' and (
+                    fill['pattern'] != 'gray125' or 'fgColor' in fill or 'bgColor' in fill):
                 if fill['pattern'] != 'solid':
                     return False
                 color = self.rgb(fill.get('fgColor'), background)
@@ -432,23 +559,17 @@ class Display:
         back = self.luminance(background)
         if fore is None or back is None:
             return False
-        return (max(fore, back) + 0.05) / (min(fore, back) + 0.05) >= 3
+        return (max(fore, back) + 0.05) / (min(fore, back) + 0.05) >= 2.4
 
     @staticmethod
     def format_font(font, fmt, value):
-        sections = (fmt or '').split(';')
-        if isinstance(value, float):
-            i = 1 if value < 0 and len(sections) > 1 else 2 if value == 0 and len(sections) > 2 else 0
-            section = sections[i]
-        else:
-            section = sections[0] if len(sections) == 1 and '@' in sections[0] else (
-                sections[3] if len(sections) > 3 else None)
-        m = re.search(r'\[(Black|White|Blue|Cyan|Green|Magenta|Red|Yellow|Color\d+)\]', section or '', re.I)
-        if not m:
+        section = ''.join(shown_sections(fmt or '', value)) if isinstance(value, float) else text_section(fmt or '')
+        found = re.findall(r'\[(Black|White|Blue|Cyan|Green|Magenta|Red|Yellow|Color\d+)\]', section or '', re.I)
+        if not found:
             return font
         names = {'black': '000000', 'white': 'FFFFFF', 'blue': '0000FF', 'cyan': '00FFFF',
                  'green': '00FF00', 'magenta': 'FF00FF', 'red': 'FF0000', 'yellow': 'FFFF00'}
-        name = names.get(m.group(1).lower())
+        name = names.get(found[0].lower()) if len(found) == 1 else None
         return {**(font or {}), 'color': {'rgb': f'FF{name}' if name else '[unsupported]'}}
 
 
@@ -500,7 +621,7 @@ def read_workbook(path, renamed_core=True):
              'columnStyles': {}, 'hiddenColumns': set(), 'zeroColumns': set(), 'positiveColumns': set(),
              'zeroDefaultColumns': False, 'hideZeros': False, 'hiddenRows': [], 'merges': [],
              'conditional': []}
-    cells, row_count, column_count = {}, 0, 0
+    cells, row_count, column_count, filled = {}, 0, 0, 0
     for e in root.iter():
         name, a = local(e.tag), attrs(e)
         if name == 'sheetFormatPr':
@@ -533,12 +654,18 @@ def read_workbook(path, renamed_core=True):
             v = next((x.text for x in e if local(x.tag) == 'v'), None)
             f = next((x for x in e if local(x.tag) == 'f'), None)
             inline = next((x for x in e if local(x.tag) == 'is'), None)
+            if v is not None or f is not None or inline is not None:
+                filled = max(filled, c)
             cells[(r, c)] = {'t': a.get('t', 'n'), 'v': v, 'f': f is not None, 'is': inline, 's': a.get('s')}
         if name == 'mergeCell':
             first, _, last = a['ref'].partition(':')
             sheet['merges'].append((address(first), address(last or first)))
+            filled = max(filled, address(last or first)[1])
         if name == 'conditionalFormatting':
             sheet['conditional'].append(a.get('sqref', ''))
+    # Style alone past the table adds no column, unless that column is hidden.
+    while column_count > filled and column_count not in sheet['hiddenColumns']:
+        column_count -= 1
     return {'sheets': 1, 'z': z, 'display': display, 'sheet': sheet, 'cells': cells, 'shared': shared,
             'rows': row_count, 'columns': column_count, 'date1904': date1904, 'exercised': exercised}
 
@@ -590,7 +717,7 @@ def issues_of(book, r, c):
     kind, value = value_of(book, cell, numfmt) if cell else ('null', None)
     effective = display.effective(sheet, r, c, ref)
     fmt = effective['format'] if effective['format'] is not None else (numfmt or '')
-    font = display.format_font(effective['font'], fmt, value if kind == 'number' else None)
+    font = display.format_font(effective['font'], fmt, value if kind == 'number' else 1.0 if kind == 'date' else None)
     if kind != 'null':
         if c in sheet['zeroColumns'] or c in sheet['hiddenColumns'] or (
                 sheet['zeroDefaultColumns'] and c not in sheet['positiveColumns']):
@@ -644,7 +771,7 @@ def issues_of(book, r, c):
         text = 'true' if value else 'false'
     if re.search('[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]', text) or len(text) > MAX_TEXT:
         raise Refused('XLSX', r, 'cell text the reader refuses')
-    return issues, reference, text, kind
+    return issues, reference, text, kind, (fmt, value)
 
 
 def check(path, currency='SAR', typed_amounts=True, renamed_core=True):
@@ -664,14 +791,14 @@ def check(path, currency='SAR', typed_amounts=True, renamed_core=True):
                 grid[(r, c)] = issues_of(book, r, c)
         if [grid[(1, c)][2].strip() for c in range(1, 7)] != HEADERS:
             raise Refused('HEADER', 1, 'the first row must be the declared headers in order')
-        if book['sheet']['hiddenRows']:
-            out['notes']['hiddenRows'] = sorted(book['sheet']['hiddenRows'])
 
         def recorded(at):
+            if at in book['sheet']['hiddenRows']:
+                raise Refused('SHEET', at, 'hidden row')
             if book['sheet']['hidden']:
                 raise Refused('SHEET', at, 'hidden sheet')
             for k, name in enumerate(HEADERS):
-                issues, reference, _, _ = grid[(at, k + 1)]
+                issues, reference = grid[(at, k + 1)][:2]
                 found = issues + (reference if name in ('Voucher', 'Reference') else [])
                 found = [i for i in found if not (name in ('Receipts', 'Payments') and i == PRECISION_NOTE)]
                 if found:
@@ -692,6 +819,8 @@ def check(path, currency='SAR', typed_amounts=True, renamed_core=True):
                 if not s:
                     return 0
                 numeric = grid[(at, c)][3] == 'number'
+                if numeric and currency_conflict(*grid[(at, c)][4], currency):
+                    raise Refused('CURRENCY', at, f'{name}: a number format in another currency')
                 if numeric:
                     used['typedAmounts'] += 1
                     used['precisionNotes'] += PRECISION_NOTE in grid[(at, c)][0]

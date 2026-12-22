@@ -59,7 +59,7 @@ await add('ok-typed-dates', (ws) => { for (const [r, d] of [['A2', 5], ['A3', 6]
 await add('ok-builtin-date-14', (ws) => { ws.getCell('A2').value = new Date(Date.UTC(2027, 0, 5)); ws.getCell('A2').numFmt = 'mm-dd-yy'; });
 await add('ok-amount-lexeme', (ws) => { ws.getCell('E2').value = 1150; }, lexeme('E2', '1149.9999999999999'));
 await add('ok-core-default-namespace', () => {}, core(`<?xml version="1.0" encoding="UTF-8"?><coreProperties xmlns="${CP}" xmlns:dc="${D}" xmlns:dcterms="${T}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>synthetic</dc:creator><lastModifiedBy>synthetic</lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">2027-01-31T12:00:00Z</dcterms:created></coreProperties>`));
-await add('ok-hidden-row', (ws) => (ws.getRow(3).hidden = true));
+await add('sheet-hidden-row', (ws) => (ws.getRow(3).hidden = true));
 await add('ok-padded-reference', (ws) => { ws.getCell('D3').value = 17; ws.getCell('D3').numFmt = '000000'; });
 await add('ok-theme-dark-font', (ws) => (ws.getCell('C2').font = { bold: true, color: { theme: 1 } }));
 await add('ok-light-fill', (ws) => { ws.getCell('C2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF99' } }; });
@@ -95,7 +95,7 @@ await add('sheet-hidden', (ws) => (ws.state = 'hidden'));
 await add('header-two-sheets', (_, wb) => wb.addWorksheet('Notes').addRow(['synthetic']));
 await add('header-extra-column', (ws) => (ws.getCell('G3').value = 'note'));
 await add('header-typo', (ws) => (ws.getCell('B1').value = 'Voucher No'));
-await add('header-styled-empty-g', (ws) => (ws.getCell('G2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF99' } }));
+await add('ok-styled-empty-g', (ws) => (ws.getCell('G2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF99' } }));
 await add('row-empty', (ws) => { ws.spliceRows(3, 0, []); ws.getCell('A3').value = ''; });
 await add('voucher-repeated', (ws) => (ws.getCell('B4').value = 'RV-1'));
 await add('date-invalid', (ws) => (ws.getCell('A3').value = '2027-02-30'));
@@ -105,6 +105,31 @@ await add('xlsx-core-unknown-default', () => {}, core(`<?xml version="1.0" encod
 await add('xlsx-core-unknown-literal', () => {}, core(`<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="${CP}" xmlns:dc="${D}"><dc:creator>synthetic</dc:creator><cp:appVersion>1</cp:appVersion></cp:coreProperties>`));
 await add('ok-core-unclosed', () => {}, core(`<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="${CP}"><cp:lastModifiedBy>`));
 await add('xlsx-doctype', () => {}, sheetXml((s) => s.replace('?>', '?><!DOCTYPE worksheet>')));
+// The display rules of 0.4.66, one case each.
+const amount = (numFmt, value = 1150) => (ws) => { ws.getCell('E2').value = value; ws.getCell('E2').numFmt = numFmt; };
+const part = (name, f) => async (zip) => {
+  const before = await zip.file(name).async('string'), after = f(before);
+  if (after === before) throw Error('the planted XML edit did not apply');
+  zip.file(name, after);
+};
+await add('currency-other', amount('"USD "0.00'));
+await add('currency-sign', amount('[$€-407]0.00'));
+await add('ok-currency-declared', amount('"SAR "#,##0.00'));
+await add('ok-soft-gray', (ws) => (ws.getCell('C2').font = { color: { argb: 'FF999999' } }));
+await add('ok-accounting-43', amount('_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)'));
+await add('ok-number-and-text', amount('0.00;@'));
+await add('ok-text-language-tag', (ws) => (ws.getCell('C2').numFmt = '[$-409]@'));
+await add('cell-quoted-semicolons', amount('";""-0.00"";"0.00;0.00', -5));
+await add('cell-general-unsigned', amount('0.00;General', -5));
+await add('cell-condition', amount('[>1000]0.00;0'));
+await add('cell-repeated-character', amount('*00.00'));
+await add('cell-two-colours', amount('[Black][Yellow]0.00'));
+await add('cell-white-date', (ws) => { ws.getCell('A2').value = new Date(Date.UTC(2027, 0, 5)); ws.getCell('A2').numFmt = '[White]yyyy-mm-dd'; });
+await add('cell-pattern-over-text', (ws) => (ws.getCell('C2').fill = { type: 'pattern', pattern: 'gray125', fgColor: { argb: 'FF000000' } }));
+await add('cell-fill-alignment', (ws) => (ws.getCell('C2').alignment = { horizontal: 'fill' }));
+await add('header-styled-hidden-g', (ws) => { ws.getCell('G2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF99' } }; ws.getColumn(7).hidden = true; });
+await add('cell-foreign-colour', (ws) => (ws.getCell('C2').font = { color: { argb: 'FFFFFFFF' } }), part('xl/styles.xml', (s) => s.replace('<color rgb="FFFFFFFF"/>', '<color rgb="FFFFFFFF"/><x:color xmlns:x="http://schemas.openxmlformats.org/drawingml/2006/main" rgb="FF000000"/>')));
+await add('xlsx-styles-elsewhere', () => {}, part('xl/_rels/workbook.xml.rels', (s) => s.replace('"styles.xml"', '"styles2.xml"')));
 await add('limit-conditional-format', (ws) => ws.addConditionalFormatting({ ref: 'E2:E4', rules: [{ type: 'cellIs', operator: 'greaterThan', formulae: [1000], style: { font: { bold: true } }, priority: 1 }] }));
 
 async function product(path) {

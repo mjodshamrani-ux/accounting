@@ -5,7 +5,8 @@ Each mutant removes or weakens one rule copied from the product's cashbook
 path (G16): typed amounts, the precision note kept to the amount columns,
 reference notes, a hidden sheet, the contrast threshold, hidden columns,
 formulas, merges, numbers that lose digits, hidden zeros, rich-text runs,
-number and text formats, Excel errors, core properties left out or
+number and text formats, the currency a format names, what covers or moves
+the text, hidden rows, style past the table, Excel errors, core properties left out or
 refused, dates read as numbers, the table's width, the header row's own
 issues and the empty row. The tool is copied with the mutant into a
 temporary tree that links the repository's sources and the sealed packages
@@ -25,7 +26,22 @@ MUTANTS = {
     'precision-refused': ("not (name in ('Receipts', 'Payments') and i == PRECISION_NOTE)", "True"),
     'reference-notes-ignored': ("(reference if name in ('Voucher', 'Reference') else [])", "[]"),
     'hidden-sheet-ignored': ("            if book['sheet']['hidden']:", "            if False:"),
-    'contrast-threshold-off': ("(min(fore, back) + 0.05) >= 3", "(min(fore, back) + 0.05) >= 1"),
+    'contrast-threshold-off': ("(min(fore, back) + 0.05) >= 2.4", "(min(fore, back) + 0.05) >= 1"),
+    'contrast-threshold-old': ("(min(fore, back) + 0.05) >= 2.4", "(min(fore, back) + 0.05) >= 3"),
+    'hidden-row-allowed': ("            if at in book['sheet']['hiddenRows']:", "            if False:"),
+    'currency-ignored': ("                if numeric and currency_conflict(", "                if False and currency_conflict("),
+    'currency-sign-ignored': ("            if any(re.search(sign, shown) and", "            if any(False and"),
+    'style-counts-as-column': ("    while column_count > filled and", "    while False and"),
+    'hidden-style-dropped': (" and column_count not in sheet['hiddenColumns']:", ":"),
+    'merge-not-counted': ("            filled = max(filled, address(last or first)[1])\n", ""),
+    'condition-ignored': ("len(format_sections(fmt)) > 4 or len(shown) > 1:", "len(format_sections(fmt)) > 4:"),
+    'quotes-split': ("""    for token in re.findall(r'"[^"]*"|""", "    for token in re.findall(r'"),
+    'text-part-for-number': ("    numbers = len(number_sections(fmt))\n", "    numbers = len(sections)\n"),
+    'two-colours-first': (" if len(found) == 1 else None", ""),
+    'date-colour-ignored': (" else 1.0 if kind == 'date' else None)", " else None)"),
+    'pattern-over-text': ("fill['pattern'] != 'gray125' or 'fgColor' in fill or 'bgColor' in fill)", "fill['pattern'] != 'gray125')"),
+    'displaced-allowed': ("'valid': not displaced and", "'valid':"),
+    'foreign-tag-read': ("            if ns(child.tag) == ns(root.tag):", "            if True:"),
     'hidden-column-ignored': ("        if c in sheet['zeroColumns'] or c in sheet['hiddenColumns'] or (",
                               "        if False and ("),
     'formula-allowed': ("        issues.append('formula')", "        pass"),
