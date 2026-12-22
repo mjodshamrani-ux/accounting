@@ -36375,8 +36375,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 3149,
-      "sha256": "b5ceac8c45066da19eee84574089d37aca9dc6cc6d6bc9ad0c43e8e22255012a",
+      "bytes": 3024,
+      "sha256": "45f2c8785023b6ea19098240b39a1ee295d5b80e263aa49ec92004f0b2f8fb1f",
       "kind": "text"
     },
     {
@@ -38429,8 +38429,8 @@
     },
     {
       "path": "scripts/verify-social-metadata.mjs",
-      "bytes": 2061,
-      "sha256": "0be65b98aaa621d734b6a01a5ee5643b5a4e1ad73037bf42cd30fb87857d6b37",
+      "bytes": 2036,
+      "sha256": "c2823bf9559cdb279e25a5d7bf2b0063918d4a3465f3a1915ee18a309b065ca1",
       "kind": "text"
     },
     {
@@ -74837,8 +74837,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 4828,
-      "sha256": "df8de26991479bb840418cfac6aa78bb661cd0b808f78c4bfc6169c12c07aaf3",
+      "bytes": 4703,
+      "sha256": "448031391fc56b99efeccc572ed65a6d863214337fcfebba69fd7759e28eacf8",
       "kind": "text"
     },
     {
