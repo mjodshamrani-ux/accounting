@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney } from './core.ts';
 import { assertSourceFile } from './protocol.ts';
 import { BANK_SCOPE_FIELDS, type BankRecord } from './bank.ts';
@@ -328,6 +329,15 @@ export function reconcileBankAdjustments(
         if (
           scopeHeaders.some(
             (h, i) => get(h) !== balance.scope[BANK_SCOPE_FIELDS[i]],
+          )
+        )
+          fail('SCOPE');
+        if (
+          currencyDisplayConflict(
+            sheet,
+            row,
+            col[source ? 'Signed amount' : 'Amount'],
+            balance.scope.currency,
           )
         )
           fail('SCOPE');

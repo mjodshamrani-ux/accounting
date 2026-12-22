@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney, safeSum } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { assertSourceFile } from './protocol.ts';
@@ -374,6 +375,14 @@ function readSource(input: BankInput, side: 0 | 1, decimals: number) {
         'Period end',
       ].entries())
         if (get(h) !== input.scope[BANK_SCOPE_FIELDS[i]]) fail('ROW_SCOPE');
+      if (
+        ['Amount', 'Withdrawal', 'Deposit'].some(
+          (h) =>
+            col[h] !== undefined &&
+            currencyDisplayConflict(sheet, row, col[h], input.scope.currency),
+        )
+      )
+        fail('ROW_SCOPE');
       const money =
         reading.family === BANK_WD_FAMILY
           ? withdrawalDeposit(values, col, decimals, sheet.numericCells, row)

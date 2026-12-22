@@ -70,6 +70,7 @@ export async function replayBank(input: BankInput) {
   for (const file of files)
     await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
       strictMovementDisplay,
+      exactNumbers: true,
       decimals: currencyPrecision(input.scope?.currency),
     });
   const state: BankInput = {

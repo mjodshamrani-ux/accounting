@@ -10,6 +10,7 @@
 // same direction and amount and dates within the window; everything else goes
 // to review with its reason, and an equal amount and date is never more than
 // a suggestion. Nothing here decides for the accountant or changes the files.
+import { currencyDisplayConflict } from './scope-labels.ts';
 import type {
   BankStatementReading,
   StatementStatus,
@@ -157,7 +158,10 @@ export function readBankCashbookTable(
   // above: its precision note stays out of the two amount columns only.
   const sheet = file.sheets[0];
   const recorded = (at: number) => {
-    const rowIssues = sheet.rowIssues?.[String(at)] ?? [];
+    const rowIssues = [
+      ...(sheet.hiddenRows.includes(at) ? ['hidden row'] : []),
+      ...(sheet.rowIssues?.[String(at)] ?? []),
+    ];
     if (rowIssues.length)
       throw new CashbookReadError('SHEET', at, rowIssues.join('; '));
     CASHBOOK_HEADERS.forEach((name, k) => {
@@ -181,6 +185,12 @@ export function readBankCashbookTable(
   recorded(1);
   const amount = (s: string, at: number, column: number, name: string) => {
     if (!s) return 0;
+    if (currencyDisplayConflict(sheet, at, column - 1, currency))
+      throw new CashbookReadError(
+        'CURRENCY',
+        at,
+        `${name}: a number format in another currency`,
+      );
     const m = (numeric?.[`${at}:${column}`] ? typedMoney : money).exec(s);
     const value = m ? Number(m[1] + (m[2] ?? '').padEnd(decimals, '0')) : NaN;
     if (!Number.isSafeInteger(value))
@@ -277,7 +287,10 @@ export function readMappedBankCashbook(
   // The records of the generic reader on a mapped cell, as the declared
   // reading takes them on its six (G16).
   const recorded = (row: number) => {
-    const marks = sheet.rowIssues?.[String(row)] ?? [];
+    const marks = [
+      ...(sheet.hiddenRows.includes(row) ? ['hidden row'] : []),
+      ...(sheet.rowIssues?.[String(row)] ?? []),
+    ];
     if (marks.length)
       throw new CashbookReadError('SHEET', row, marks.join('; '));
     for (const role of CASHBOOK_ROLES) {
@@ -307,6 +320,12 @@ export function readMappedBankCashbook(
   recorded(header);
   const amount = (s: string, row: number, column: number, name: string) => {
     if (!s) return 0;
+    if (currencyDisplayConflict(sheet, row, column - 1, currency))
+      throw new CashbookReadError(
+        'CURRENCY',
+        row,
+        `${name}: a number format in another currency`,
+      );
     const m = (
       sheet.numericCells?.[`${row}:${column}`] ? typedMoney : money
     ).exec(s);

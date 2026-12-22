@@ -105,6 +105,21 @@ void test('WD native: hidden precision on either money cell or canonical peer is
   );
 });
 
+void test('WD native: a time of day in either file is rejected, though a plain pair keeps the day', async () => {
+  const { input } = await wdFixture('01-bank-wd-cash-canonical');
+  for (const side of [0, 1]) {
+    const state = await native(input, (book, current) => {
+      if (current !== side) return;
+      const sheet = book.worksheets[0],
+        headers = sheet.getRow(1).values as string[],
+        cell = sheet.getCell(2, headers.indexOf('Movement date'));
+      cell.value = new Date((cell.value as Date).getTime() + 36e5);
+    });
+    await assertBankNativeDisplay(state.files[side]);
+    await assert.rejects(replayBank(state), /BANK_NATIVE_DISPLAY/);
+  }
+});
+
 async function reorderedNative(
   input: BankInput,
   side: 0 | 1,

@@ -1,5 +1,6 @@
 import { SaxesParser } from 'saxes';
 import type ExcelJS from 'exceljs';
+import { shownFormatSections, textFormatSection } from './scope-labels.ts';
 import type { SheetData } from './types.ts';
 
 export function nativeDisplayIssue(
@@ -30,10 +31,43 @@ type SheetDisplay = {
   columnStyles: Map<number, number>;
   cellStyles: Map<string, number>;
 };
-const attributes = (tag: import('saxes').SaxesTagNS) =>
-  Object.fromEntries(
-    Object.values(tag.attributes).map((a) => [a.local, a.value]),
-  );
+// Excel's palette for a workbook that does not define its own.
+const PALETTE = (
+  '000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF ' +
+  '800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF ' +
+  '000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 ' +
+  '3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333'
+).split(' ');
+const RELATIONSHIPS = [
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  'http://purl.oclc.org/ooxml/officeDocument/relationships',
+];
+const OFFICE = new Set([
+  '',
+  'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+  'http://purl.oclc.org/ooxml/spreadsheetml/main',
+  'http://schemas.openxmlformats.org/drawingml/2006/main',
+  'http://purl.oclc.org/ooxml/drawingml/main',
+  'http://schemas.openxmlformats.org/package/2006/relationships',
+]);
+/** Whether Excel reads each tag of one part, asked in document order: only the
+ * namespace of the part's own root counts. It passes over any other, so a tag
+ * or attribute there never stands for the real one. */
+export function ownTags() {
+  let own: string | undefined;
+  return (tag: import('saxes').SaxesTagNS) => {
+    own ??= tag.uri;
+    if (!OFFICE.has(own)) throw Error('XLSX_NATIVE_DISPLAY: XML namespace');
+    return tag.uri === own;
+  };
+}
+export const attributes = (tag: import('saxes').SaxesTagNS) => {
+  const own: Record<string, string> = {};
+  for (const a of Object.values(tag.attributes))
+    if (!a.uri) own[a.local] = a.value;
+    else if (RELATIONSHIPS.includes(a.uri)) own[`r:${a.local}`] = a.value;
+  return own;
+};
 const trueFlag = (v: string | undefined) => v === '1' || v === 'true';
 const zero = (v: string | undefined) => v !== undefined && Number(v) === 0;
 function parse(
@@ -45,8 +79,16 @@ function parse(
   parser.on('doctype', () => {
     throw Error('XLSX_NATIVE_DISPLAY: XML doctype');
   });
-  parser.on('opentag', visit);
-  if (close) parser.on('closetag', close);
+  const isOwn = ownTags();
+  let foreign = 0;
+  parser.on('opentag', (tag) => {
+    if (foreign || !isOwn(tag)) foreign++;
+    else visit(tag);
+  });
+  parser.on('closetag', (tag) => {
+    if (foreign) foreign--;
+    else close?.(tag);
+  });
   parser.write(xml).close();
 }
 
@@ -66,6 +108,8 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     fills: ExcelJS.Fill[] = [];
   const xfs: Record<string, string>[] = [],
     bases: Record<string, string>[] = [];
+  const displaced = new Set<number>(),
+    crossed: boolean[] = [];
   // Display validation only; literal money and identifier values stay unchanged.
   const numberFormats = new Map<number, string>([
     [0, 'General'],
@@ -78,10 +122,14 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     [11, '0.00E+00'],
     [12, '# ?/?'],
     [13, '# ??/??'],
+    [14, 'mm-dd-yy'],
+    [15, 'd-mmm-yy'],
     [37, '#,##0 ;(#,##0)'],
     [38, '#,##0 ;[Red](#,##0)'],
     [39, '#,##0.00 ;(#,##0.00)'],
     [40, '#,##0.00 ;[Red](#,##0.00)'],
+    [41, '_(* #,##0_);_(* \\(#,##0\\);_(* "-"_);_(@_)'],
+    [43, '_(* #,##0.00_);_(* \\(#,##0.00\\);_(* "-"??_);_(@_)'],
     [49, '@'],
   ]);
   const color = (a: Record<string, string>) => ({
@@ -91,7 +139,26 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     ...(a.tint !== undefined ? { tint: Number(a.tint) } : {}),
     ...(a.auto !== undefined ? { auto: trueFlag(a.auto) } : {}),
   });
-  const themeXml = await xml('xl/theme/theme1.xml');
+  const relationships = new Map<string, string>();
+  let themePath = 'xl/theme/theme1.xml';
+  const rels = await xml('xl/_rels/workbook.xml.rels');
+  if (rels)
+    parse(rels, (tag) => {
+      if (tag.local !== 'Relationship') return;
+      const a = attributes(tag),
+        kind = /\/(worksheet|theme|styles)$/.exec(a.Type)?.[1];
+      if (!kind) return;
+      const path = decodeURIComponent(
+        new URL(a.Target, 'https://xlsx.invalid/xl/workbook.xml').pathname,
+      ).slice(1);
+      // The readers know one place for styles. Elsewhere they would miss them.
+      if (kind === 'styles' && path !== 'xl/styles.xml')
+        throw Error('XLSX_NATIVE_DISPLAY: styles part');
+      if (kind === 'styles') return;
+      if (kind === 'theme') themePath = path;
+      else relationships.set(a.Id, path);
+    });
+  const themeXml = await xml(themePath);
   // Theme-less minimal workbooks round-tripped by ExcelJS retain the standard
   // default light/dark roles. Other missing theme colors remain unsupported.
   if (!themeXml) {
@@ -100,6 +167,7 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
   }
   if (themeXml) {
     let inside = false,
+      inColor = false,
       slot = -1;
     parse(
       themeXml,
@@ -139,12 +207,23 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
             'hlink',
             'folHlink',
           ].indexOf(tag.local);
-        if (inside && slot >= 0 && ['srgbClr', 'sysClr'].includes(tag.local)) {
+        // A change of the colour (its opacity, light or shade) is not computed.
+        if (inColor) {
+          const { val } = attributes(tag);
+          if (tag.local !== 'alpha' || val !== '100000')
+            theme[slot] = '[unsupported]';
+        } else if (
+          inside &&
+          slot >= 0 &&
+          ['srgbClr', 'sysClr'].includes(tag.local)
+        ) {
+          inColor = true;
           const a = attributes(tag);
           theme[slot] = tag.local === 'sysClr' ? a.lastClr : a.val;
         }
       },
       (tag) => {
+        if (['srgbClr', 'sysClr'].includes(tag.local)) inColor = false;
         if (tag.local === 'clrScheme') {
           inside = false;
           slot = -1;
@@ -170,6 +249,10 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
         if (font && stack.includes('fonts')) {
           if (tag.local === 'color') font.color = color(a);
           if (tag.local === 'sz') font.size = Number(a.val);
+          if (tag.local === 'name') font.name = a.val;
+          if (tag.local === 'charset') font.charset = Number(a.val);
+          if (tag.local === 'strike')
+            font.strike = a.val === undefined || trueFlag(a.val);
         }
         if (tag.local === 'fill' && parent === 'fills') {
           fill = { type: 'pattern', pattern: 'none' };
@@ -179,6 +262,7 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
           if (tag.local === 'patternFill')
             fill.pattern = (a.patternType ?? 'none') as ExcelJS.FillPatterns;
           if (tag.local === 'fgColor') fill.fgColor = color(a);
+          if (tag.local === 'bgColor') fill.bgColor = color(a);
           if (tag.local === 'gradientFill')
             fills[fills.length - 1] = {
               type: 'gradient',
@@ -189,6 +273,22 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
         }
         if (tag.local === 'xf' && parent === 'cellXfs') xfs.push(a);
         if (tag.local === 'xf' && parent === 'cellStyleXfs') bases.push(a);
+        if (tag.local === 'border' && parent === 'borders')
+          crossed.push(trueFlag(a.diagonalUp) || trueFlag(a.diagonalDown));
+        if (
+          tag.local === 'diagonal' &&
+          parent === 'border' &&
+          (a.style ?? 'none') === 'none'
+        )
+          crossed[crossed.length - 1] = false;
+        // "Fill" repeats the content across the cell: 5 is shown as 5555. A
+        // deep indent pushes it out of the cell.
+        if (
+          tag.local === 'alignment' &&
+          (a.horizontal === 'fill' || Number(a.indent ?? 0) > 15) &&
+          stack.at(-2) === 'cellXfs'
+        )
+          displaced.add(xfs.length - 1);
         if (tag.local === 'numFmt' && parent === 'numFmts')
           numberFormats.set(Number(a.numFmtId), a.formatCode);
         if (tag.local === 'indexedColors') inIndexed = true;
@@ -204,22 +304,6 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
       },
     );
   }
-  const relationships = new Map<string, string>();
-  const rels = await xml('xl/_rels/workbook.xml.rels');
-  if (rels)
-    parse(rels, (tag) => {
-      if (tag.local === 'Relationship') {
-        const a = attributes(tag);
-        if (a.Type.endsWith('/worksheet'))
-          relationships.set(
-            a.Id,
-            new URL(
-              a.Target,
-              'https://xlsx.invalid/xl/workbook.xml',
-            ).pathname.slice(1),
-          );
-      }
-    });
   const sheets = new Map<string, SheetDisplay>();
   const entries: { name: string; path: string; state?: string }[] = [];
   const book = await xml('xl/workbook.xml');
@@ -227,7 +311,7 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     parse(book, (tag) => {
       if (tag.local === 'sheet') {
         const a = attributes(tag),
-          path = relationships.get(a.id);
+          path = relationships.get(a['r:id']);
         if (path) entries.push({ name: a.name, path, state: a.state });
       }
     });
@@ -314,18 +398,7 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     if (color.indexed !== undefined) {
       if (indexed.length) return indexed[color.indexed]?.slice(-6);
       return (
-        [
-          '000000',
-          'FFFFFF',
-          'FF0000',
-          '00FF00',
-          '0000FF',
-          'FFFF00',
-          'FF00FF',
-          '00FFFF',
-          '000000',
-          'FFFFFF',
-        ][color.indexed] ??
+        PALETTE[color.indexed] ??
         (color.indexed === 64
           ? '000000'
           : color.indexed === 65
@@ -361,7 +434,12 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     let background = 'FFFFFF';
     if (fill) {
       if (fill.type !== 'pattern') return false;
-      if (fill.pattern !== 'none' && fill.pattern !== 'gray125') {
+      // The second fill of every file is a bare gray125. With colours it is a
+      // pattern over the text like any other.
+      const bare =
+        fill.pattern === 'none' ||
+        (fill.pattern === 'gray125' && !fill.fgColor && !fill.bgColor);
+      if (!bare) {
         if (fill.pattern !== 'solid') return false;
         const color = rgb(fill.fgColor, background);
         if (!color) return false;
@@ -371,7 +449,7 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     const fore = luminance(rgb(font?.color, '000000')),
       back = luminance(background);
     if (fore === undefined || back === undefined) return false;
-    return (Math.max(fore, back) + 0.05) / (Math.min(fore, back) + 0.05) >= 3;
+    return (Math.max(fore, back) + 0.05) / (Math.min(fore, back) + 0.05) >= 2.4;
   };
   const visible = (
     font: Partial<ExcelJS.Font> | undefined,
@@ -392,23 +470,13 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     format: string | undefined,
     value: unknown,
   ) => {
-    const sections = (format ?? '').split(';');
     const section =
       typeof value === 'number'
-        ? sections[
-            value < 0 && sections.length > 1
-              ? 1
-              : value === 0 && sections.length > 2
-                ? 2
-                : 0
-          ]
-        : sections.length === 1 && sections[0].includes('@')
-          ? sections[0]
-          : sections[3];
-    const match =
-      /\[(Black|White|Blue|Cyan|Green|Magenta|Red|Yellow|Color\d+)\]/i.exec(
-        section ?? '',
-      );
+        ? shownFormatSections(format ?? '', value).join('')
+        : textFormatSection(format ?? '');
+    const [match, second] = (section ?? '').matchAll(
+      /\[(Black|White|Blue|Cyan|Green|Magenta|Red|Yellow|Color\d+)\]/gi,
+    );
     if (!match) return font;
     const colors: Record<string, string> = {
       black: '000000',
@@ -424,20 +492,26 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
     return {
       ...font,
       color: {
-        argb: colors[match[1].toLowerCase()]
+        argb: !second && colors[match[1].toLowerCase()]
           ? `FF${colors[match[1].toLowerCase()]}`
           : '[unsupported]',
       },
     };
   };
-  const rawStyles = xfs.map((xf) => {
+  /** One cell format. Excel shows what the cell's own entry names; other
+   * programs follow a component marked unapplied to the named style. */
+  const resolve = (followed: boolean) => (
+    xf: Record<string, string>,
+    index: number,
+  ) => {
     const base = bases[Number(xf.xfId ?? 0)];
     // Explicit false delegates the component to the referenced style XF.
     // Omitted flags retain the cell component used by ordinary Excel writers.
-    const baseFont = xf.applyFont === '0' || xf.applyFont === 'false';
-    const baseFill = xf.applyFill === '0' || xf.applyFill === 'false';
-    const baseFormat =
-      xf.applyNumberFormat === '0' || xf.applyNumberFormat === 'false';
+    const unapplied = (v: string | undefined) =>
+      followed && (v === '0' || v === 'false');
+    const baseFont = unapplied(xf.applyFont);
+    const baseFill = unapplied(xf.applyFill);
+    const baseFormat = unapplied(xf.applyNumberFormat);
     const font =
       fonts[
         Number(
@@ -462,9 +536,15 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
           ),
         ) ?? '[unsupported]',
       valid:
-        !!font && !!fill && (!(baseFont || baseFill || baseFormat) || !!base),
+        !displaced.has(index) &&
+        !!font &&
+        !!fill &&
+        (!(baseFont || baseFill || baseFormat) || !!base),
+      crossed: !!crossed[Number(xf.borderId ?? base?.borderId ?? 0)],
     };
-  });
+  };
+  const rawStyles = xfs.map(resolve(true)),
+    ownStyles = xfs.map(resolve(false));
   const effectiveStyle = (
     sheet: string,
     row: number,
@@ -484,5 +564,48 @@ export async function xlsxDisplayContext(buffer: ArrayBuffer) {
       rawStyles[index] ?? { font, fill, valid: false, numberFormat: undefined }
     );
   };
-  return { sheets, visible, effectiveStyle, formatFont };
+  /** Every look the cell can take, for a guard that needs all of them to show
+   * the value: a cell without a style of its own may take its row's, its
+   * column's or the default. */
+  const looks = new Map<string, (typeof rawStyles)[number][]>(),
+    plainLook = [
+      {
+        font: undefined,
+        fill: undefined,
+        valid: true,
+        crossed: false,
+        numberFormat: 'General',
+      },
+    ];
+  const possibleStyles = (
+    sheet: string,
+    row: number,
+    column: number,
+    address: string,
+  ) => {
+    if (!styleXml) return plainLook;
+    const info = sheets.get(sheet),
+      own = info?.cellStyles.get(address);
+    const indexes =
+      own !== undefined
+        ? [own]
+        : [info?.rowStyles.get(row), info?.columnStyles.get(column), 0];
+    const key = indexes.join();
+    let found = looks.get(key);
+    if (!found) {
+      found = [...new Set(indexes.filter((i) => i !== undefined))].flatMap(
+        (i) => [rawStyles[i], ownStyles[i]],
+      );
+      looks.set(key, found);
+    }
+    return found;
+  };
+  return {
+    sheets,
+    themePath,
+    visible,
+    effectiveStyle,
+    possibleStyles,
+    formatFont,
+  };
 }

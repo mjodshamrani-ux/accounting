@@ -73,13 +73,13 @@ const faults = [
   [
     'base-font-flag',
     'lib/reconciliation/xlsx-display.ts',
-    "xf.applyFont === '0' || xf.applyFont === 'false'",
+    'unapplied(xf.applyFont)',
     'false',
   ],
   [
     'base-fill-flag',
     'lib/reconciliation/xlsx-display.ts',
-    "xf.applyFill === '0' || xf.applyFill === 'false'",
+    'unapplied(xf.applyFill)',
     'false',
   ],
   [

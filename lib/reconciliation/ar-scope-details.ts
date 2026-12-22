@@ -1,3 +1,5 @@
+import { roundedAmountDisplay } from './amount-display.ts';
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney } from './core.ts';
 import { nativeDisplayIssue } from './xlsx-display.ts';
 import type { SourceFile } from './types.ts';
@@ -68,6 +70,7 @@ export const arIssueCategories: Record<string, string> = {
   AR_READING: 'invalid-reading',
   AR_READING_UNCONFIRMED: 'reading-unconfirmed',
   AR_HEADER_SCOPE: 'scope-header-mismatch',
+  AR_ROW_SCOPE: 'scope-header-mismatch',
   AR_IDENTITY: 'missing-identity',
   AR_KIND: 'invalid-document-type',
   AR_DATE: 'invalid-date',
@@ -543,6 +546,8 @@ export function parseArScopeDetails(
           }
         })();
         if (date < scope.start || date > scope.end) error('PERIOD');
+        if (currencyDisplayConflict(sheet, row, reading.amount, scope.currency))
+          error('ROW_SCOPE');
         const originalRaw = cell(reading.amount);
         const rawMoney = latinDigits(originalRaw.trim())
           .replace(/−/g, '-')
@@ -557,6 +562,16 @@ export function parseArScopeDetails(
             return error('AMOUNT_BOUND');
           }
         })();
+        // A number the generic reader took for a date has no display format:
+        // the strict reader kept its serial, which is no amount.
+        const native = sheet.numericCells?.[`${row}:${reading.amount + 1}`];
+        if (
+          (native &&
+            !native.format &&
+            !sheet.numericDisplayFormats?.[`${row}:${reading.amount + 1}`]) ||
+          roundedAmountDisplay(sheet, row, reading.amount, amount, decimals)
+        )
+          error('CELL');
         if (amount === 0) error('ZERO_AMOUNT');
         if (kind === 'invoice' ? amount <= 0 : amount >= 0) error('DIRECTION');
         const related =

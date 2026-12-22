@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import {
   parseDate,
@@ -25,6 +26,9 @@ export type StatementMetadata = {
   periodEnd: string;
   supplierStatementAccount: string;
   supplierCode: string;
+  companyCode?: string;
+  ledgerId?: string;
+  vendorAccount?: string;
   apControlAccount: string;
   supplierName: string;
   entityName: string;
@@ -66,6 +70,13 @@ const labels: Record<string, keyof StatementMetadata | 'period'> = {
   'حساب العميل': 'supplierStatementAccount',
   'supplier code': 'supplierCode',
   'vendor code': 'supplierCode',
+  'company code': 'companyCode',
+  'ledger id': 'ledgerId',
+  'vendor account': 'vendorAccount',
+  'supplier id': 'supplierCode',
+  'vendor id': 'supplierCode',
+  'currency code': 'currency',
+  'رمز العملة': 'currency',
   'رمز المورد': 'supplierCode',
   'control account': 'apControlAccount',
   'ap control account': 'apControlAccount',
@@ -368,6 +379,12 @@ export function extractStatementMetadata(
     const codes = [...(headers[column] ?? '').matchAll(/\(([A-Z]{3})\)/gi)].map(
       (match) => match[1].toUpperCase(),
     );
+    // The balance cell's own number format, a computed one's too, counts as
+    // much as its heading.
+    if (currencyDisplayConflict(sheet, row + 1, column, scope.currency))
+      codes.push(
+        ...(sheet.numericDisplayFormats?.[`${row + 1}:${column + 1}`] ?? ['?']),
+      );
     if (codes.some((code) => code !== scope.currency.toUpperCase())) {
       const warning = `BALANCE_CURRENCY_MISMATCH: ${sheet.name}، صف ${row + 1}، عمود ${column + 1}: ${codes.join(' / ')} / ${scope.currency}`;
       if (!result.warnings.includes(warning)) result.warnings.push(warning);

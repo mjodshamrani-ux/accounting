@@ -4,6 +4,9 @@ import {
   layeredHeaderView,
   hasLayeredHeaderCandidate,
 } from './header-view.ts';
+import {
+  companyCodeLabel, currencyDisplayConflict, currencyLabel, ledgerIdLabel, scopeLabelMatches,
+} from './scope-labels.ts';
 import { defaultMapping } from './types.ts';
 import { resolveSupplierAggregateAuthority, type SupplierAggregateAuthority } from './invoice-overlap-review.ts';
 import { assertNativeAccountingSource } from './source-boundary.ts';
@@ -235,7 +238,7 @@ export function inferMapping(
       /^(amount|signed amount|outstanding|remaining|value|net|net amount|charge|المبلغ|القيمة|المتبقي|الرصيد المتبقي|الصافي)(?:\s*\([a-z]{3}\))?$/i,
     debit: /^(debit|dr\.?|مدين)(?:\s*\([a-z]{3}\))?$/i,
     credit: /^(credit|cr\.?|دائن)(?:\s*\([a-z]{3}\))?$/i,
-    currencyColumn: /^(currency|ccy|العملة)$/i,
+    currencyColumn: currencyLabel,
   };
   const rows = file.sheets[sheet]?.rows ?? [];
   const headerRows = rows.slice(0, 100);
@@ -277,7 +280,8 @@ export function inferMapping(
   const derivedNames = sourceSheet ? headerLabels(sourceSheet, m.header) : [];
   for (const [key, regex] of Object.entries(patterns)) {
     const candidates = derivedNames.flatMap((c, index) =>
-      headerMatches(regex, c) ? [index] : [],
+      (key === 'currencyColumn' ? scopeLabelMatches(regex, c) : headerMatches(regex, c))
+        ? [index] : [],
     );
     m[key as keyof typeof patterns] =
       candidates.length === 1 ? candidates[0] : -1;
@@ -521,15 +525,18 @@ export function nonFinancialFooter(row: string[]): boolean {
 }
 const scopeColumnPatterns = {
   supplierName:
-    /^(?:supplier|supplier name|vendor|vendor name|المورد|اسم المورد)$/i,
+    /^(?:(?:supplier|vendor)(?: (?:legal )?name(?: \(english\))?)?|المورد|اسم المورد(?: القانوني| بالإنجليزية)?)$/i,
   entityName:
     /^(?:entity|legal entity|customer name|buyer name|الجهة القانونية|الكيان القانوني|اسم العميل)$/i,
-  supplierCode: /^(?:supplier code|vendor code|رمز المورد)$/i,
+  supplierCode: /^(?:(?:supplier|vendor) (?:code|id|no|number)|رمز المورد|رقم المورد)$/i,
+  companyCode: companyCodeLabel,
+  ledgerId: ledgerIdLabel,
+  vendorAccount: /^(?:vendor account|رقم حساب المورد)$/i,
   supplierStatementAccount:
     /^(?:customer account|customer a\/c|supplier statement account|حساب العميل)$/i,
   apControlAccount:
     /^(?:ap control account|control account|حساب مراقبة الموردين)$/i,
-  currency: /^(?:currency|ccy|transaction currency|العملة|عملة الحركة)$/i,
+  currency: currencyLabel,
 };
 const identityKey = (value: string) =>
   value.trim().replace(/\s+/g, ' ').toUpperCase();
@@ -566,13 +573,19 @@ function enforceSourceScope(
   mapping: Mapping,
   scope: Scope,
   result: SourceResult,
+  side: 'supplier' | 'ledger',
 ) {
   const sheet = file.sheets[mapping.sheet];
   const metadata = result.metadata!;
+  const labels = headerLabels(sheet, mapping.header);
   for (const [field, pattern] of Object.entries(scopeColumnPatterns)) {
     const key = field as keyof typeof scopeColumnPatterns;
-    const columns = headerLabels(sheet, mapping.header).flatMap(
-      (header, column) => (headerMatches(pattern, header) ? [column] : []),
+    // In the AP ledger Partner names the vendor. In a supplier-issued
+    // statement it may instead name the buyer.
+    const columns = labels.flatMap((header, column) =>
+      scopeLabelMatches(pattern, header) ||
+      (side === 'ledger' && key === 'supplierName' &&
+        scopeLabelMatches(/^partner(?: name)?$/i, header)) ? [column] : [],
     );
     if (!columns.length) continue;
     const values = new Map<string, string>();
@@ -620,7 +633,7 @@ function enforceSourceScope(
   }
   if (
     metadata.warnings.some((warning) =>
-      /^METADATA_CONFLICT: (?:supplierName|entityName|supplierCode|supplierStatementAccount|apControlAccount)$/.test(
+      /^METADATA_CONFLICT: (?:supplierName|entityName|supplierCode|companyCode|ledgerId|vendorAccount|supplierStatementAccount|apControlAccount)$/.test(
         warning,
       ),
     )
@@ -910,6 +923,21 @@ export function normalizeSource(
     });
   const repeatedHeader = (row: string[]) => repeatsHeaderRow(row, headerRow);
   const repeatedPageMetadata = repeatedPageMetadataRows(file, sheet, mapping);
+  // An isolated balance is not a continuation of a reference. Require the
+  // metadata reader to have verified its exact cell, currency and precision.
+  const verifiedBalances = new Set<number>();
+  if (sheet.rowPages) {
+    for (const ev of result.metadata.evidence) {
+      if ((ev.field === 'openingBalance' || ev.field === 'closingBalance') &&
+          result.metadata[ev.field] === ev.value && ev.method === 'literal' &&
+          ev.column === mapping.reference + 1 &&
+          inlineBalanceSummary(sheet.rows[ev.row - 1], mapping))
+        verifiedBalances.add(ev.row);
+    }
+  }
+  const firstBodyRow = sheet.rows.findIndex((values, i) =>
+    i > mapping.header && values.some(v => v.trim()),
+  );
   const formulaRows = new Set(sheet.formulaRows);
   const hiddenRows = new Set(sheet.hiddenRows);
   for (let i = 0; i < sheet.rows.length; i++) {
@@ -955,9 +983,7 @@ export function normalizeSource(
         row,
         mapping,
         headerRow,
-        sheet.rows
-          .slice(mapping.header + 1, i)
-          .every((r) => r.every((v) => !v.trim())),
+        firstBodyRow === -1 || i <= firstBodyRow,
       );
       const unsafeLabel =
         label &&
@@ -1055,7 +1081,7 @@ export function normalizeSource(
         throw new Error(
           'توجد قيم إضافية خارج أعمدة العناوين. تحقق من فاصل CSV وترتيب بيانات الصف.',
         );
-      references = transactionReferences(sheet, mapping, row, rn);
+      references = transactionReferences(sheet, mapping, row, rn, verifiedBalances);
       if (sheet.rowIssues?.[rn]?.length)
         throw new Error(sheet.rowIssues[rn].join('؛ '));
       const mappedIssues = selected.flatMap(
@@ -1153,6 +1179,8 @@ export function normalizeSource(
         const native = sheet.numericCells?.[`${rn}:${col + 1}`];
         if (!native)
           return parseMoney(text, mapping.numberFormat, scope.decimals);
+        if (currencyDisplayConflict(sheet, rn, col, scope.currency))
+          throw new Error('عملة تنسيق خلية المبلغ تخالف عملة المقارنة. تحقّق من المصدر قبل المطابقة.');
         if (/%/.test(native.format))
           throw new Error(
             'الخلية تحتوي نسبة مئوية وليست مبلغًا. حدد العمود الذي يحتوي قيمة المبلغ.',
@@ -1221,7 +1249,7 @@ export function normalizeSource(
       mapping.excluded[String(excluded.row)]?.trim()
     )
       excluded.reason = mapping.excluded[String(excluded.row)];
-  enforceSourceScope(file, mapping, scope, result);
+  enforceSourceScope(file, mapping, scope, result, side);
   collectGenericAccounts(file, mapping, scope, result);
   if (
     mapping.reportType === 'open-items' &&
@@ -1416,8 +1444,12 @@ export function compare(
     [supplier, ledger].some(
       (source) => !source.transactions.length && !evidencedEmpty(source),
     )
-  )
-    throw new Error('لا توجد حركات كافية في أحد الطرفين');
+  ) {
+    const conflict = [supplier, ledger].flatMap(source => source.errors).find(
+      e => e.message === 'عملة تنسيق خلية المبلغ تخالف عملة المقارنة. تحقّق من المصدر قبل المطابقة.',
+    );
+    throw new Error(conflict?.message ?? 'لا توجد حركات كافية في أحد الطرفين');
+  }
   if (
     [...supplier.transactions, ...ledger.transactions].some(
       (t) => t.currency !== undefined && t.currency !== scope.currency,

@@ -8,6 +8,11 @@ import {
 } from './visual-accounting-source.ts';
 import { prepareXlsxForExcelJs } from './xlsx-namespaces.ts';
 import { xlsxDisplayContext } from './xlsx-display.ts';
+import {
+  numberFormatSections,
+  shownFormatSections,
+  textFormatSection,
+} from './scope-labels.ts';
 import { readPdf } from './pdf.ts';
 import {
   registerNativeHeaderSource,
@@ -36,26 +41,24 @@ import { addCaseWorksheets, parsedSourceLink } from './case-workbook.ts';
 import { sourceReadingIssues } from './reading-issues.ts';
 // Admit only formats whose visible numeric meaning is understood. Native values
 // stay exact; unsupported display semantics require source review, never guessing.
-function transparentNumericFormat(format: string, value: number): boolean {
+export function transparentNumericFormat(format: string, value: number): boolean {
   if (!format || /^general$/i.test(format)) return true;
-  const sections = format.split(';');
-  if (sections.length > 4) return false;
-  const index =
-    value < 0 && sections.length > 1
-      ? 1
-      : value === 0 && sections.length > 2
-        ? 2
-        : 0;
-  let section = sections[index].replace(/_.|\*./gu, '');
+  const sections = shownFormatSections(format, undefined),
+    shown = shownFormatSections(format, value);
+  // A condition of its own can pick any part.
+  if (sections.length > 4 || shown.length > 1) return false;
+  const negative = value < 0 && numberFormatSections(format).length > 1;
+  // A repeated space pads the cell; any other repeated character is shown.
+  let section = shown[0].replace(/_.|\*[ \u00a0]/gu, '');
   const currency = (s: string) =>
-    /^(?:[$€£¥₹₩]|SAR|USD|EUR|GBP|AED|KWD|JPY|ر\.س\.?|د\.إ\.?|د\.ك\.?)$/i.test(
+    /^(?:[$€£¥₹₩]|SAR|USD|EUR|GBP|AED|KWD|JPY|QAR|BHD|OMR|EGP|\u20c1|\ufdfc|(?:ر\.[سقع]|د\.[إكب]|ج\.م)\.?)$/i.test(
       s.replace(/[\u200e\u200f\u061c]/g, '').trim(),
     );
   let understood = true;
   section = section
     .replace(/"([^"]*)"/g, (_, literal: string) => {
       if (!literal.trim()) return '';
-      if (value === 0 && literal === '-') return '-';
+      if (value === 0 && literal.trim() === '-') return '-';
       if (!currency(literal)) understood = false;
       return '';
     })
@@ -69,15 +72,15 @@ function transparentNumericFormat(format: string, value: number): boolean {
     .replace(/\\([$€£¥() +-])/g, '$1')
     .replace(/[$€£¥₹₩\s]/g, '');
   if (!understood || /["\\[\]%]/.test(section)) return false;
-  if (/^general$/i.test(section)) return true;
   if (value === 0 && /^-\?*$/.test(section)) return true;
-  if (index === 1) {
+  if (negative) {
     if (section.startsWith('-')) section = section.slice(1);
+    else if (section.endsWith('-')) section = section.slice(0, -1);
     else if (section.startsWith('(') && section.endsWith(')'))
       section = section.slice(1, -1);
     else return false; // A negative section without a sign hides its sign.
   }
-  return /^(?:#*0+|#{1,3},##0)(?:\.[0#]+)?$/.test(section);
+  return /^(?:general|(?:#*0+|#{1,3},##0)(?:\.[0#]+)?)$/i.test(section);
 }
 
 // ExcelJS returns a { id, formatCode } object for a parsed differential style,
@@ -103,13 +106,13 @@ function numericReference(format: string, value: number): string | null {
   return null;
 }
 
-function transparentTextFormat(format: string): boolean {
-  const sections = format.split(';');
-  if (sections.length < 4) return true;
-  if (sections.length !== 4) return false;
+export function transparentTextFormat(format: string): boolean {
+  if (shownFormatSections(format, undefined).length > 4) return false;
+  const section = textFormatSection(format);
   return (
-    sections[3]
-      .replace(/_.|\*./gu, '')
+    section === undefined ||
+    section
+      .replace(/_.|\*[ \u00a0]|\\ |"\s*"|\[\$-[^\]]*\]/gu, '')
       .replace(/\[(?:Black|Blue|Cyan|Green|Magenta|Red|Yellow)\]/gi, '')
       .trim() === '@'
   );
@@ -239,14 +242,28 @@ export function parseCSV(
           .slice(0, 20)
           .filter((r) => r.some(Boolean))
           .map((r) => r.length);
+        // Long covers can contain punctuation of their own. Look for a
+        // dated amount table and a physical row of the same width, within
+        // the same 100-row window used by the mapping stage.
         const score = widths.filter((w) => w > 1).length;
-        return { rows, score };
+        const table = rows.slice(0, 100).findIndex((row, i) =>
+          row.length >= 3 && rows[i + 1]?.length === row.length &&
+          row.some(v => /^(?:(?:posting |transaction )?date|التاريخ|تاريخ الحركة)$/i.test(v.trim())) &&
+          row.some(v => /^(?:amount|debit|credit|المبلغ|مدين|دائن)$/i.test(v.trim())),
+        );
+        return { rows, score, table };
       } catch (error) {
         if (error instanceof CsvLimitError) limitErrors.push(error);
-        return { rows: [] as string[][], score: -1 };
+        return { rows: [] as string[][], score: -1, table: -1 };
       }
     })
     .sort((a, b) => b.score - a.score);
+  const tables = candidates.filter(c => c.table >= 0);
+  if (tables.length === 1 && tables[0].table > 0 && !limitErrors.length) {
+    const start = tables[0].table;
+    const rivals = candidates.filter(c => c !== tables[0] && c.rows[start]?.length > 1);
+    if (!rivals.length) return tables[0].rows;
+  }
   if (candidates[0].score <= 0 && limitErrors.length) throw limitErrors[0];
   if (candidates[0].score <= 0)
     throw new Error(
@@ -393,7 +410,22 @@ export async function readFile(
     // ExcelJS computes columnCount by scanning every row. Read immutable sheet
     // dimensions once; calling it for every cell makes large imports quadratic.
     const rowCount = sheet.rowCount;
-    const columnCount = sheet.columnCount;
+    // A border or colour that runs past the table adds no column to it, unless
+    // that column is hidden, which stays a recorded fact.
+    let lastFilled = 0,
+      columnCount = sheet.columnCount;
+    sheet.eachRow((row) => {
+      if (row.cellCount > lastFilled)
+        row.eachCell((_, c) => {
+          if (c > lastFilled) lastFilled = c;
+        });
+    });
+    for (const merge of sheet.model.merges) {
+      const right = sheet.getCell(merge.split(':').at(-1)!).fullAddress.col;
+      if (right > lastFilled) lastFilled = right;
+    }
+    while (columnCount > lastFilled && !sheet.getColumn(columnCount).hidden)
+      columnCount--;
     const numericCells: NonNullable<SheetData['numericCells']> = {};
     const cellIssues: Record<string, string[]> = {};
     const numericDisplayFormats: Record<string, string[]> = {};
@@ -462,7 +494,8 @@ export async function readFile(
         const displayFont = display.formatFont(
           effective.font,
           effective.numberFormat ?? cell.numFmt,
-          value,
+          // A day takes the colour of a number.
+          value instanceof Date ? 1 : value,
         );
         if (value !== null && value !== undefined) {
           if (
@@ -658,6 +691,13 @@ export async function readFile(
               const formula = cell.formula;
               if (typeof formula === 'string' && formula.trim())
                 formulaCells[`${r}:${c}`] = { formula };
+              // Only how the result is shown: a computed amount in another
+              // currency is a fact, its cached value is not.
+              if (typeof value.result === 'number')
+                numericDisplayFormats[`${r}:${c}`] = [
+                  effective.numberFormat ?? cell.numFmt ?? '',
+                  ...applicableFormats,
+                ];
             } catch {
               // An unsupported shared expression is not a usable proof.
             }

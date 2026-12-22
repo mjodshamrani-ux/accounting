@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, safeSum } from './core.ts';
 import {
   amount,
@@ -184,7 +185,10 @@ export function groupClearing(
       if (!posting) fault('POSTING');
       if (
         identity(cell(r.account)) !== s.account ||
-        cell(r.currency).trim() !== s.currency
+        cell(r.currency).trim() !== s.currency ||
+        (r.mode === 'signed' ? [r.amount] : [r.debit, r.credit]).some((c) =>
+          currencyDisplayConflict(sheet, row, c, s.currency),
+        )
       )
         fault('ROW_SCOPE');
       const raw = latinDigits(cell(r.date).trim());

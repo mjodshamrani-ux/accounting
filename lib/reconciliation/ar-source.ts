@@ -270,7 +270,9 @@ export async function readArFile(
         if (raw.length > 4096) fail('CELL_LIMIT');
         validateCellText(raw);
         if (!rawRows[cell.row - 1]) fail();
-        rawRows[cell.row - 1][cell.column - 1] = raw;
+        // An empty styled cell after the table is not part of its rows.
+        if (raw !== '' || cell.column <= rawRows[cell.row - 1].length)
+          rawRows[cell.row - 1][cell.column - 1] = raw;
         if (cell.type === 'n' && cell.raw !== '' && !cell.formula) {
           // Retain numeric origin even when the generic reader converted a date.
           sheet.numericCells ??= {};

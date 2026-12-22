@@ -1,12 +1,14 @@
+import { declaredDelimiter } from './declared-csv-delimiter.ts';
 import { validateCellText } from './io.ts';
 import { MAX_ROWS } from './types.ts';
-// This declared family uses comma CSV and keeps the difference between a blank
-// physical record (zero fields) and a quoted empty field (one literal field).
+// This declared family keeps the difference between a blank physical record
+// (zero fields) and a quoted empty field (one literal field).
 export function stockCSV(original: ArrayBuffer): string[][] {
   if (!original.byteLength || original.byteLength > 8 * 1024 * 1024)
     throw Error('STOCK_SOURCE_CAPACITY');
   const input = new TextDecoder('utf-8', { fatal: true }).decode(original);
   validateCellText(input);
+  const delimiter = declaredDelimiter(input);
   const rows: string[][] = [];
   let row: string[] = [],
     cell = '',
@@ -45,7 +47,7 @@ export function stockCSV(original: ArrayBuffer): string[][] {
       touched = true;
       continue;
     }
-    if (c === ',') {
+    if (c === delimiter) {
       if (row.length === 99) throw Error('STOCK_SOURCE_LIMIT');
       row.push(cell);
       cell = '';

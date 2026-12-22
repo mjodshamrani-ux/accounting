@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney, safeSum } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { nativeDisplayIssue } from './xlsx-display.ts';
@@ -269,6 +270,14 @@ function readSource(input: AllocationInput, side: 0 | 1 | 2, decimals: number) {
       const get = (h: string) => (values[col[h]] ?? '').trim();
       for (const [i, key] of ALLOCATION_SCOPE_FIELDS.entries())
         if (get(metadata[i]) !== input.scope[key]) fail('ROW_SCOPE');
+      if (
+        headers.some(
+          (h) =>
+            /amount$/i.test(h) &&
+            currencyDisplayConflict(s, row, col[h], input.scope.currency),
+        )
+      )
+        fail('ROW_SCOPE');
       const id = `${side}:${file.sha256}:${reading.sheet}:${row}`;
       if (side === 2) {
         const reference = identity(get('Advice line ID')),

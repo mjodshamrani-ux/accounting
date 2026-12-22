@@ -121,6 +121,7 @@ export function transactionReferences(
   mapping: Mapping,
   row: string[],
   rn: number,
+  verifiedBalances?: ReadonlySet<number>,
 ) {
   const rawHeaders = headerLabels(sheet, mapping.header);
   const headers = rawHeaders.map((h) =>
@@ -142,6 +143,7 @@ export function transactionReferences(
     const rest = (cells[mapping.reference] ?? '').trim();
     if (
       sheet.rowPages?.[String(line)] &&
+      !verifiedBalances?.has(line) &&
       rest &&
       !summaryLabel.test(normalizeHeaderLabel(rest)) &&
       [mapping.date, ...money].every((column) => !(cells[column] ?? '').trim())

@@ -1,5 +1,6 @@
 import { currencyPrecision } from './currency-precision.ts';
 import { assertSourceFile } from './protocol.ts';
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { MAX_ROWS, MAX_FILE_BYTES, type SourceFile } from './types.ts';
 import {
   signedGatewayMoney,
@@ -413,7 +414,12 @@ export function reconcileGateway(input: GatewayInput): GatewayResult {
         if (raw.length !== head.length) fail('COLUMNS');
         const get = (h: string) => raw[col[h]];
         if (
-          PG_SCOPE_FIELDS.some((k, j) => get(PG_SCOPE_HEADERS[j]) !== scope[k])
+          PG_SCOPE_FIELDS.some(
+            (k, j) => get(PG_SCOPE_HEADERS[j]) !== scope[k],
+          ) ||
+          raw.some((_, c) =>
+            currencyDisplayConflict(f.sheets[0], row, c, scope.currency),
+          )
         )
           fail('ROW_SCOPE');
         const v: (string | number)[] = (

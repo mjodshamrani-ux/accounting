@@ -166,7 +166,7 @@ void test('Financial native originals: supported plain sources pass; misleading 
       if (i === 0) s.getCell('E2').font = { color: { argb: 'FFFFFFFF' } };
     },
     (s, _b, i) => {
-      if (i === 0) s.getCell('E2').numFmt = 'General';
+      if (i === 0) s.getCell('E2').numFmt = '0.00%';
     },
     (s, _b, i) => {
       if (i === 0) s.getCell('A2').numFmt = 'mm-dd-yy';

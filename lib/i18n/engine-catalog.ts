@@ -408,6 +408,9 @@ export const engineCatalog: Record<string, string> = {
     'The same column cannot be assigned to more than one field',
   'حدد أعمدة التاريخ والمبلغ أو المدين والدائن':
     'Select the date and amount columns, or the debit and credit columns',
+  'عملة تنسيق خلية المبلغ تخالف عملة المقارنة. تحقّق من المصدر قبل المطابقة.':
+    'The amount cell displays a different currency. Check the original file before matching.',
+  'رمز العملة': 'Currency code',
   'عملة عنوان المبلغ لا تطابق العملة المؤكدة':
     'The currency in the amount heading does not match the confirmed currency',
   'بداية الفترة تأتي بعد تاريخ المقارنة':

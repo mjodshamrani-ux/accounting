@@ -1,6 +1,7 @@
 import { latinDigits, parseDate, parseMoney } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { assertSourceFile } from './protocol.ts';
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { MAX_ROWS, MAX_FILE_BYTES, type SourceFile } from './types.ts';
 export const IC_VERSION = 'intercompany-ledger-1';
 export const IC_SESSION_LIMIT = 64 * 1024 * 1024;
@@ -632,6 +633,12 @@ export function reconcileIntercompany(
         for (let i = source < 2 ? 8 : 0; i < IC_SCOPE_FIELDS.length; i++)
           if (get(IC_SCOPE_HEADERS[i]) !== scope[IC_SCOPE_FIELDS[i]])
             fail('ROW_SCOPE');
+        if (
+          values.some((_, c) =>
+            currencyDisplayConflict(sheet, o.row, c, scope.currency),
+          )
+        )
+          fail('ROW_SCOPE');
         if (source < 2) {
           const letter = source === 0 ? 'A' : 'B',
             other = source === 0 ? 'B' : 'A';

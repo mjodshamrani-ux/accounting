@@ -80,7 +80,7 @@ const mutations = [
   [
     'wd-allow-hidden-money-precision',
     'lib/reconciliation/bank-native-display.ts',
-    /if \(\s*places > options.decimals! \|\|\s*\(cell.format === '2' && places > 2\)\s*\)/,
+    /if \(\s*places > options.decimals! \|\|\s*rounded\s*\)/,
     'if (false)',
   ],
   [

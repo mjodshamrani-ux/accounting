@@ -66,7 +66,9 @@ export async function replayBankAdjustments(input: BankAdjustmentInput) {
     if (file.sha256 !== old.sha256) throw Error('ADJUSTMENT_SOURCE_HASH');
     files.push(file);
   }
-  for (const file of files) await assertBankNativeDisplay(file);
+  for (const file of files) await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
+      exactNumbers: true,
+    });
   const state: BankAdjustmentInput = {
     balance,
     files: files as BankAdjustmentInput['files'],
@@ -136,7 +138,9 @@ export async function restoreBankAdjustments(data: ArrayBuffer) {
     if (source.sha256 !== f.sha256) throw Error('ADJUSTMENT_SOURCE_HASH');
     files.push(source);
   }
-  for (const file of files) await assertBankNativeDisplay(file);
+  for (const file of files) await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
+      exactNumbers: true,
+    });
   const state: BankAdjustmentInput = {
     balance,
     files: files as BankAdjustmentInput['files'],

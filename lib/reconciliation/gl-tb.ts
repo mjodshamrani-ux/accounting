@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney, safeSum } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { nativeDisplayIssue } from './xlsx-display.ts';
@@ -355,6 +356,8 @@ function readSource(
       const moneyHeaders =
         side === 0 || vertical ? ['Debit', 'Credit'] : TB_HEADERS.slice(-6);
       const trace = moneyHeaders.map((h) => {
+        if (currencyDisplayConflict(sheet, row, columns[h], scope.currency))
+          fail('ROW_SCOPE');
         const column = columns[h] + 1,
           minor = amount(get(h), decimals);
         if (vertical || strictPrecision)

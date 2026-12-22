@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney } from './core.ts';
 import { assertSourceFile } from './protocol.ts';
 import {
@@ -267,6 +268,10 @@ export function reconcileBankBalances(
           'Period end',
         ].entries())
           if (get(h) !== bank.scope[BANK_SCOPE_FIELDS[i]]) fail('ROW_SCOPE');
+        if (
+          currencyDisplayConflict(sheet, row, columns.Amount, bank.scope.currency)
+        )
+          fail('ROW_SCOPE');
         if (kind !== 'opening' && kind !== 'closing') fail('KIND');
         if (
           !iso(asOf) ||

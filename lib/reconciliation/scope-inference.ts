@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import {
   latinDigits,
@@ -441,6 +442,23 @@ export function inferScopeSuggestions(
       const identity =
         field === 'account' ? clean(evidence.value) : key(evidence.value);
       if (!distinct.has(identity)) distinct.set(identity, evidence.value);
+    }
+    if (field === 'currency' && distinct.size === 1) {
+      const code = distinct.values().next().value!;
+      const conflict = files.some((file, index) => {
+        const m = mappings[index];
+        const sheet = file?.sheets[m.sheet];
+        if (!sheet?.numericCells) return false;
+        const columns = m.mode === 'signed' ? [m.amount] : [m.debit, m.credit];
+        return sheet.rows.some((_, row) =>
+          row > m.header && columns.some(col =>
+            col >= 0 && currencyDisplayConflict(sheet, row + 1, col, code)));
+      });
+      if (conflict) {
+        item.status = 'conflict';
+        item.issues.push('عملة تنسيق خلية المبلغ تخالف عملة المقارنة. تحقّق من المصدر قبل المطابقة.');
+        continue;
+      }
     }
     if (distinct.size > 1) item.status = 'conflict';
     else if (distinct.size === 1 && !blocked.has(field)) {

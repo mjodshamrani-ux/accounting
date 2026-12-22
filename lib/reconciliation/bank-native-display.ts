@@ -1,6 +1,10 @@
 import JSZip from 'jszip';
 import { SaxesParser } from 'saxes';
+import { dayFormat, numberShownRounded } from './amount-display.ts';
+import { transparentNumericFormat, transparentTextFormat } from './io.ts';
+import { currencyDisplayConflict } from './scope-labels.ts';
 import type { SourceFile } from './types.ts';
+import { attributes, ownTags, xlsxDisplayContext } from './xlsx-display.ts';
 type Node = { name: string; attrs: Record<string, string>; children: Node[] };
 function fail(): never {
   throw Error('BANK_NATIVE_DISPLAY');
@@ -8,40 +12,18 @@ function fail(): never {
 function parse(xml: string): Node {
   if (xml.length > 1024 * 1024) fail();
   const parser = new SaxesParser({ xmlns: true }),
-    stack: Node[] = [];
+    stack: Node[] = [],
+    isOwn = ownTags();
   let root: Node | undefined,
     count = 0;
   parser.on('doctype', fail);
   parser.on('opentag', (tag) => {
     if (++count > 10000) fail();
-    const attrs: Record<string, string> = {};
-    for (const a of Object.values(tag.attributes)) {
-      if (a.uri === 'http://www.w3.org/2000/xmlns/') continue;
-      if (
-        a.uri ===
-          'http://schemas.openxmlformats.org/markup-compatibility/2006' &&
-        a.local === 'Ignorable'
-      )
-        continue;
-      if (
-        tag.local === 'fonts' &&
-        a.uri ===
-          'http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac' &&
-        a.local === 'knownFonts' &&
-        a.value === '1'
-      )
-        continue;
-      const prefix =
-        a.uri ===
-        'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-          ? 'r:'
-          : a.uri === 'http://www.w3.org/XML/1998/namespace'
-            ? 'xml:'
-            : '';
-      if ((a.uri && !prefix) || Object.hasOwn(attrs, prefix + a.local)) fail();
-      attrs[prefix + a.local] = a.value;
-    }
-    const node = { name: tag.local, attrs, children: [] };
+    const node = {
+      name: isOwn(tag) ? tag.local : `{${tag.uri}}${tag.local}`,
+      attrs: attributes(tag),
+      children: [],
+    };
     if (stack.length) stack.at(-1)!.children.push(node);
     else root = node;
     stack.push(node);
@@ -54,18 +36,6 @@ function parse(xml: string): Node {
 }
 const child = (node: Node, name: string) =>
   node.children.find((n) => n.name === name);
-const shape = (n: Node): string =>
-  JSON.stringify([
-    n.name,
-    Object.entries(n.attrs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-    n.children.map(shape).sort(),
-  ]);
-const expected = (xml: string) => shape(parse(xml));
-const index = (v: string | undefined, count: number) => {
-  const s = v ?? '0';
-  if (!/^\d+$/.test(s) || Number(s) >= count) fail();
-  return Number(s);
-};
 const dimension = (v: string | undefined, min: number, fallback: number) => {
   // Excel parses decimal XML dimensions, whereas Number also accepts hex/binary.
   if (
@@ -83,13 +53,36 @@ const trueFlag = (v: string | undefined) => {
   if (v !== undefined && !['1', 'true'].includes(v)) fail();
 };
 
-// Call only after readFile has bounded/validated the ZIP and its XML. This
-// canonical bank family supports known plain fonts, backgrounds and dimensions,
-// not arbitrary Excel display layers. Source bytes are never rewritten.
+// The least size at which a cell still reads on screen; anything below hides.
+const LEAST = { font: 6, row: 8, column: 4, zoom: 60 };
+// All that a drawing layer holds before a note or picture is put on it.
+const EMPTY_LAYER = new Set([
+  'xml',
+  'o:shapelayout',
+  'o:idmap',
+  'v:shapetype',
+  'v:stroke',
+  'v:path',
+]);
+// Fonts that draw a letter or digit as another sign.
+const SIGN_FONT =
+  /wingdings|webdings|symbol|dingbats|marlett|mt extra|ms outlook|reference specialty/i;
+const SIGN_CHARSET = 2;
+
+// Call only after readFile has bounded/validated the ZIP and its XML. Ordinary
+// Excel looks (any readable font, colour, border, size or number format that
+// shows the value as stored) are taken; a cell that Excel hides, strikes out,
+// computes, overlays or shows as another value is not. It reads the original
+// bytes, never a parsed cache, and never rewrites them.
 export async function assertBankNativeDisplay(
   file: SourceFile,
   plainTextError = 'BANK_NATIVE_DISPLAY',
-  options: { strictMovementDisplay?: boolean; decimals?: number } = {},
+  options: {
+    strictMovementDisplay?: boolean;
+    decimals?: number;
+    /** Refuse any number that Excel shows rounded. */
+    exactNumbers?: boolean;
+  } = {},
 ) {
   if (!/\.xlsx$/i.test(file.name)) return;
   if (!(file.original instanceof ArrayBuffer)) fail();
@@ -103,82 +96,52 @@ export async function assertBankNativeDisplay(
     const f = zip.file(name) ?? fail();
     return parse(await f.async('string'));
   }
-  const styles = await part('xl/styles.xml');
-  const fonts = child(styles, 'fonts')?.children ?? [];
-  const allowedFonts = new Set([
-    expected(
-      '<font><color theme="1"/><family val="2"/><scheme val="minor"/><sz val="11"/><name val="Calibri"/></font>',
-    ),
-    expected('<font><b/></font>'),
-  ]);
-  if (!fonts.length || fonts.some((font) => !allowedFonts.has(shape(font))))
-    fail();
-  const shapes = (name: string) => child(styles, name)?.children.map(shape);
-  if (
-    JSON.stringify(shapes('fills')) !==
-      JSON.stringify([
-        expected('<fill><patternFill patternType="none"/></fill>'),
-        expected('<fill><patternFill patternType="gray125"/></fill>'),
-      ]) ||
-    JSON.stringify(shapes('borders')) !==
-      JSON.stringify([
-        expected('<border><left/><right/><top/><bottom/><diagonal/></border>'),
-      ]) ||
-    JSON.stringify(shapes('cellStyleXfs')) !==
-      JSON.stringify([
-        expected('<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'),
-      ]) ||
-    (child(styles, 'numFmts')?.children.length ?? 0) ||
-    (child(styles, 'dxfs')?.children.length ?? 0)
-  )
-    fail();
-  const xfs = child(styles, 'cellXfs')?.children ?? [];
-  if (!xfs.length) fail();
-  for (const xf of xfs) {
+  const display = await xlsxDisplayContext(file.original).catch(fail);
+  // A file without a style part shows everything in Excel's default look.
+  const styles = zip.file('xl/styles.xml');
+  // A named table style can colour cells beyond what their own style says.
+  if (styles) {
+    const custom = new SaxesParser({ xmlns: true });
+    custom.on('doctype', fail);
+    custom.on('opentag', (tag) => {
+      if (tag.local === 'tableStyle') fail();
+    });
+    custom.write(await styles.async('string')).close();
+  }
+  const colors = zip.file(display.themePath)
+    ? (child(
+        child(await part(display.themePath), 'themeElements') ?? fail(),
+        'clrScheme',
+      ) ?? fail())
+    : undefined;
+  if (colors)
+    for (const [name, system, rgb] of [
+      ['dk1', 'windowText', '000000'],
+      ['lt1', 'window', 'FFFFFF'],
+    ]) {
+      const color = (child(colors, name) ?? fail()).children;
+      if (color.length !== 1) fail();
+      // The system colours are what the screen uses, whatever was last saved.
+      if (
+        color[0].name === 'sysClr' &&
+        (color[0].attrs.val !== system || color[0].attrs.lastClr !== rgb)
+      )
+        fail();
+    }
+  // The dark table styles paint behind cells that name their own font colour.
+  for (const table of Object.values(zip.files))
     if (
-      xf.children.length ||
-      Object.keys(xf.attrs).some(
-        (k) =>
-          ![
-            'numFmtId',
-            'fontId',
-            'fillId',
-            'borderId',
-            'xfId',
-            'applyFont',
-            'applyNumberFormat',
-          ].includes(k),
-      ) ||
-      !['0', '2', '14'].includes(xf.attrs.numFmtId ?? '0') ||
-      ['fillId', 'borderId', 'xfId'].some((k) => (xf.attrs[k] ?? '0') !== '0')
+      /^xl\/tables\/[^/]+\.xml$/i.test(table.name) &&
+      /TableStyleDark/i.test(await table.async('string'))
     )
       fail();
-    index(xf.attrs.fontId, fonts.length);
-    trueFlag(xf.attrs.applyFont);
-    trueFlag(xf.attrs.applyNumberFormat);
-  }
-  const theme = await part('xl/theme/theme1.xml');
-  const colors =
-    child(child(theme, 'themeElements') ?? fail(), 'clrScheme') ?? fail();
-  for (const [name, system, rgb] of [
-    ['dk1', 'windowText', '000000'],
-    ['lt1', 'window', 'FFFFFF'],
-  ]) {
-    const color = child(colors, name) ?? fail();
-    if (
-      color.children.length !== 1 ||
-      shape(color.children[0]) !==
-        expected(`<sysClr val="${system}" lastClr="${rgb}"/>`)
-    )
-      fail();
-  }
   const book = await part('xl/workbook.xml');
   falseFlag(child(book, 'workbookPr')?.attrs.date1904);
   const workbookSheets = child(book, 'sheets')?.children ?? [];
   for (const sheet of workbookSheets)
     if (sheet.attrs.state && sheet.attrs.state !== 'visible') fail();
   const worksheetSources = new Map<string, SourceFile['sheets'][number]>();
-  if (options.strictMovementDisplay) {
+  {
     // Sheet filenames and sheetId are storage identities, not workbook order.
     // readFile returns the workbook's ordered sheets. Bind each parsed header
     // to its actual XML part through the declared relationship instead.
@@ -230,12 +193,39 @@ export async function assertBankNativeDisplay(
     'legacyDrawing',
     'legacyDrawingHF',
     'conditionalFormatting',
-    'extLst',
     'oleObjects',
     'controls',
     // The plain bank family has no run-level font/display contract. CellXfs
     // alone cannot prove visibility of shared or inline rich text.
   ]);
+  // Some writers attach an empty layer for notes to every sheet. One without a
+  // shape covers no cell.
+  const layers = await Promise.all(
+    Object.values(zip.files)
+      .filter((f) => /\.vml$/i.test(f.name))
+      .map((f) => f.async('string')),
+  );
+  const layerTags = layers.map((xml) =>
+    [...xml.matchAll(/<([\w:]+)/g)].map(([, name]) => name),
+  );
+  // Every layer a sheet names has to be one of those read here.
+  const layerLinks = await Promise.all(
+    Object.values(zip.files)
+      .filter((f) => /^xl\/worksheets\/_rels\/[^/]+\.rels$/i.test(f.name))
+      .map(async (f) => (await part(f.name)).children),
+  );
+  if (
+    layerTags.every(
+      (tags) => tags.length && tags.every((name) => EMPTY_LAYER.has(name)),
+    ) &&
+    layerLinks
+      .flat()
+      .every(
+        ({ attrs }) =>
+          !/\/vmlDrawing$/i.test(attrs.Type) || /\.vml$/i.test(attrs.Target),
+      )
+  )
+    overlays.delete('legacyDrawing');
   const plainText = (name: string) => {
     if (name === 'r' || name === 'rPr') throw Error(plainTextError);
   };
@@ -249,6 +239,7 @@ export async function assertBankNativeDisplay(
     });
     parser.write(await shared.async('string')).close();
   }
+  const shownText = new WeakSet<object>();
   for (const entry of Object.values(zip.files)) {
     if (!/^xl\/worksheets\/[^/]+\.xml$/i.test(entry.name)) continue;
     const parser = new SaxesParser({ xmlns: true });
@@ -256,53 +247,68 @@ export async function assertBankNativeDisplay(
     // Currency precision is part of the confirmed pair, never inferred from
     // Excel's number format or from the displayed value.
     const sheet = worksheetSources.get(entry.name);
-    if (options.strictMovementDisplay && !sheet) fail();
-    const headers = sheet?.rows[0]?.map((s) => s.trim()) ?? [];
+    if (!sheet) return fail();
+    const headers = sheet.rows[0]?.map((s) => s.trim()) ?? [],
+      width = Math.max(0, ...new Set(sheet.rows.map((r) => r.length)));
     let cell:
-        | { column: number; format: string; type: string; value: string }
+        | {
+            row: number;
+            column: number;
+            address: string;
+            type: string;
+            value: string;
+            filled: boolean;
+          }
         | undefined,
       inValue = false;
+    const isOwn = ownTags(),
+      extension: string[] = [];
     parser.on('doctype', fail);
     parser.on('opentag', (tag) => {
       plainText(tag.local);
       if (overlays.has(tag.local)) fail();
-      const a: Record<string, string> = {};
-      for (const value of Object.values(tag.attributes))
-        if (!value.uri) a[value.local] = value.value;
+      // Of the later additions to a sheet only its input rules draw nothing.
+      if (extension.at(-1) === 'ext' && tag.local !== 'dataValidations') fail();
+      if (extension.length || tag.local === 'extLst') extension.push(tag.local);
+      if (
+        !isOwn(tag) &&
+        ['sheetFormatPr', 'sheetView', 'row', 'col', 'c'].includes(tag.local)
+      )
+        fail();
+      const a = attributes(tag);
       if (tag.local === 'sheetFormatPr') {
         falseFlag(a.zeroHeight);
-        dimension(a.defaultRowHeight, 15, 15);
-        dimension(a.defaultColWidth, 9, 9);
+        dimension(a.defaultRowHeight, LEAST.row, 15);
+        dimension(a.defaultColWidth, LEAST.column, 9);
       }
       if (tag.local === 'sheetView') {
         trueFlag(a.showZeros);
-        dimension(a.zoomScale, 100, 100);
+        dimension(a.zoomScale, LEAST.zoom, 100);
       }
       if (tag.local === 'row') {
         falseFlag(a.hidden);
-        dimension(a.ht, 15, 15);
-        if ((xfs[index(a.s, xfs.length)].attrs.numFmtId ?? '0') !== '0') fail();
+        dimension(a.ht, LEAST.row, 15);
       }
-      if (tag.local === 'col') {
+      // Hiding the empty columns after the table hides nothing.
+      if (tag.local === 'col' && !(Number(a.min) > width)) {
         falseFlag(a.hidden);
-        dimension(a.width, 9, 9);
-        index(a.style, xfs.length);
+        dimension(a.width, LEAST.column, 9);
       }
       if (tag.local === 'c') {
-        const style = xfs[index(a.s, xfs.length)];
-        if (options.strictMovementDisplay) {
-          const position = /^([A-Z]+)(\d+)$/.exec(a.r ?? '') ?? fail();
-          const column = position[1]
+        const address = a.r ?? '',
+          position = /^([A-Z]+)(\d+)$/.exec(address) ?? fail();
+        cell = {
+          row: Number(position[2]),
+          column: position[1]
             .split('')
-            .reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
-          cell = {
-            column,
-            format: style.attrs.numFmtId ?? '0',
-            type: a.t ?? 'n',
-            value: '',
-          };
-        }
+            .reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0),
+          address,
+          type: a.t ?? 'n',
+          value: '',
+          filled: false,
+        };
       }
+      if (cell && ['v', 'is', 'f'].includes(tag.local)) cell.filled = true;
       if (tag.local === 'v') inValue = true;
       if (options.strictMovementDisplay && tag.local === 'f') fail();
     });
@@ -310,41 +316,105 @@ export async function assertBankNativeDisplay(
       if (inValue && cell) cell.value += value;
     });
     parser.on('closetag', (tag) => {
+      extension.pop();
       if (tag.local === 'v') inValue = false;
       if (tag.local !== 'c' || !cell) return;
-      if (cell.type === 'n' && cell.value !== '') {
-        const field = headers[cell.column - 1],
-          n = Number(cell.value);
+      const { row, column, address, type, value: lexeme, filled } = cell;
+      cell = undefined;
+      // A styled cell without a value shows nothing.
+      if (!filled) return;
+      const numeric = type === 'n' && lexeme !== '',
+        // A day written as text, which Excel shows by its number format.
+        written = type === 'd',
+        n = Number(lexeme),
+        text = sheet.rows[row - 1]?.[column - 1],
+        styles = display.possibleStyles(sheet.name, row, column, address);
+      // One look shows every text alike; a number also depends on its value.
+      if (!numeric && !written && shownText.has(styles)) return;
+      let day = false,
+        rounded = false;
+      for (const style of styles) {
+        const format = (style ?? fail()).numberFormat,
+          font = display.formatFont(
+            style.font,
+            format,
+            numeric ? n : written ? 1 : undefined,
+          );
+        if (
+          !style.valid ||
+          !display.visible(font, style.fill) ||
+          font?.strike ||
+          style.crossed ||
+          (font?.size ?? 11) < LEAST.font ||
+          font?.charset === SIGN_CHARSET ||
+          SIGN_FONT.test(font?.name ?? '')
+        )
+          fail();
+        if (written) {
+          if (!dayFormat(format)) fail();
+          continue;
+        }
+        if (!numeric) {
+          if (!transparentTextFormat(format)) fail();
+          continue;
+        }
+        // The currency check downstream sees the look other programs take. One
+        // that only this cell's own entry shows cannot name a currency.
+        const taken = sheet.numericDisplayFormats?.[`${row}:${column}`];
+        if (
+          taken &&
+          !taken.includes(format) &&
+          currencyDisplayConflict(
+            {
+              ...sheet,
+              numericDisplayFormats: { [`${row}:${column}`]: [format] },
+            },
+            row,
+            column - 1,
+            '',
+          )
+        )
+          fail();
         if (!Number.isFinite(n)) fail();
-        const dateField = [
+        day = dayFormat(format);
+        if (!day && !transparentNumericFormat(format, n)) fail();
+        // The reader and Excel must agree on which numbers are days, and on
+        // the day: Excel drops the time of day, and its 1900 has a 29 February.
+        const read = /^\d{4}-\d\d-\d\d$/.test(text ?? '');
+        if (text !== undefined && read !== day) fail();
+        if (
+          day &&
+          read &&
+          (n < 61 || Date.parse(text!) / 864e5 + 25569 !== Math.floor(n))
+        )
+          fail();
+        rounded ||= !day && numberShownRounded(format, n);
+      }
+      if (!numeric) {
+        if (!written) shownText.add(styles);
+        return;
+      }
+      if (options.exactNumbers && rounded) fail();
+      if (!options.strictMovementDisplay) return;
+      const field = headers[column - 1],
+        dateField = [
           'Movement date',
           'Value date',
           'Period start',
           'Period end',
         ].includes(field);
-        if (cell.format === '14') {
-          if (
-            !dateField ||
-            !Number.isSafeInteger(n) ||
-            !/^\d+(?:\.0+)?$/.test(cell.value)
-          )
-            fail();
-        } else if (dateField) {
-          // A numeric Excel serial has authority as a date only with the
-          // supported native date format; plain serials are not ISO dates.
-          fail();
-        }
-        if (['Amount', 'Withdrawal', 'Deposit'].includes(field)) {
-          if (!['0', '2'].includes(cell.format)) fail();
-          // Check the stored decimal lexeme before Number can round it or erase
-          // signed zero. Neither conversion nor a display style supplies money.
-          if (!/^\d+(?:\.\d+)?$/.test(cell.value)) fail();
-          const places = (cell.value.split('.')[1] ?? '').length;
-          if (places > options.decimals! || (cell.format === '2' && places > 2))
-            fail();
-        }
+      // A numeric Excel serial has authority as a date only with a native
+      // date format; plain serials are not ISO dates.
+      if (day !== dateField) fail();
+      if (day && (!Number.isSafeInteger(n) || !/^\d+(?:\.0+)?$/.test(lexeme)))
+        fail();
+      if (['Amount', 'Withdrawal', 'Deposit'].includes(field)) {
+        // Check the stored decimal lexeme before Number can round it or erase
+        // signed zero. Neither conversion nor a display style supplies money.
+        if (!/^\d+(?:\.\d+)?$/.test(lexeme)) fail();
+        const places = (lexeme.split('.')[1] ?? '').length;
+        if (places > options.decimals! || rounded) fail();
       }
-      cell = undefined;
     });
     parser.write(await entry.async('string')).close();
   }

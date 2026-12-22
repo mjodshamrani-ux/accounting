@@ -1,6 +1,7 @@
 import { latinDigits, parseDate, parseMoney } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { assertSourceFile } from './protocol.ts';
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { MAX_ROWS, type SourceFile, type SheetData } from './types.ts';
 
 export const FINANCIAL_VERSION = 'tb-financial-position-1';
@@ -549,6 +550,12 @@ export function reconcileFinancialPosition(
           fail('CELL');
         for (const [i, k] of FINANCIAL_SCOPE_FIELDS.entries())
           if (get(FINANCIAL_SCOPE_HEADERS[i]) !== scope[k]) fail('ROW_SCOPE');
+        if (
+          values.some((_, c) =>
+            currencyDisplayConflict(sheet, row, c, scope.currency),
+          )
+        )
+          fail('ROW_SCOPE');
         if (source === 0) {
           const debit = amount(get('Debit'), decimals),
             credit = amount(get('Credit'), decimals);

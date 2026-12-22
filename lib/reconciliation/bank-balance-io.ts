@@ -64,7 +64,9 @@ export async function replayBankBalances(input: BankBalanceInput) {
     files.push(file);
   }
   for (const file of [...bank.files, ...files])
-    await assertBankNativeDisplay(file);
+    await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
+      exactNumbers: true,
+    });
   const state: BankBalanceInput = {
     bank,
     files: files as BankBalanceInput['files'],
@@ -123,7 +125,9 @@ export async function restoreBankBalances(session: ArrayBuffer) {
     files.push(file);
   }
   for (const file of [...bank.files, ...files])
-    await assertBankNativeDisplay(file);
+    await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
+      exactNumbers: true,
+    });
   const state: BankBalanceInput = {
     bank,
     files: files as BankBalanceInput['files'],

@@ -198,36 +198,21 @@ void test('Signed gateway: 58 independent synthetic bundles exercise CSV financi
       );
       assert.deepEqual(independent.totalsMinor, truth.totalsMinor);
       assert.deepEqual(independent.residualsMinor, truth.residualsMinor);
-      if (
-        name === 'negative-native-cache-mismatch' ||
-        name.startsWith('format-sar-')
-      ) {
-        // The generic reader now resolves original.xml instead of losing its
-        // worksheet. These unchanged precode originals still have a minimal font
-        // outside the native display contract, so the existing domain guard must
-        // reject them. The first full run failed the old no-sheets expectation;
-        // this is a rejection-stage correction, not native financial acceptance.
-        await assert.rejects(() => fixture(name), {
-          message: /^BANK_NATIVE_DISPLAY$/,
-        });
-        const original = Uint8Array.from(
-          await readFile(new URL(`fixtures/${name}/0.xlsx`, corpus)),
-        ).buffer;
+      if (name === 'negative-native-cache-mismatch') {
+        // The stored amount is 100.00 and the supplied grid claims 999.00. The
+        // reader takes the original, and the grid never replaces it.
+        const file = await readGatewayFile(
+          '0.xlsx',
+          Uint8Array.from(
+            await readFile(new URL(`fixtures/${name}/0.xlsx`, corpus)),
+          ).buffer,
+        );
+        assert.equal(file.sheets[0].rows[1][3], '+100.00');
+        const forged = structuredClone(file);
+        forged.sheets[0].rows[1][3] = '+999.00';
         await assert.rejects(
-          () =>
-            assertGatewayNative({
-              name: '0.xlsx',
-              original,
-              sheets: [
-                {
-                  name: 'Synthetic original',
-                  rows: [],
-                  formulaRows: [],
-                  hiddenRows: [],
-                },
-              ],
-            }),
-          /BANK_NATIVE_DISPLAY/,
+          () => assertGatewayNative(forged),
+          /PG_NATIVE_DISPLAY/,
         );
         return;
       }
@@ -605,16 +590,20 @@ void test('Signed gateway: native original XML sign, dates and display guard reg
       );
     return zip.generateAsync({ type: 'arraybuffer' });
   };
+  // An amount without a number format shows the value it stores.
+  const general = await modify((s) =>
+    s.replace('<c r="D2" s="1">', '<c r="D2" s="0">'),
+  );
+  assert.equal(
+    (await readGatewayFile('general.xlsx', general)).sheets[0].rows[1][3],
+    '+100.00',
+  );
   const control = await modify((s) => s);
   assert.equal(
     (await readGatewayFile('control.xlsx', control)).sheets[0].rows[1][3],
     '+100.00',
   );
   for (const [name, transform] of [
-    [
-      'money-General',
-      (s: string) => s.replace('<c r="D2" s="1">', '<c r="D2" s="0">'),
-    ],
     [
       'hidden-row',
       (s: string) => s.replace('<row r="2"', '<row r="2" hidden="1"'),

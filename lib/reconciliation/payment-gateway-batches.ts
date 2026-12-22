@@ -1,3 +1,4 @@
+import { currencyDisplayConflict } from './scope-labels.ts';
 import type { SheetData, SourceFile } from './types.ts';
 
 /** payment-gateway-batches-1: the batches of one merchant account over a
@@ -360,6 +361,13 @@ const IDENTITIES = [
   ['Payout ID', 'Batch ID'],
   ['Bank reference', 'Payout ID'],
 ];
+const MONEY = [
+  ['Amount'],
+  ['Amount'],
+  ['Gross sales', 'Refunds', 'Fees', 'Net'],
+  ['Amount'],
+  ['Credit'],
+];
 
 /** COLUMNS: exactly the role's headers, each once, in any order, on a header
  * row the reader does not mark. The reader marks every cell of a hidden
@@ -415,6 +423,12 @@ function readSide(
         strip(cell(bank ? 'Bank account' : 'Merchant account')) !==
           (bank ? scope.bankAccount : scope.merchantAccount) ||
         strip(cell('Currency')) !== scope.currency
+      )
+        fail('ROW_SCOPE');
+      if (
+        MONEY[side].some((h) =>
+          currencyDisplayConflict(sheet, row, col[h], scope.currency),
+        )
       )
         fail('ROW_SCOPE');
       if (side === 0) {

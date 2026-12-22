@@ -1,3 +1,5 @@
+import { roundedAmountDisplay } from './amount-display.ts';
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney, safeSum } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { nativeDisplayIssue } from './xlsx-display.ts';
@@ -520,7 +522,10 @@ export function reconcileAr(input: ArInput): ArResult {
             (c) =>
               sheet.cellIssues?.[`${row}:${c + 1}`]?.length ||
               sheet.formulaCells?.[`${row}:${c + 1}`] ||
-              sheet.referenceIssues?.[`${row}:${c + 1}`]?.length,
+              // A reference note says how an identifier is written. The amount
+              // is no identifier, so a money format on it is not a fault.
+              (c !== r.amount &&
+                sheet.referenceIssues?.[`${row}:${c + 1}`]?.length),
           )
         )
           fail('CELL');
@@ -553,11 +558,15 @@ export function reconcileAr(input: ArInput): ArResult {
           'currency',
         ] as const)
           if (identity(cell(r[key])) !== s[key]) fail('ROW_SCOPE');
+        if (currencyDisplayConflict(sheet, row, r.amount, s.currency))
+          fail('ROW_SCOPE');
         const rawDate = latinDigits(cell(r.date).trim());
         if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) fail('DATE');
         const date = parseDate(rawDate, 'ymd');
         if (date < s.start || date > s.end) fail('PERIOD');
         const amount = money(cell(r.amount), decimals);
+        if (roundedAmountDisplay(sheet, row, r.amount, amount, decimals))
+          fail('CELL');
         if (kind === 'invoice' ? amount <= 0 : amount >= 0) fail('DIRECTION');
         rows.push({
           id: `${side}:${input.files[side].sha256}:${r.sheet}:${row}`,

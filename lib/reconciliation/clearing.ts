@@ -1,3 +1,6 @@
+import {
+  companyCodeLabel, currencyDisplayConflict, ledgerIdLabel, scopeLabelMatches, scopeLabel,
+} from './scope-labels.ts';
 import { latinDigits, parseDate, parseMoney, safeSum } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { nativeDisplayIssue } from './xlsx-display.ts';
@@ -183,7 +186,23 @@ export function validate(input: ClearingInput) {
   if (!sheet || r.header !== 0 || r.header >= sheet.rows.length)
     refuse('READING');
   const header = sheet.rows[r.header];
+  const scopeColumns: { column: number; value: string }[] = [];
+  const hasSourceAmount = header.some(h =>
+    /^source currency amount$/i.test(scopeLabel(h)));
+  const amountColumns = r.mode === 'signed' ? [r.amount] : [r.debit, r.credit];
+  header.forEach((title, column) => {
+    if (scopeLabelMatches(companyCodeLabel, title))
+      scopeColumns.push({ column, value: s.entity });
+    if (scopeLabelMatches(ledgerIdLabel, title))
+      scopeColumns.push({ column, value: s.ledger });
+    if (amountColumns.includes(column) &&
+        (/^(?:(?:running|closing|opening|cumulative) balance|balance|الرصيد(?: الجاري| الختامي| الافتتاحي| التراكمي)?)$/i.test(scopeLabel(title)) ||
+        (hasSourceAmount && /^source currency code$/i.test(scopeLabel(header[r.currency] ?? '')) &&
+         !/^source currency amount$/i.test(scopeLabel(title)))))
+      refuse('COLUMNS');
+  });
   const selected = [
+    ...scopeColumns.map(c => c.column),
     r.posting,
     r.reference,
     r.date,
@@ -210,11 +229,11 @@ export function validate(input: ClearingInput) {
   )
     refuse('COLUMNS');
   if (!Array.isArray(events) || events.length > 1000) refuse('EVENTS');
-  return { sheet, decimals: decimals!, selected };
+  return { sheet, decimals: decimals!, selected, scopeColumns, amountColumns };
 }
 /** Domain-specific rules: never invokes compare(), AP cases or AP decisions. */
 export function reconcileClearing(input: ClearingInput): ClearingResult {
-  const { sheet, decimals, selected } = validate(input);
+  const { sheet, decimals, selected, scopeColumns, amountColumns } = validate(input);
   const { file, reading: r, scope: s, events } = input;
   const context = JSON.stringify([
     CLEARING_VERSION,
@@ -239,7 +258,7 @@ export function reconcileClearing(input: ClearingInput): ClearingResult {
           (c) =>
             sheet.cellIssues?.[`${row}:${c + 1}`]?.length ||
             (sheet.referenceIssues?.[`${row}:${c + 1}`]?.length &&
-              [r.posting, r.reference, r.account].includes(c)) ||
+              ([r.posting, r.reference, r.account].includes(c) || scopeColumns.some(v => v.column === c))) ||
             sheet.formulaCells?.[`${row}:${c + 1}`],
         )
       )
@@ -254,6 +273,8 @@ export function reconcileClearing(input: ClearingInput): ClearingResult {
       const reference = cleanId(cell(r.reference));
       if (!posting) refuse('POSTING');
       if (
+        scopeColumns.some(({ column, value }) => cleanId(cell(column)) !== value) ||
+        amountColumns.some(c => currencyDisplayConflict(sheet, row, c, s.currency)) ||
         cleanId(cell(r.account)) !== s.account ||
         cell(r.currency).trim() !== s.currency
       )

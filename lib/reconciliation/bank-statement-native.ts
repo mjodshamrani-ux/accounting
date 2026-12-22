@@ -12,7 +12,9 @@
 // line. A statement that was read but cannot be proved (pages missing or out
 // of sequence, a broken balance chain, no proof of completeness) is returned
 // with that status; it is never treated as complete.
+import { currencyDisplayConflict } from './scope-labels.ts';
 import { currencyPrecision } from './currency-precision.ts';
+import { numericPrecisionIssue } from './io.ts';
 import type { NativePdfWordSource } from './pdf-native-source.ts';
 import type { SourceFile } from './types.ts';
 
@@ -920,18 +922,54 @@ export function readBankStatementTable(
       1,
       'the first row must be the declared headers in order',
     );
-  const plain = (s: string, signed: boolean) => {
+  // What the generic reader recorded about a row or cell that Excel hides,
+  // computes or shows as another value. A cashbook entry must not rest on one
+  // (G16), nor may a statement line.
+  const sheet = file.sheets[0];
+  const recorded = (at: number) => {
+    const issues = [
+      ...(sheet.hiddenRows.includes(at) ? ['hidden row'] : []),
+      ...(sheet.rowIssues?.[String(at)] ?? []),
+      // A typed amount whose stored digits outlive JavaScript is left to the
+      // amount rule below, as in the cashbook.
+      ...headers.flatMap((_, k) =>
+        (sheet.cellIssues?.[`${at}:${k + 1}`] ?? []).filter(
+          (issue) =>
+            k < 4 || issue !== numericPrecisionIssue(`${'ABCDEFG'[k]}${at}`),
+        ),
+      ),
+      ...(sheet.referenceIssues?.[`${at}:4`] ?? []),
+    ];
+    if (issues.length)
+      throw new BankStatementReadError('CELL', 0, at, issues.join('; '));
+    if ([4, 5, 6].some((k) => currencyDisplayConflict(sheet, at, k, currency)))
+      throw new BankStatementReadError(
+        'CURRENCY',
+        0,
+        at,
+        'a number format in another currency',
+      );
+  };
+  recorded(1);
+  // Text keeps the printed decimals. A typed number holds its value, not the
+  // decimals it is shown with: 100 is 100.00 (G8).
+  const plain = (s: string, signed: boolean, at: number, column: number) => {
+    const typed = !!sheet.numericCells?.[`${at}:${column}`];
+    const fraction = typed
+      ? `(?:\\.(\\d{1,${decimals}}))?`
+      : `\\.(\\d{${decimals}})`;
     const m = new RegExp(
-      `^(${signed ? '-?' : ''})(\\d+)${decimals ? `\\.(\\d{${decimals}})` : ''}$`,
+      `^(${signed ? '-?' : ''})(\\d+)${decimals ? fraction : ''}$`,
       'u',
     ).exec(s.trim());
     if (!m) return undefined;
-    const value = Number(m[2] + (m[3] ?? ''));
+    const value = Number(m[2] + (m[3] ?? '').padEnd(decimals, '0'));
     return Number.isSafeInteger(value) ? (m[1] ? -value : value) : undefined;
   };
   const lines: StatementLine[] = [];
   for (const [i, row] of rows.slice(1).entries()) {
     const at = i + 2;
+    recorded(at);
     const [date, valueDate, description, reference, w, d, b] = [
       ...row,
       ...Array<string>(headers.length).fill(''),
@@ -944,7 +982,7 @@ export function readBankStatementTable(
       row.slice(headers.length).some((s) => s.trim())
     )
       fail('COLUMN', 'a value outside the declared columns');
-    const balance = plain(b, true) ?? fail('AMOUNT', 'balance');
+    const balance = plain(b, true, at, 7) ?? fail('AMOUNT', 'balance');
     const kind = (
       [
         ['opening', 'Opening balance'],
@@ -956,10 +994,10 @@ export function readBankStatementTable(
       continue;
     }
     const withdrawal = w
-      ? (plain(w, false) ?? fail('AMOUNT', 'withdrawal'))
+      ? (plain(w, false, at, 5) ?? fail('AMOUNT', 'withdrawal'))
       : undefined;
     const deposit = d
-      ? (plain(d, false) ?? fail('AMOUNT', 'deposit'))
+      ? (plain(d, false, at, 6) ?? fail('AMOUNT', 'deposit'))
       : undefined;
     if ((withdrawal === undefined) === (deposit === undefined))
       fail('AMOUNT', 'a movement needs one withdrawal or deposit');
