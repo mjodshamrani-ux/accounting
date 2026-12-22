@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export const SITE_URL = 'https://mjodshamrani-ux.github.io/accounting/';
+export const SITE_URL = 'https://tarasuf.app/';
 
 /** Check the raw built document, as a social crawler sees it without JavaScript. */
 export async function verifySocialMetadata(html, root) {
