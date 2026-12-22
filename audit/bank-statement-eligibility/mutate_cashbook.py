@@ -1,4 +1,4 @@
-"""Mutants of cashbook.py, each of which a test of class Cashbook must kill
+"""Mutants of cashbook_current.py, each of which a test of class Cashbook must kill
 by a failed assertion, not an error (DEV-22).
 
 Each mutant removes or weakens one rule copied from the product's cashbook
@@ -68,10 +68,10 @@ def main():
     for name, (old, new) in MUTANTS.items():
         with tempfile.TemporaryDirectory() as temp:
             tool = tree(Path(temp))
-            source = (tool / 'cashbook.py').read_text(encoding='utf-8')
+            source = (tool / 'cashbook_current.py').read_text(encoding='utf-8')
             if source.count(old) != 1:
-                raise SystemExit(f'{name}: the line it mutates is not in cashbook.py once')
-            (tool / 'cashbook.py').write_text(source.replace(old, new), encoding='utf-8')
+                raise SystemExit(f'{name}: the line it mutates is not in cashbook_current.py once')
+            (tool / 'cashbook_current.py').write_text(source.replace(old, new), encoding='utf-8')
             run = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'test_cashbook.Cashbook'],
                                  cwd=tool, capture_output=True, text=True)
             summary = re.search(r'FAILED \(([^)]*)\)', run.stderr)

@@ -158,7 +158,8 @@
   - وافق المنتج في دفتري G20: W03 من OpenSpout بنصوص في الخلايا نفسها، وW10 من write-excel-file بلا أي جزء لخصائص المستند. فصارت **19/19**، والمزروعة كما هي.
   - ويجد `--before-g8` دفتر W03 أيضًا، وقد كُتب ليحتاج المبالغ المرقمة، كما وجد التعطيل في المنتج.
   - صار CI يطلب هذا السجل، وبقي سجلا G16 وG17 كما قيسا.
-- **ومع قواعد العرض في 0.4.66** ([`cashbook-vs-reader-0.4.66.json`](results/cashbook-vs-reader-0.4.66.json)):
+- **ومع قواعد العرض في 0.4.66** في ملف جديد، [`cashbook_current.py`](cashbook_current.py) ([`cashbook-vs-reader-0.4.66.json`](results/cashbook-vs-reader-0.4.66.json)):
+  - بقي [`cashbook.py`](cashbook.py) كما هو، لأن أختام الحزم تثبت بايتاته. ويتوقف `drift` فيه على قواعد المنتج الحالية، فتحتاج حزمة جديدة إلى أن تستدعي `eligibility.py` الملف الجديد.
   - نُسخت القواعد الجديدة: أقسام تنسيق الرقم كما يقسمها Excel، وعملة التنسيق (`BANK_CASHBOOK_CURRENCY`)، وحد التباين 2.4، ولونان في تنسيق واحد، ولون التاريخ، والنقش فوق النص، والمحاذاة التي تكرر النص أو تزيحه، والوسم من فضاء أسماء آخر، والأنماط في غير موضعها.
   - وافق المنتج في الدفاتر المختومة كلها **21/21**، وبقيت أحكامها كما كانت، وفي **61/62** مصنفًا مزروعًا. والاختلاف الوحيد هو التنسيق الشرطي المعلن.
   - تغير حكمان مزروعان عن سجل G23: الصف المخفي يُرفض الآن (`SHEET`)، والعمود الفارغ الملوّن بعد الجدول يُقرأ الدفتر معه.
@@ -291,7 +292,7 @@ PYTHONPATH=<pymupdf 2.0, fontTools> node --experimental-strip-types audit/bank-s
 PYTHONPATH=<pymupdf 2.0, fontTools> python3 -B audit/bank-statement-eligibility/measure_rules.py --assert audit/bank-statement-eligibility/results/rules-vs-ablations-g22.json
 PYTHONPATH=<pymupdf 2.0> node --experimental-strip-types audit/bank-statement-eligibility/measure_columns.mjs --assert audit/bank-statement-eligibility/results/columns-vs-reader-g20.json
 pnpm test:bank-statement:cashbook-check
-python3 -B audit/bank-statement-eligibility/cashbook.py [--before-g8] [--before-g15] <cashbook.xlsx> ...
+python3 -B audit/bank-statement-eligibility/cashbook_current.py [--before-g8] [--before-g15] <cashbook.xlsx> ...
 PYTHONPATH=<pymupdf 2.0, fontTools> python3 -B audit/bank-statement-eligibility/eligibility.py <package> --decide <story> --out <package>/frozen/ELIGIBILITY.json
 ```
 

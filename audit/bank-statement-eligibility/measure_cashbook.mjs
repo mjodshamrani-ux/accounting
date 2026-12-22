@@ -1,4 +1,4 @@
-// G16: the pre-seal cashbook check (cashbook.py) against the product's own
+// G16: the pre-seal cashbook check (cashbook_current.py) against the product's own
 // reading, on every sealed holdout cashbook and on planted workbooks, one
 // rule each. The product reads sealed packages and synthetic files only,
 // never a holdout draft (DEV-61).
@@ -142,7 +142,7 @@ async function product(path) {
   }
 }
 function check(files, ...options) {
-  const run = spawnSync('python3', ['-B', 'cashbook.py', ...options, ...files], {
+  const run = spawnSync('python3', ['-B', 'cashbook_current.py', ...options, ...files], {
     cwd: import.meta.dirname, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
   });
   if (run.status !== 0) throw Error(run.stderr);

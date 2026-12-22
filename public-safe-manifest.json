@@ -42961,8 +42961,8 @@
     },
     {
       "path": "audit/bank-statement-eligibility/README.ar.md",
-      "bytes": 53445,
-      "sha256": "cddabbae1b6cc210d897f768846f0d6fed26e760b4e36fe5ccb2acb7fd8454af",
+      "bytes": 53805,
+      "sha256": "725f69e85c63c12434c64891cb5e23a02866ca588dfe9d77272f6b05d5bdd12d",
       "kind": "text"
     },
     {
@@ -43437,8 +43437,8 @@
     },
     {
       "path": "audit/bank-statement-eligibility/mutate_columns.py",
-      "bytes": 5448,
-      "sha256": "fc79337d716738ea187f411312c7ac5d1f5568fea6aff166d25d7115876c675b",
+      "bytes": 5488,
+      "sha256": "9d777a7ed07d71d6effbb42d21869e638f7002cf4c21c3f16de331f4ba571637",
       "kind": "text"
     },
     {
@@ -44547,20 +44547,20 @@
     },
     {
       "path": "audit/bank-statement-eligibility/cashbook.py",
-      "bytes": 43367,
-      "sha256": "bd0b944bf59988cdeed1dba39bd94048cb8a0573ac8cf6680a09175672e41587",
+      "bytes": 35657,
+      "sha256": "f757c143b02b7d158da14b2e5aa82fa37989b464a9ada20acfaf31b8e8eaac2c",
       "kind": "text"
     },
     {
       "path": "audit/bank-statement-eligibility/measure_cashbook.mjs",
-      "bytes": 13752,
-      "sha256": "b7d3af9a1116aa4a9f5e99e1ad05b7431a305606a9626fd181dc0edf970ae7c3",
+      "bytes": 13768,
+      "sha256": "6382bf509c4fc7d9286f342f05086781979e5ce6aa5a4c499ff9ff37c119ecaa",
       "kind": "text"
     },
     {
       "path": "audit/bank-statement-eligibility/mutate_cashbook.py",
-      "bytes": 5744,
-      "sha256": "3666a151e7b4eb41ccd0d889136bc44831b6a9c0420bc465fc3b0cc5ba8f5a8a",
+      "bytes": 5776,
+      "sha256": "43327ce6c0430b2040ac9e343e2ac267ea587b2d911bf68358c66e2896ac7bd3",
       "kind": "text"
     },
     {
@@ -44571,8 +44571,8 @@
     },
     {
       "path": "audit/bank-statement-eligibility/test_cashbook.py",
-      "bytes": 18921,
-      "sha256": "e02c4e330b0db0bc33da7b00b54216c6fe51f7f4096d76d6f3f8d816bdf8c7d8",
+      "bytes": 18941,
+      "sha256": "6daa86b930e246b6ffa7b516bd3154638f7125bdbc15a23d84fc1187da28829b",
       "kind": "text"
     },
     {
@@ -74581,6 +74581,12 @@
       "path": "audit/bank-statement-eligibility/results/cashbook-vs-reader-0.4.66.json",
       "bytes": 18775,
       "sha256": "f50c2e75366458945588a38cf7c82323912d85ce3a88ffcfbae01b5eb6171276",
+      "kind": "text"
+    },
+    {
+      "path": "audit/bank-statement-eligibility/cashbook_current.py",
+      "bytes": 43504,
+      "sha256": "15f6352b9bdabc197ba510460dfbe7962b3f5e38daab63e3a7aa77c404353177",
       "kind": "text"
     }
   ],

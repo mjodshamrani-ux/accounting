@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import cashbook  # noqa: E402
+import cashbook_current as cashbook  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix='cashbook-'))
 MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
