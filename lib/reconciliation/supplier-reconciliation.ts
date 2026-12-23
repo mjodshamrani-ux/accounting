@@ -1,4 +1,5 @@
 import { compare } from './core.ts';
+import { assertSameDirection } from './pair-evidence.ts';
 import { prepareVerifiedSources } from './source-preparation.ts';
 import type {
   Comparison,
@@ -39,6 +40,7 @@ export function reconcileSupplierStatement(
     'ledger',
   ]);
   const [a, b] = prepared.sources;
+  assertSameDirection(a, b);
   observe?.('normalizePairMs');
   const result = compare(a, b, scope, input.decisions, input.rejected);
   observe?.('matchingMs');

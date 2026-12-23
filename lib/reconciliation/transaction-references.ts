@@ -97,13 +97,13 @@ export function exactShortDocumentPair(
 // open a description only as a conflict check, never as evidence for a match.
 export const DOCUMENT_LABELS = {
   Invoice:
-    /(?:(?:ap |tax |vendor |supplier |purchase )?(?:invoice|invoice line)|ap tax invoice|فاتور[ةه](?: (?:ضريبي[ةه]|مشتريات|شراء|مورد))?)/
+    /(?:(?:ap |tax |vendor |supplier |purchase )?(?:invoice|invoice line)|ap tax invoice|(?:vendor |supplier )?bill|فاتور[ةه](?: (?:ضريبي[ةه]|مشتريات|شراء|مورد)(?: (?:[آا]جل[ةه]?|نقدي[ةه]?))?)?)/
       .source,
   'Credit Note':
-    /(?:(?:ap |tax |vendor |supplier )?(?:credit note|credit memo)|إشعار دائن|اشعار دائن)/
+    /(?:(?:ap |tax |vendor |supplier )?(?:credit note|credit memo)|(?:bill|vendor|supplier) credit|إشعار دائن|اشعار دائن)/
       .source,
   Payment:
-    /(?:payment|receipt|supplier payment|vendor payment|دفعة|سداد|دفع|قبض)/
+    /(?:payment|receipt|supplier payment|vendor payment|bill payment|سند (?:صرف|قبض|دفع)|دفعة|سداد|دفع|قبض)/
       .source,
   Journal: /(?:journal|adjustment|journal entry|قيد|تسوية)/.source,
 } as const;
@@ -114,6 +114,10 @@ const wholeLabel = Object.fromEntries(
   ]),
 ) as Record<keyof typeof DOCUMENT_LABELS, RegExp>;
 
+/** Headers that say the number belongs to the other party's document. */
+const externalNumberPattern =
+  /^(?:external (?:document|doc|invoice) (?:no|number|ref(?:erence)?)|(?:supplier|vendor) (?:invoice|inv|bill|document|doc) (?:no|number)|(?:رقم )?فاتورة المورد|رقم مستند المورد)$/i;
+
 // Secondary evidence is read only from explicit, unique headers and safe cells.
 // The original parsed row remains available even when a field is not usable.
 export function transactionReferences(
@@ -122,6 +126,8 @@ export function transactionReferences(
   row: string[],
   rn: number,
   verifiedBalances?: ReadonlySet<number>,
+  side?: 'supplier' | 'ledger',
+  internalNumbers = false,
 ) {
   const rawHeaders = headerLabels(sheet, mapping.header);
   const headers = rawHeaders.map((h) =>
@@ -237,7 +243,16 @@ export function transactionReferences(
     ].join('|'),
     'i',
   );
-  const documentReference = field(ownPattern);
+  // A ledger numbers each posting for itself ("Document No. PPI-0091") and
+  // keeps the supplier's number in a column that says so. When the accountant
+  // chose that column, it names the document across both books.
+  const chosenHeader = headers[mapping.reference] ?? '';
+  const externalChosen =
+    side === 'ledger' &&
+    (internalNumbers || headerMatches(externalNumberPattern, chosenHeader));
+  const ownNumber = field(ownPattern);
+  const documentReference =
+    externalChosen && (row[mapping.reference] ?? '').trim() ? '' : ownNumber;
   const relatedInvoiceReference = field(relatedPattern);
   const relatedColumns = headers.flatMap((h, column) =>
     headerMatches(relatedPattern, h) ? [column] : [],
@@ -431,6 +446,15 @@ export function transactionReferences(
             field: 'mappedReference' as const,
             header: String(rawHeaders[mapping.reference] ?? '').trim(),
             value: mapped,
+          },
+        ]
+      : []),
+    ...(ownNumber && !kept.includes(ownNumber)
+      ? [
+          {
+            field: 'internalDocumentNumber' as const,
+            header: headerOf(ownPattern),
+            value: ownNumber,
           },
         ]
       : []),

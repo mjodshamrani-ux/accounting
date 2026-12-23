@@ -2,6 +2,7 @@ import {
   amountMarks,
   applyAmountSide,
   isSideCell,
+  splitAmountCell,
   splitAmountCurrency,
   splitAmountSide,
 } from './amount-marks.ts';
@@ -35,6 +36,7 @@ import {
   safeReferenceEnvelope,
   sourceRowsForScope,
 } from './localized-read-errors.ts';
+import { provenNonMovements } from './non-movement.ts';
 import { summaryLabel } from './row-labels.ts';
 export { summaryLabel } from './row-labels.ts';
 import {
@@ -305,14 +307,51 @@ export function inferMapping(
   )
     m.header = firstTable + 1;
   const derivedNames = sourceSheet ? headerLabels(sourceSheet, m.header) : [];
-  for (const [key, regex] of Object.entries(patterns)) {
-    const candidates = derivedNames.flatMap((c, index) =>
-      (key === 'currencyColumn' ? scopeLabelMatches(regex, c) : headerMatches(regex, c))
-        ? [index] : [],
+  // Headers printed by programs, tried only where the usual name is absent and
+  // the sheet holds one table: beside a second table, a guess here would read
+  // that table's rows under this one's columns.
+  const isHeader = (row: string[]) =>
+    row.some((c) => headerMatches(patterns.date, c)) &&
+    row.some((c) =>
+      [patterns.reference, patterns.amount, patterns.debit, patterns.credit].some(
+        (pattern) => headerMatches(pattern, c),
+      ),
     );
+  const sameNames = (row: string[]) =>
+    row.join('\u0000') === (rows[m.header] ?? []).join('\u0000');
+  const oneTable = !rows
+    .slice(m.header + 1)
+    .some((row) => isHeader(row) && !sameNames(row));
+  const otherNames: Partial<Record<keyof typeof patterns, RegExp>> = {
+    date: /^(?:trans(?:action)?\.? date|trx date|gl date|bill date|entry date|تاريخ الفاتورة|تاريخ العملية|تاريخ السند)$/i,
+    reference:
+      /^(?:num|inv(?:oice)?\.? ?(?:#|num\.?|no\.?)|bill (?:no\.?|number|#)|document number|external document no\.?|vch\.? no\.?|رقم المرجع|رقم السند|رقم العملية)$/i,
+    amount:
+      /^(?:amount in local cur(?:rency|\.)?|amount in lc|invoice amount|total amount|amount \(gross\)|amt\.?|(?:amt|amount) sar|مبلغ الفاتورة|مبلغ الحركة)(?:\s*\([a-z]{3}\))?$/i,
+  };
+  for (const [key, regex] of Object.entries(patterns)) {
+    const named = (pattern: RegExp) =>
+      derivedNames.flatMap((c, index) =>
+        (key === 'currencyColumn' ? scopeLabelMatches(pattern, c) : headerMatches(pattern, c))
+          ? [index] : [],
+      );
+    const usual = named(regex);
+    const other = otherNames[key as keyof typeof patterns];
+    const candidates =
+      usual.length || !other || !oneTable ? usual : named(other);
     m[key as keyof typeof patterns] =
       candidates.length === 1 ? candidates[0] : -1;
   }
+  // Beside a tax or gross column, "Net" is only part of the invoice. Which of
+  // them the other party's report shows is the accountant's to say.
+  if (
+    m.amount >= 0 &&
+    headerMatches(/^(?:net|net amount|الصافي)(?:\s*\([a-z]{3}\))?$/i, derivedNames[m.amount]) &&
+    derivedNames.some((name) =>
+      /^(?:vat|tax|gross|total|ضريبة|الضريبة|القيمة المضافة|الإجمالي|الاجمالي)(?=$|[\s\d(%])/i.test(normalizeHeaderLabel(name)),
+    )
+  )
+    m.amount = -1;
   if (m.amount < 0 && m.debit >= 0 && m.credit >= 0) m.mode = 'split';
   // Meaning comes from explicit labels, never from the shape or uniqueness of
   // values: a decimal quantity is not evidence of a monetary amount.
@@ -393,6 +432,10 @@ export function inlineBalanceSummary(row: string[], mapping: Mapping) {
 }
 // A label in a description/helper cell cannot erase a dated invoice. Only
 // an isolated structural label, or the leading B/F opening record, qualifies.
+const openingLine =
+  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)$/i;
+const openingText = (value: string) =>
+  normalizeHeaderLabel(value.replace(/^\*+|\*+$/g, '')).replace(/ ?[:：]$/, '');
 export function structuralSummaryLabel(
   row: string[],
   mapping: Mapping,
@@ -471,6 +514,36 @@ export function structuralSummaryLabel(
   // A right-to-left table leads each row from the right: an Arabic label there
   // is the row's last cell in column order, and is checked as one that is not
   // first (every other cell an untouched amount).
+  // A dated opening line of zero hides nothing. One with an amount could be a
+  // movement someone described that way, so it stays for the accountant.
+  // Only the starred form a program prints: a plain label may be a person's.
+  const opening = cells.find(
+    (cell) =>
+      /^\*{2,}.+\*{2,}$/.test(cell.value) &&
+      openingLine.test(openingText(cell.value)),
+  );
+  if (
+    leading &&
+    opening &&
+    opening.column !== mapping.date &&
+    date &&
+    !references.length &&
+    cells.every(
+      (cell) =>
+        cell === opening ||
+        cell.column === mapping.date ||
+        isSideCell(headers[cell.column] ?? '', cell.value) ||
+        /^(?:[-–—−]|[0٠۰]+(?:[.,٫][0٠۰]+)?)$/.test(
+          splitAmountCurrency(splitAmountSide(cell.value).text).text,
+        ),
+    )
+  )
+    try {
+      parseDate(date, mapping.dateFormat);
+      return openingText(opening.value);
+    } catch {
+      return;
+    }
   const last = cells[cells.length - 1];
   const labelCell = summaryLabel.test(normalizeHeaderLabel(first.value))
     ? first
@@ -810,6 +883,8 @@ export function normalizeSource(
   mapping: Mapping,
   scope: Scope,
   side: 'supplier' | 'ledger',
+  /** Proven from both files: see supplier-reconciliation.ts. */
+  internalNumbers = false,
 ): SourceResult {
   assertNativeAccountingSource(file);
   assertVisualAccountingReading(file, mapping, scope, side);
@@ -975,6 +1050,7 @@ export function normalizeSource(
   );
   const formulaRows = new Set(sheet.formulaRows);
   const hiddenRows = new Set(sheet.hiddenRows);
+  const nonMovements = provenNonMovements(file, mapping, scope.decimals);
   for (let i = 0; i < sheet.rows.length; i++) {
     const row = sheet.rows[i];
     const rn = i + 1;
@@ -1089,6 +1165,16 @@ export function normalizeSource(
         });
         continue;
       }
+      const proof = nonMovements.get(rn);
+      if (proof) {
+        result.excluded.push({
+          row: rn,
+          reason: proof,
+          kind: 'non-movement',
+          values: row,
+        });
+        continue;
+      }
       if (mapping.excluded[String(rn)]?.trim()) {
         result.excluded.push({
           row: rn,
@@ -1116,7 +1202,15 @@ export function normalizeSource(
         throw new Error(
           'توجد قيم إضافية خارج أعمدة العناوين. تحقق من فاصل CSV وترتيب بيانات الصف.',
         );
-      references = transactionReferences(sheet, mapping, row, rn, verifiedBalances);
+      references = transactionReferences(
+        sheet,
+        mapping,
+        row,
+        rn,
+        verifiedBalances,
+        side,
+        internalNumbers,
+      );
       if (sheet.rowIssues?.[rn]?.length)
         throw new Error(sheet.rowIssues[rn].join('؛ '));
       const mappedIssues = selected.flatMap(
@@ -1240,8 +1334,8 @@ export function normalizeSource(
           readAmount(mapping.amount, text),
         );
       else {
-        const debit = get(row, mapping.debit);
-        const credit = get(row, mapping.credit);
+        const debit = splitAmountCell(get(row, mapping.debit));
+        const credit = splitAmountCell(get(row, mapping.credit));
         if (!debit && !credit) throw new Error('المدين والدائن فارغان');
         const d = debit ? readAmount(mapping.debit, debit) : 0;
         const c = credit ? readAmount(mapping.credit, credit) : 0;

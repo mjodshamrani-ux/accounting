@@ -5,7 +5,8 @@ import {
   parseMoney,
   structuralSummaryLabel,
 } from './core.ts';
-import { amountMarks, applyAmountSide } from './amount-marks.ts';
+import { amountMarks, applyAmountSide, splitAmountCell } from './amount-marks.ts';
+import { provenNonMovements } from './non-movement.ts';
 import { MAX_ROWS } from './types.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
 import type { Mapping, SourceFile } from './types.ts';
@@ -20,7 +21,7 @@ export type StatementDirection = {
 const balanceHeader =
   /^(?:running(?: ap)? balance|الرصيد الجاري|الرصيد المتحرك|الرصيد التراكمي)(?:\s*\([a-z]{3}\))?$/i;
 const openingLabel =
-  /^(?:opening balance|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي)\s*[:：]?$/i;
+  /^(?:opening balance|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
 const closingLabel =
   /^(?:closing (?:ap )?balance|balance carried forward|الرصيد الختامي|رصيد ختامي)\s*[:：]?$/i;
 
@@ -79,6 +80,7 @@ export function inferStatementDirection(
   if (new Set(currencyCodes).size > 1) return;
   const formulas = new Set(sheet.formulaRows);
   const hidden = new Set(sheet.hiddenRows);
+  const nonMovements = provenNonMovements(file, mapping, decimals);
   const cellIssue = (row: number, column: number) =>
     Boolean(sheet.cellIssues?.[`${row}:${column + 1}`]?.length);
   const rowIssue = (row: number) =>
@@ -110,8 +112,8 @@ export function inferStatementDirection(
           amount(row, rn, mapping.amount, text),
         ),
       );
-    const debit = values(row, mapping.debit),
-      credit = values(row, mapping.credit);
+    const debit = splitAmountCell(values(row, mapping.debit)),
+      credit = splitAmountCell(values(row, mapping.credit));
     if (!debit && !credit) throw new Error('Missing movement');
     const d = debit ? amount(row, rn, mapping.debit) : 0;
     const c = credit ? amount(row, rn, mapping.credit) : 0;
@@ -257,6 +259,7 @@ export function inferStatementDirection(
         }
         continue;
       }
+      if (nonMovements.has(rn)) continue;
       // User exclusions cannot fill a gap in the arithmetic proof. A skipped
       // movement (even with zero net value) means the complete chain is unknown.
       if (

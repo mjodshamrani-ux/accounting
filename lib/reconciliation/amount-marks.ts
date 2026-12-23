@@ -46,6 +46,10 @@ export function splitAmountSide(text: string): {
   return found ? { text: found[1].trim(), side: wordSide(found[2]) } : { text };
 }
 
+/** A lone dash in a debit or credit column is how a program prints nothing. */
+export const splitAmountCell = (value: string): string =>
+  /^[-–—−]$/.test(value.trim()) ? "" : value.trim();
+
 /** A cell that only states a side, under a header that says it does. */
 export const isSideCell = (header: string, value: string): boolean =>
   sideHeader.test(normalizeHeaderLabel(header)) && !!anySide(value);

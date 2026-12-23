@@ -130,6 +130,7 @@ function proposalEvidence(result: Comparison, allowPartialExplanation = false) {
                 'batch',
                 'documentTypeLabel',
                 'unverifiedCreditNoteNumber',
+                'internalDocumentNumber',
               ].includes(e.field) ||
               typeof e.header !== 'string' ||
               typeof e.value !== 'string',

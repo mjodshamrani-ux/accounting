@@ -1,4 +1,4 @@
-import { amountMarks, applyAmountSide } from './amount-marks.ts';
+import { amountMarks, applyAmountSide, splitAmountCell } from './amount-marks.ts';
 import { currencyDisplayConflict } from './scope-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import {
@@ -42,8 +42,20 @@ export type StatementMetadata = {
   warnings: string[];
 };
 
+// Full names that belong to one currency only; "riyal" alone does not.
+const currencyNames: [RegExp, string][] = [
+  [/^(?:ر\.س\.?|(?:ال)?ريال (?:ال)?سعودي|saudi (?:arabian )?riyals?)$/i, 'SAR'],
+  [/^(?:(?:ال)?درهم (?:ال)?[إا]ماراتي|uae dirhams?)$/i, 'AED'],
+  [/^(?:(?:ال)?ريال (?:ال)?قطري|qatari riyals?)$/i, 'QAR'],
+  [/^(?:(?:ال)?ريال (?:ال)?عماني|omani rials?)$/i, 'OMR'],
+  [/^(?:(?:ال)?دينار (?:ال)?كويتي|kuwaiti dinars?)$/i, 'KWD'],
+  [/^(?:(?:ال)?دينار (?:ال)?بحريني|bahraini dinars?)$/i, 'BHD'],
+  [/^(?:(?:ال)?جنيه (?:ال)?مصري|egyptian pounds?)$/i, 'EGP'],
+  [/^(?:(?:ال)?دولار (?:ال)?[أا]مريكي|us dollars?)$/i, 'USD'],
+  [/^(?:(?:ال)?يورو|euros?)$/i, 'EUR'],
+];
 const openingLabel =
-  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي)\s*[:：]?$/i;
+  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
 const closingLabel =
   /^(?:closing (?:ap )?balance|balance c\/f|balance carried forward|الرصيد الختامي|رصيد ختامي)\s*[:：]?$/i;
 const balanceHeader =
@@ -265,8 +277,12 @@ export function extractStatementMetadata(
         result.warnings.push(`PERIOD_INVALID: ${sheet.name}، صف ${source.row}`);
       }
     } else if (field === 'currency') {
+      const spelled = currencyNames.find(([name]) =>
+        name.test(normalizeLabel(value)),
+      )?.[1];
       if (/^[A-Z]{3}$/i.test(value))
         addText(field, value.toUpperCase(), source);
+      else if (spelled) addText(field, spelled, source);
       else {
         blockedFields.add('currency');
         result.warnings.push(
@@ -535,10 +551,10 @@ export function extractStatementMetadata(
         if (balanceColumns.length === 1 && cells[balanceColumns[0]]?.trim()) {
           balances.opening.push(amount(row, balanceColumns[0]));
         } else if (mapping.mode === 'split') {
-          const debit = cells[mapping.debit]?.trim()
+          const debit = splitAmountCell(cells[mapping.debit] ?? '')
             ? amount(row, mapping.debit)
             : { value: 0, reference: ref(row, mapping.debit, '') };
-          const credit = cells[mapping.credit]?.trim()
+          const credit = splitAmountCell(cells[mapping.credit] ?? '')
             ? amount(row, mapping.credit)
             : { value: 0, reference: ref(row, mapping.credit, '') };
           balances.opening.push({

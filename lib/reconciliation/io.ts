@@ -1,3 +1,4 @@
+import { decodeTextFile, readRuledTable } from './text-file.ts';
 import { validateZipContents } from './zip.ts';
 import { assertNativeAccountingSource } from './source-boundary.ts';
 import {
@@ -333,13 +334,13 @@ export async function readFile(
     new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)),
     (b) => b.toString(16).padStart(2, '0'),
   ).join('');
-  if (/\.csv$/i.test(name)) {
-    let text: string;
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-    } catch {
-      throw new Error('استخدم CSV بترميز UTF-8');
-    }
+  if (/\.(?:csv|txt)$/i.test(name)) {
+    const text = decodeTextFile(buffer);
+    if (text === undefined) throw new Error('استخدم CSV بترميز UTF-8');
+    if (/\.txt$/i.test(name)) validateCellText(text);
+    const ruled = /\.txt$/i.test(name)
+      ? readRuledTable(text, cellTextLimit)
+      : undefined;
     return {
       name,
       original: buffer.slice(0),
@@ -347,7 +348,7 @@ export async function readFile(
       sheets: [
         {
           name: 'CSV',
-          rows: parseCSV(text, cellTextLimit),
+          rows: ruled ?? parseCSV(text, cellTextLimit),
           formulaRows: [],
           hiddenRows: [],
         },
@@ -373,7 +374,7 @@ export async function readFile(
     return { name, original: buffer.slice(0), sha256, ...extracted };
   }
   if (!/\.xlsx$/i.test(name))
-    throw new Error('اختر ملف XLSX أو CSV أو PDF نصيًا.');
+    throw new Error('اختر ملف XLSX أو CSV أو TXT أو PDF نصيًا.');
   checkZip(buffer);
   await validateZipContents(buffer);
   // UX-9(d): ExcelJS loads here, where a workbook is read, not with the page.

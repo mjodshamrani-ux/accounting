@@ -448,6 +448,20 @@ export const engineCatalog: Record<string, string> = {
   'الخلية تحتوي نسبة مئوية وليست مبلغًا. حدد العمود الذي يحتوي قيمة المبلغ.':
     'The cell contains a percentage, not an amount. Select the column that contains the amount.',
   'المدين والدائن فارغان': 'Debit and credit are both empty',
+  'إشارة المبالغ معكوسة بين الملفين: ${…} من المراجع المشتركة لها المبلغ نفسه بإشارة معاكسة. اعكس اتجاه المبالغ في بطاقة أحد الملفين، ثم أعد المقارنة.':
+    'The amounts have opposite signs in the two files: {0} shared references have the same amount with the opposite sign. Reverse the amount direction in one of the file cards, then compare again.',
+  'سطر من ترويسة الصفحة تكرر حرفيًا قبل صف العناوين المكرر.':
+    'A page heading line repeated word for word before the repeated header row.',
+  'عنوان وحيد قبل أول حركة، بلا تاريخ ولا مرجع ولا مبلغ: «${…}». تأكد أنه يخص هذا المورد.':
+    'The only heading before the first movement, with no date, reference or amount: "{0}". Make sure it names this supplier.',
+  'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.':
+    'A text line after the last movement, with no date, reference or amount.',
+  'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.':
+    'Total proven by arithmetic: it equals the sum of the movements read.',
+  'سطر موازنة مثبت حسابيًا: جانباه يساويان الجانب الأكبر من الحركات.':
+    'Balancing line proven by arithmetic: both sides equal the larger side of the movements.',
+  'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.':
+    'Closing balance proven by arithmetic: it equals the net of the movements read.',
   'أكثر من عمود يحدد المدين والدائن: «${…}» و«${…}». أبقِ العمود الذي يخص المبلغ وحده.':
     'More than one column states debit or credit: "{0}" and "{1}". Keep only the one that belongs to the amount.',
   'يبدو أن العمود «${…}» يحدد المدين والدائن للمبلغ، وعنوانه لا يصرّح بذلك. إن كان كذلك فسمِّه «مدين/دائن»، وإلا فاحذفه من نسخة الملف.':
@@ -619,8 +633,8 @@ export const engineCatalog: Record<string, string> = {
   'استخدم CSV بترميز UTF-8': 'Use a UTF-8 encoded CSV',
   'نص إحدى خلايا PDF يتجاوز الحد المسموح. تحقق من حدود الأعمدة.':
     'The text of a PDF cell exceeds the allowed limit. Check the column boundaries.',
-  'اختر ملف XLSX أو CSV أو PDF نصيًا.':
-    'Choose an XLSX, CSV, or text-based PDF file.',
+  'اختر ملف XLSX أو CSV أو TXT أو PDF نصيًا.':
+    'Choose an XLSX, CSV, TXT, or text-based PDF file.',
   'الحد ${…} ورقة في الملف': 'The limit is {0} sheets per file',
   'إجمالي خلايا المصنف يتجاوز مليون خلية':
     'The workbook has more than one million cells in total',

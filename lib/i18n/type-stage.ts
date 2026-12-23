@@ -20,8 +20,8 @@ export const typeStageRoles: Record<
 > = {
   ar: {
     supplier: [
-      { name: 'كشف المورد', accept: '.xlsx,.csv,.pdf' },
-      { name: 'تقرير الحسابات الدائنة', accept: '.xlsx,.csv,.pdf' },
+      { name: 'كشف المورد', accept: '.xlsx,.csv,.txt,.pdf' },
+      { name: 'تقرير الحسابات الدائنة', accept: '.xlsx,.csv,.txt,.pdf' },
     ],
     ar: [
       { name: 'سجل ذمم العملاء', accept: both },
@@ -67,8 +67,8 @@ export const typeStageRoles: Record<
   },
   en: {
     supplier: [
-      { name: 'Supplier statement', accept: '.xlsx,.csv,.pdf' },
-      { name: 'Accounts payable report', accept: '.xlsx,.csv,.pdf' },
+      { name: 'Supplier statement', accept: '.xlsx,.csv,.txt,.pdf' },
+      { name: 'Accounts payable report', accept: '.xlsx,.csv,.txt,.pdf' },
     ],
     ar: [
       { name: 'Company AR ledger', accept: both },

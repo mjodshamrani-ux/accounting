@@ -176,7 +176,8 @@ export type Transaction = {
       | 'statedReference'
       | 'batch'
       | 'unverifiedCreditNoteNumber'
-      | 'documentTypeLabel';
+      | 'documentTypeLabel'
+      | 'internalDocumentNumber';
     header: string;
     value: string;
   }[];

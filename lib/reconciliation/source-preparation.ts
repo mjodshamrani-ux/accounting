@@ -2,6 +2,7 @@ import { normalizeSource } from './core.ts';
 import { assertInputFormats } from './input-readiness.ts';
 import { assertNativeAccountingSource } from './source-boundary.ts';
 import { assertVisualAccountingReading } from './visual-accounting-source.ts';
+import { ledgerNumbersAreInternal } from './pair-evidence.ts';
 import { inferStatementDirection } from './statement-direction.ts';
 import type { Mapping, Scope, SourceFile, SourceResult } from './types.ts';
 
@@ -85,10 +86,17 @@ export function prepareVerifiedSources(
   const proven = roles.map((_, i) =>
     verifyDirectionEvidence(files[i], mappings[i], scope.decimals),
   );
-  return {
-    mappings: proven,
-    sources: roles.map((role, i) =>
-      normalizeSource(files[i], proven[i], scope, role),
-    ),
-  };
+  const sources = roles.map((role, i) =>
+    normalizeSource(files[i], proven[i], scope, role),
+  );
+  // Only the pair shows whether the ledger's own numbers mean anything to the
+  // supplier, so that reading is settled once both sides are known.
+  if (
+    roles.length === 2 &&
+    roles[0] === 'supplier' &&
+    roles[1] === 'ledger' &&
+    ledgerNumbersAreInternal(sources[0], sources[1])
+  )
+    sources[1] = normalizeSource(files[1], proven[1], scope, 'ledger', true);
+  return { mappings: proven, sources };
 }

@@ -8,7 +8,11 @@ import {
   repeatedPageMetadataRows,
   repeatsHeaderRow,
 } from './core.ts';
-import { splitAmountCurrency, splitAmountSide } from './amount-marks.ts';
+import {
+  splitAmountCell,
+  splitAmountCurrency,
+  splitAmountSide,
+} from './amount-marks.ts';
 import { MAX_ROWS } from './types.ts';
 import type { Mapping, Scope, SourceFile } from './types.ts';
 
@@ -272,7 +276,10 @@ export function suggestFormats(
     if (hasAmounts) {
       let populated = 0;
       for (const column of amountColumns) {
-        const text = (row[column] ?? '').trim();
+        const text =
+          mapping.mode === 'split'
+            ? splitAmountCell(row[column] ?? '')
+            : (row[column] ?? '').trim();
         // Blank split debit/credit cells mean zero, exactly as in normalizeSource.
         if (!text && mapping.mode === 'split') continue;
         populated++;
