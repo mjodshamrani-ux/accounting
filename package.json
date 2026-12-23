@@ -213,7 +213,7 @@
     "test:pay-long:oracle": "python3 -B -m unittest discover -s audit/payroll-long-register-foundation -p test_oracle.py -v",
     "test:pay-long:oracle-mutants": "python3 -B audit/payroll-long-register-foundation/mutate_oracle.py",
     "test:pay-long:seal": "python3 -B audit/payroll-long-register-foundation/check_seal.py",
-    "test:pay-long:baseline": "node --experimental-strip-types audit/payroll-long-register-foundation/baseline.mjs --assert audit/payroll-long-register-foundation/results/baseline-1.json",
+    "test:pay-long:baseline": "node --experimental-strip-types audit/payroll-long-register-foundation/baseline.mjs --assert audit/payroll-long-register-foundation/results/baseline-2.json",
     "test:pay-long:run": "node --experimental-strip-types audit/payroll-long-register-foundation/engine-run.mjs --assert engine-run-1.json",
     "test:pay-long:mutations": "node scripts/test-payroll-long-register-mutations.mjs",
     "test:pay-long:h1-seal": "python3 -B -m unittest discover -s audit/payroll-long-register-holdout-h1 -p test_intent.py -v && python3 -B audit/payroll-long-register-holdout-h1/check_seal.py",

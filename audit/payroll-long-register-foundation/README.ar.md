@@ -30,7 +30,7 @@ python3 -B audit/payroll-long-register-foundation/check_seal.py
 وسجل المنتج:
 
 ```sh
-node --experimental-strip-types audit/payroll-long-register-foundation/baseline.mjs --assert audit/payroll-long-register-foundation/results/baseline-1.json
+node --experimental-strip-types audit/payroll-long-register-foundation/baseline.mjs --assert audit/payroll-long-register-foundation/results/baseline-2.json
 ```
 
 وإعادة التوليد، قبل الختم فقط:
@@ -50,3 +50,5 @@ python3 -B audit/payroll-long-register-foundation/seal.py
 - **كاتب القصص والأوراكل واحد.** الأوراكل مستقل عن المنتج وعن القصص، لا عن فهم كاتبه للعقد. والنية المكتوبة باليد هي ما يقابله.
 - **CSV وحده.** لا XLSX ولا PDF، ولا أسطر سالبة أو تصحيحات (PAY-3)، ولا دليل صرف (PAY-2).
 - **ليست holdout.** كتبتُ القصص وأنا أعرف العقد. والدعوى المستقلة تحتاج holdout جديدًا بعد أن يدعم المنتج العقد.
+
+**إعادة القياس مع 0.4.67 (2026-12-23):** صار نطاق الرواتب يقبل قيدًا ودفعًا قبل نهاية الشهر وبعد بدايته، لأن الرواتب تُدفع غالبًا في السابع والعشرين. فلم تعد القصص تتوقف عند `PAYROLL_SCOPE_DATES`، بل عند ما في الملف نفسه: 35 مسيرًا طويلًا كما وصل يبقى موقوفًا لأعمدته، والمطوي باليد يبقى ناقصًا أو موقوفًا بخطأ في المصدر. ولا قصة صارت مكتملة. السجل في `results/baseline-2.json`، وهو ما يفحصه CI الآن، و`baseline-1.json` محفوظ كما هو.
