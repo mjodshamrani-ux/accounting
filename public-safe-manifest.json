@@ -36814,7 +36814,7 @@
     {
       "path": "lib/reconciliation/import-selection.ts",
       "bytes": 6307,
-      "sha256": "e18ac1a4a6736ddfd63e38ef0287451c03c563471cc0edbb1a6fac73dfaa700d",
+      "sha256": "f2fea809f7b70b65a95cf10542deb77a7b3412294740b6cc740c1e244856f619",
       "kind": "text"
     },
     {
@@ -37443,8 +37443,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 65443,
-      "sha256": "3377c0ee971baf181c38bf88416dcad242d9aee03bc4da6b739cc977c1277cb7",
+      "bytes": 65449,
+      "sha256": "39c50b073f79a4f9e8c2a721b13bacd3c3a5cf2286a64c164f0c15b3772977fd",
       "kind": "text"
     },
     {
@@ -55047,8 +55047,8 @@
     },
     {
       "path": "audit/ai-column-roles-foundation/README.ar.md",
-      "bytes": 18888,
-      "sha256": "755a49c7de98ca6b5bf4f52285ffe2fea6257a9f66b0ff27cbe22f183a9dc55b",
+      "bytes": 19544,
+      "sha256": "cf01d86abe65e5c65f489474c88af514a93b58068ab9b5b01a8167a572b9e6c5",
       "kind": "text"
     },
     {
@@ -74622,7 +74622,7 @@
     {
       "path": "lib/reconciliation/amount-marks.ts",
       "bytes": 9884,
-      "sha256": "347e0b324217097f3f1af8f30b158b7390eeeefcc2294438678bb775920972a3",
+      "sha256": "18cda31d6395d11d213a824b1f1d45d5f0bf5cdd55632456bc9ce1b1ac6685ae",
       "kind": "text"
     },
     {
@@ -74719,6 +74719,36 @@
       "path": "tests/value-shapes.test.ts",
       "bytes": 3713,
       "sha256": "305ef462939e3ad0e735b013427d35b95c03ade0b2771dbe18f2931a6072696c",
+      "kind": "text"
+    },
+    {
+      "path": "audit/ai-column-roles-foundation/results/baseline-2.json",
+      "bytes": 29553,
+      "sha256": "c77554335f9448a747a6e256f577cf17063f46392ccf79d13d1f7e6264b6793a",
+      "kind": "text"
+    },
+    {
+      "path": "audit/ai-column-roles-foundation/results/baseline-2c1.json",
+      "bytes": 32674,
+      "sha256": "a7e167165b5aac7fb4eccfbbd3ca82594e295f3f38a41557cfaab0fa81a6a588",
+      "kind": "text"
+    },
+    {
+      "path": "audit/ai-column-roles-foundation/results/provider-abstain-2.json",
+      "bytes": 47607,
+      "sha256": "b2ac2ec921408cc0bc0afd7622aef3e5293f482dee13129077b633d6b98d165e",
+      "kind": "text"
+    },
+    {
+      "path": "audit/ai-column-roles-foundation/results/provider-near-miss-2.json",
+      "bytes": 51495,
+      "sha256": "a1002ee6371d04f1bd28d1f849f318e2837ad8165b1e5a6aca06f66f0fbcffb2",
+      "kind": "text"
+    },
+    {
+      "path": "audit/ai-column-roles-foundation/results/provider-oracle-2.json",
+      "bytes": 50936,
+      "sha256": "7314ef051736cd6fb16689588ed40c221d11904a3fde571382c946f657c7fe7f",
       "kind": "text"
     }
   ],

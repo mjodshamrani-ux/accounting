@@ -1,13 +1,13 @@
-import { inferMapping } from "./core.ts";
-import { headerCellIssues, headerLabels } from "./header-view.ts";
-import { headerMatches } from "./header-labels.ts";
-import { defaultMapping } from "./types.ts";
-import { assertSourceFile } from "./protocol.ts";
-import type { Mapping, SheetData, SourceFile } from "./types.ts";
+import { inferMapping } from './core.ts';
+import { headerCellIssues, headerLabels } from './header-view.ts';
+import { headerMatches } from './header-labels.ts';
+import { defaultMapping } from './types.ts';
+import { assertSourceFile } from './protocol.ts';
+import type { Mapping, SheetData, SourceFile } from './types.ts';
 
 export type ImportSelection = {
   mapping: Mapping;
-  kind: "workpaper" | "unique-table" | "single-sheet" | "choose-sheet";
+  kind: 'workpaper' | 'unique-table' | 'single-sheet' | 'choose-sheet';
   notice: string;
 };
 
@@ -21,7 +21,7 @@ function sourceCopy(sheet: SheetData | undefined): boolean {
   return (
     !!header &&
     header.length > 1 &&
-    header[0] === "صف المصدر" &&
+    header[0] === 'صف المصدر' &&
     header.slice(1).every((value, i) => value === `عمود ${i + 1}`)
   );
 }
@@ -33,14 +33,14 @@ function workpaperSources(file: SourceFile): [number, number] | null {
     file.sheets.find(
       (sheet) => sheet.name.toLowerCase() === name.toLowerCase(),
     );
-  const settings = get("Run settings");
+  const settings = get('Run settings');
   const supplierSource =
-    get("Parsed Supplier Source") ?? get("Supplier source");
-  const ledgerSource = get("Parsed Ledger Source") ?? get("Ledger source");
+    get('Parsed Supplier Source') ?? get('Supplier source');
+  const ledgerSource = get('Parsed Ledger Source') ?? get('Ledger source');
   if (
-    !sameHeader(get("Diagnostics"), ["الرمز", "التفسير", "حركات المصدر"]) ||
-    !sameHeader(settings, ["الحقل", "القيمة"]) ||
-    !["Scope", "Supplier mapping", "Ledger mapping"].every((key) =>
+    !sameHeader(get('Diagnostics'), ['الرمز', 'التفسير', 'حركات المصدر']) ||
+    !sameHeader(settings, ['الحقل', 'القيمة']) ||
+    !['Scope', 'Supplier mapping', 'Ledger mapping'].every((key) =>
       settings?.rows.slice(1).some((row) => row[0] === key),
     ) ||
     !sourceCopy(supplierSource) ||
@@ -56,7 +56,7 @@ function workpaperSources(file: SourceFile): [number, number] | null {
 function hasTable(mapping: Mapping, sheet: SheetData): boolean {
   return (
     mapping.date >= 0 &&
-    (mapping.mode === "signed"
+    (mapping.mode === 'signed'
       ? mapping.amount >= 0
       : mapping.debit >= 0 && mapping.credit >= 0) &&
     sheet.rows
@@ -69,10 +69,10 @@ function hasTable(mapping: Mapping, sheet: SheetData): boolean {
  * across both books; the program's own posting number does not. */
 function preferSupplierNumber(
   file: SourceFile,
-  side: "supplier" | "ledger",
+  side: 'supplier' | 'ledger',
   mapping: Mapping,
 ): Mapping {
-  if (side !== "ledger") return mapping;
+  if (side !== 'ledger') return mapping;
   const sheet = file.sheets[mapping.sheet];
   const columns = headerLabels(sheet, mapping.header).flatMap((name, column) =>
     headerMatches(/^external (?:document|invoice) (?:no\.?|number)$/i, name) &&
@@ -85,15 +85,15 @@ function preferSupplierNumber(
 
 export function selectImportMapping(
   file: SourceFile,
-  side: "supplier" | "ledger",
+  side: 'supplier' | 'ledger',
 ): ImportSelection {
   assertSourceFile(file);
   const sources = workpaperSources(file);
   if (sources) {
-    const sheet = sources[side === "supplier" ? 0 : 1];
+    const sheet = sources[side === 'supplier' ? 0 : 1];
     return {
       mapping: inferMapping(file, sheet),
-      kind: "workpaper",
+      kind: 'workpaper',
       notice: `هذا ملف عمل مصدَّر من تراصف. اخترنا ورقة ${file.sheets[sheet].name}. لم تُستعد قرارات المطابقة ولا الأرصدة ولا تأكيدات النطاق السابقة.`,
     };
   }
@@ -105,24 +105,24 @@ export function selectImportMapping(
     const mapping = preferSupplierNumber(file, side, candidates[0]);
     return {
       mapping,
-      kind: "unique-table",
+      kind: 'unique-table',
       notice: `قُرئ الملف من ورقة ${file.sheets[mapping.sheet].name}. راجع الأعمدة في بطاقة الملف.`,
     };
   }
   if (file.sheets.length === 1) {
     return {
       mapping: preferSupplierNumber(file, side, inferMapping(file, 0)),
-      kind: "single-sheet",
-      notice: "قُرئ الملف. راجع صف العناوين والأعمدة في بطاقة الملف.",
+      kind: 'single-sheet',
+      notice: 'قُرئ الملف. راجع صف العناوين والأعمدة في بطاقة الملف.',
     };
   }
   return {
     mapping: { ...defaultMapping(), sheet: -1 },
-    kind: "choose-sheet",
+    kind: 'choose-sheet',
     notice:
       candidates.length > 1
-        ? "توجد جداول محتملة في أكثر من ورقة. اختر ورقة المصدر المقصودة."
-        : "لم نجد جدولًا واضحًا. اختر ورقة المصدر ثم صف العناوين.",
+        ? 'توجد جداول محتملة في أكثر من ورقة. اختر ورقة المصدر المقصودة.'
+        : 'لم نجد جدولًا واضحًا. اختر ورقة المصدر ثم صف العناوين.',
   };
 }
 
@@ -138,7 +138,7 @@ export function getMappedImportIssues(
       mapping.reference,
       mapping.description,
       mapping.currencyColumn,
-      ...(mapping.mode === "signed"
+      ...(mapping.mode === 'signed'
         ? [mapping.amount]
         : [mapping.debit, mapping.credit]),
     ]
@@ -156,14 +156,14 @@ export function getMappedImportIssues(
       return dataRow(row) ? [{ row, messages }] : [];
     }),
     ...Object.entries(sheet.cellIssues ?? {}).flatMap(([key, messages]) => {
-      const [row, column] = key.split(":").map(Number);
+      const [row, column] = key.split(':').map(Number);
       return dataRow(row) && columns.has(column)
         ? [{ row, column, messages }]
         : [];
     }),
     ...Object.entries(sheet.referenceIssues ?? {}).flatMap(
       ([key, messages]) => {
-        const [row, column] = key.split(":").map(Number);
+        const [row, column] = key.split(':').map(Number);
         return dataRow(row) &&
           mapping.reference >= 0 &&
           column === mapping.reference + 1

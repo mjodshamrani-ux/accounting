@@ -152,6 +152,8 @@
 | [`oracle`](results/provider-oracle.json)، يعرف الحقيقة | **44** | 7 | 0 | 0 | كلها، **وG1 على الحد** |
 | [`near-miss`](results/provider-near-miss.json)، العمود المجاور | 146 | 31 | 58 | 19 | G1 وG2 وG3 لا |
 
+**إعادة القياس مع 0.4.67 (2026-12-23):** صار المحرك وحده يعرف عناوين أكثر، فنزل عبؤه من 88 إلى **77** على الكشوف نفسها وبالحقيقة المختومة نفسها، بلا دور خاطئ جديد. النتائج في `baseline-2` و`baseline-2c1` و`provider-*-2`، وهي ما يفحصه CI الآن؛ ونتائج القياس الأول أعلاه محفوظة كما هي. `oracle` ينزل إلى 43، وهو أكثر من نصف 77، فلم يعد حتى المزود الكامل يجتاز G1: كلما تحسن المحرك وحده ضاق ما يضيفه المقترح.
+
 - **الصواب الكامل يصل حد G1 نفسه:** 26 فعلًا لا يحركها مقترح، وتطبيق الاقتراح فعل في كل كشف.
 - **فلا يجتاز G1 مزود يخطئ أو يمتنع في دور واحد** من الأدوار القابلة للحسم الاثنين والستين.
 - التفاصيل وقرار AI-2a لصاحب المشروع في [تقرير AI-1b](../../docs/audits/AI-1B.ar.md).
@@ -176,7 +178,7 @@ PYTHONPATH=<pymupdf, fontTools> python3 -B ../bank-statement-eligibility/eligibi
 python3 -B seal.py
 python3 -B -m unittest discover -s . -p 'test_*.py' -v
 node score.mjs --self-test
-node --experimental-strip-types measure.mjs --assert results/baseline-1.json
-node --experimental-strip-types correction-1/measure.mjs --assert results/baseline-1c1.json
-node --experimental-strip-types providers.mjs --provider=oracle --assert results/provider-oracle.json
+node --experimental-strip-types measure.mjs --assert results/baseline-2.json
+node --experimental-strip-types correction-1/measure.mjs --assert results/baseline-2c1.json
+node --experimental-strip-types providers.mjs --provider=oracle --assert results/provider-oracle-2.json
 ```

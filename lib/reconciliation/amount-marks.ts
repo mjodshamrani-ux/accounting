@@ -1,34 +1,34 @@
-import { headerLabels, headerCellIssues } from "./header-view.ts";
-import { currencyPrecision } from "./currency-precision.ts";
-import { normalizeHeaderLabel } from "./header-labels.ts";
-import type { Mapping, SheetData, SourceFile } from "./types.ts";
+import { headerLabels, headerCellIssues } from './header-view.ts';
+import { currencyPrecision } from './currency-precision.ts';
+import { normalizeHeaderLabel } from './header-labels.ts';
+import type { Mapping, SheetData, SourceFile } from './types.ts';
 
 // Many programs print one unsigned amount and state its side elsewhere: in a
 // D/C column beside it, or after the figure itself ("575.00 Cr"). Such an
 // amount has no sign of its own. It is read as debit less credit, exactly like
 // two separate columns, and the direction is asked for or proven the same way.
-export type AmountSide = "debit" | "credit";
+export type AmountSide = 'debit' | 'credit';
 
 const words: Record<string, AmountSide> = {
-  dr: "debit",
-  debit: "debit",
-  مدين: "debit",
-  cr: "credit",
-  credit: "credit",
-  دائن: "credit",
+  dr: 'debit',
+  debit: 'debit',
+  مدين: 'debit',
+  cr: 'credit',
+  credit: 'credit',
+  دائن: 'credit',
 };
 // One letter means a side only under a header that says so. S and H are the
 // German Soll and Haben that SAP prints.
 const letters: Record<string, AmountSide> = {
-  d: "debit",
-  s: "debit",
-  م: "debit",
-  c: "credit",
-  h: "credit",
-  د: "credit",
+  d: 'debit',
+  s: 'debit',
+  م: 'debit',
+  c: 'credit',
+  h: 'credit',
+  د: 'credit',
 };
 const key = (value: string) =>
-  normalizeHeaderLabel(value).toLowerCase().replace(/\.$/, "");
+  normalizeHeaderLabel(value).toLowerCase().replace(/\.$/, '');
 const wordSide = (value: string) => words[key(value)];
 const anySide = (value: string) => words[key(value)] ?? letters[key(value)];
 
@@ -48,7 +48,7 @@ export function splitAmountSide(text: string): {
 
 /** A lone dash in a debit or credit column is how a program prints nothing. */
 export const splitAmountCell = (value: string): string =>
-  /^[-–—−]$/.test(value.trim()) ? "" : value.trim();
+  /^[-–—−]$/.test(value.trim()) ? '' : value.trim();
 
 /** The side a D/C cell states, in a column the accountant chose as one. */
 export const statedSide = (value: string): AmountSide | undefined =>
@@ -64,9 +64,9 @@ const currencyBefore =
   /^([-−+(]?)\s*([A-Z]{3}|ر\.س\.?|\u20c1)\s*(?=[-−+\d٠-٩۰-۹])/u;
 const currencyAfter = /(?<=[\d٠-٩۰-۹−-])\s*([A-Z]{3}|ر\.س\.?|\u20c1)$/u;
 // Three capitals are a currency only if they name one: INV-1 is a document.
-const currencyOf = (name = "") =>
+const currencyOf = (name = '') =>
   riyalSign.test(name)
-    ? "SAR"
+    ? 'SAR'
     : currencyPrecision(name) === undefined
       ? undefined
       : name;
@@ -101,11 +101,11 @@ const none: AmountMarks = { column: -1, applies: false };
 
 /** Decide, from every dated row, whether a single amount column needs a side. */
 export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
-  if (mapping.mode !== "signed" || mapping.amount < 0) return none;
+  if (mapping.mode !== 'signed' || mapping.amount < 0) return none;
   const headers = headerLabels(sheet, mapping.header);
   const body = sheet.rows.flatMap((row, i) => {
-    const amount = (row[mapping.amount] ?? "").trim();
-    return i > mapping.header && (row[mapping.date] ?? "").trim() && amount
+    const amount = (row[mapping.amount] ?? '').trim();
+    return i > mapping.header && (row[mapping.date] ?? '').trim() && amount
       ? [{ row, amount: splitAmountSide(amount), rn: i + 1 }]
       : [];
   });
@@ -124,7 +124,7 @@ export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
   const free = headers.flatMap((_, column) =>
     taken.includes(column) ? [] : [column],
   );
-  const cell = (row: string[], column: number) => (row[column] ?? "").trim();
+  const cell = (row: string[], column: number) => (row[column] ?? '').trim();
   const named = free.filter((column) =>
     sideHeader.test(normalizeHeaderLabel(headers[column])),
   );
@@ -168,7 +168,7 @@ export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
     const agree = new Set<boolean | undefined>(
       moving.map((entry) => {
         const side = anySide(cell(entry.row, column));
-        return side && (side === "credit") === negative(entry);
+        return side && (side === 'credit') === negative(entry);
       }),
     );
     const sides = new Set(moving.map(({ row }) => anySide(cell(row, column))));
@@ -188,7 +188,7 @@ export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
           problem: `العمود «${headers[column].trim()}» يلي الرصيد، فلا يُعرف أهو لجهة الرصيد أم لجهة المبلغ. استخدم تقريرًا يوضح جهة كل مبلغ.`,
         };
   if (headerCellIssues(sheet, mapping.header, column).length)
-    return { ...none, problem: "تعذرت قراءة عنوان عمود المدين والدائن بثقة." };
+    return { ...none, problem: 'تعذرت قراءة عنوان عمود المدين والدائن بثقة.' };
   return { column, applies: true };
 }
 
@@ -201,37 +201,37 @@ export function applyAmountSide(
   rn: number,
   read: (text: string) => number,
 ): number {
-  const own = splitAmountSide((row[mapping.amount] ?? "").trim());
+  const own = splitAmountSide((row[mapping.amount] ?? '').trim());
   const value = read(own.text);
   if (!marks.applies) return value;
-  const stated = marks.column < 0 ? "" : (row[marks.column] ?? "").trim();
+  const stated = marks.column < 0 ? '' : (row[marks.column] ?? '').trim();
   if (
     marks.column >= 0 &&
     (sheet.cellIssues?.[`${rn}:${marks.column + 1}`]?.length ||
       sheet.referenceIssues?.[`${rn}:${marks.column + 1}`]?.length)
   )
-    throw new Error("تعذرت قراءة جهة المبلغ (مدين أو دائن) بثقة.");
+    throw new Error('تعذرت قراءة جهة المبلغ (مدين أو دائن) بثقة.');
   const side = marks.column < 0 ? own.side : anySide(stated);
   if (value === 0 && !stated) return 0;
   if (!side)
     throw new Error(
       stated
         ? `علامة جهة المبلغ غير معروفة: ${stated}. لم تُفترض إشارة للمبلغ.`
-        : "لا توجد علامة مدين أو دائن لهذا المبلغ. لم تُفترض إشارة له.",
+        : 'لا توجد علامة مدين أو دائن لهذا المبلغ. لم تُفترض إشارة له.',
     );
   if (own.side && own.side !== side)
-    throw new Error("العلامة بعد المبلغ تخالف عمود المدين والدائن.");
+    throw new Error('العلامة بعد المبلغ تخالف عمود المدين والدائن.');
   if (value < 0)
     throw new Error(
-      "المبلغ سالب ومعه علامة مدين أو دائن، فلا تتضح إشارته. راجع الصف في المصدر.",
+      'المبلغ سالب ومعه علامة مدين أو دائن، فلا تتضح إشارته. راجع الصف في المصدر.',
     );
-  return side === "debit" ? value : -value;
+  return side === 'debit' ? value : -value;
 }
 
 /** True when a reading is debit less credit, so its direction must be proven
  * or confirmed by the accountant before the source is used. */
 export function usesDebitCredit(file: SourceFile, mapping: Mapping): boolean {
-  if (mapping.mode === "split") return true;
+  if (mapping.mode === 'split') return true;
   const sheet = file.sheets[mapping.sheet];
   return !!sheet && amountMarks(sheet, mapping).applies;
 }
