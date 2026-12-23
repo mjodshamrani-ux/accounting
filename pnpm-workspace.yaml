@@ -13,6 +13,7 @@ overrides:
   "brace-expansion@^5.0.0": "5.0.12"
   "fast-uri@^3.0.0": "3.1.8"
   "ip-address@^10.0.0": "10.7.1"
+  "recharts>es-toolkit": "1.53.1"
 
 # pnpm audit gates the build at moderate. GHSA-g3hv-75wg-m249 (minimatch
 # <11.0.1, 30 October 2026) concerns firstPhasePreProcess with
