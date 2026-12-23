@@ -103,6 +103,7 @@ const tests = [
   'tests/payment-gateway-batches.test.ts',
 ];
 const mutations = [
+  {"name": "m67-codes-ask-about-balances", "file": "lib/reconciliation/document-codes.ts", "changes": [["if (summaryLabel.test(normalizeHeaderLabel(code))) continue;", ""]]},
   {"name": "m67-balance-ignores-sign", "file": "lib/reconciliation/statement-metadata.ts", "changes": [["value: stated.value * mapping.multiplier || 0,", "value: stated.value,"]]},
   {"name": "m67-nonmove-dated-closing-unproven", "file": "lib/reconciliation/non-movement.ts", "changes": [["      closing.test(normalizeHeaderLabel(words[0])) &&\n", ""]]},
   {"name": "m67-payroll-post-after-pay", "file": "lib/reconciliation/payroll.ts", "changes": [["periodStart <= posting && posting <= paid", "periodStart <= posting"]]},

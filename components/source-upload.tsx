@@ -299,7 +299,7 @@ export function SourceUpload({
         {filename ? t.upload.replace : t.upload.choose}
         <input
           type="file"
-          accept=".xlsx,.csv,.pdf"
+          accept=".xlsx,.csv,.txt,.pdf"
           aria-label={label}
           aria-describedby={`source-file-limits ${stateId}`}
           disabled={disabled}

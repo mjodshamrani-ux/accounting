@@ -81,6 +81,9 @@ async function run(language, width, answer) {
   const panel = page.locator('[data-domain-panel="supplier"]:visible');
   const inputs = panel.locator('input[type="file"]:not([accept=".json"])');
   await inputs.first().waitFor({ state: 'attached' });
+  // The file window of the browser hides what the input does not accept.
+  for (const i of [0, 1])
+    assert.match(await inputs.nth(i).getAttribute('accept'), /\.txt\b/);
   await inputs
     .nth(0)
     .setInputFiles({

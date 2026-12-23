@@ -2342,7 +2342,7 @@ export default function App() {
                     >
                       <summary>
                         <span>
-                          <bdi>XLSX</bdi> · <bdi>CSV</bdi> ·{' '}
+                          <bdi>XLSX</bdi> · <bdi>CSV</bdi> · <bdi>TXT</bdi> ·{' '}
                           {t.app.upload.pdfBefore}
                           <bdi>PDF</bdi>
                           {t.app.upload.pdfAfter}

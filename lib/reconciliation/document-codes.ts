@@ -1,5 +1,7 @@
 import { headerLabels } from './header-view.ts';
 import { DOCUMENT_LABELS } from './document-labels.ts';
+import { normalizeHeaderLabel } from './header-labels.ts';
+import { summaryLabel } from './row-labels.ts';
 import type { Mapping, SourceFile, StatedDocumentType } from './types.ts';
 
 // Accounting programs print a code for the kind of a document: SAP writes KR,
@@ -86,6 +88,8 @@ export function documentCodes(
     const row = sheet.rows[i],
       code = (row[columns[0]] ?? '').trim();
     if (!code || !(row[mapping.date] ?? '').trim()) continue;
+    // A balance or a total named in the type column is not a kind of document.
+    if (summaryLabel.test(normalizeHeaderLabel(code))) continue;
     if (code !== labels[columns[0]].trim() && !labelledDocumentType(code))
       rows.set(code, (rows.get(code) ?? 0) + 1);
     // More kinds than a type column has: this column is something else.

@@ -375,7 +375,7 @@ async function scenario(context, name, plan) {
 // Latin words the Arabic interface shows as they are (the same list as
 // tests/i18n.test.ts, plus the wordmark's Latin name).
 const allowedLatin = new Set(
-  'PDF Excel CSV XLSX PNG JPEG MB SAR KWD Diagnostics AR EN English UTF Unicode OCR URL TARASUF'.split(
+  'PDF Excel CSV XLSX TXT PNG JPEG MB SAR KWD Diagnostics AR EN English UTF Unicode OCR URL TARASUF'.split(
     ' ',
   ),
 );

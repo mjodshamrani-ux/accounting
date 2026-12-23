@@ -416,6 +416,7 @@ function StatementSheet({
             </svg>
             <span
               className={`document-scene__file-type document-scene__file-type--${kind}`}
+              data-long={(role?.accept ?? '').split(',').length > 3}
               dir="ltr"
             >
               <svg viewBox="0 0 12 15" aria-hidden="true" focusable="false">

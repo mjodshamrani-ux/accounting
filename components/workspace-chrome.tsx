@@ -405,6 +405,7 @@ export function WorkspaceFileInput({
         className="workspace-file-prepare"
         disabled={props.disabled}
         data-prepare-table
+        aria-label={`${prepareTableCopy[lang].open} · ${props['aria-label']}`}
         onClick={(event) => {
           // The slot's label surrounds both controls and would open its input.
           event.preventDefault();

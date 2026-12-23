@@ -15,6 +15,7 @@ import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { prepareTableCopy } from '../lib/i18n/prepare-table.ts';
 import { bankStatementCopy } from '../lib/i18n/bank-statement.ts';
 import { ar as arCatalogue } from '../lib/i18n/locales/ar.ts';
 import { en as enCatalogue } from '../lib/i18n/locales/en.ts';
@@ -828,6 +829,12 @@ try {
       .locator(`[data-bank-statement-file="${role}"]`)
       .filter({ hasText: file })
       .waitFor();
+    // Each card then offers to prepare a report in another layout, by name.
+    await k.page.keyboard.press('Tab');
+    assert.equal(
+      await focused(),
+      `${prepareTableCopy.en.open} · ${k.c[role]}`,
+    );
   }
   const tabTo = async (name) => {
     for (let i = 0; i < 40; i++) {

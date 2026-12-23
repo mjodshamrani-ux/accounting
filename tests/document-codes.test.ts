@@ -197,3 +197,16 @@ void test('the party on the heading line is compared with the statement like any
     /تعارض هوية نطاق الملفين/,
   );
 });
+
+void test('a balance line in the type column is not a code to explain', async () => {
+  const file = await open('l.csv', [
+    sap[0],
+    ['2026-08-01', 'B/F', '100.00', 'Opening Balance'],
+    ['2026-08-13', 'INV-20413', '11500.00', 'Invoice'],
+    ['2026-08-31', '', '11600.00', 'الرصيد الختامي'],
+  ]);
+  assert.equal(
+    documentCodes(file, { ...defaultMapping(), ...base }),
+    undefined,
+  );
+});

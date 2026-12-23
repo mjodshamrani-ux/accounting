@@ -341,6 +341,13 @@
   white-space: nowrap;
 }
 
+/* Four formats still end before the mark. */
+.document-scene__file-type[data-long='true'] {
+  font-size: calc(100cqw * 9.5 / 196);
+  letter-spacing: 0;
+  word-spacing: -0.2em;
+}
+
 .document-scene__file-type svg {
   width: calc(100cqw * 10 / 196);
   height: calc(100cqw * 13 / 196);
