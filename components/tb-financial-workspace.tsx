@@ -40,6 +40,7 @@ import {
   type FinancialScope,
   type FinancialResult,
   type FinancialEvent,
+  FINANCIAL_HEADERS,
 } from '@/lib/reconciliation/tb-financial';
 import { financialDemo } from '@/lib/reconciliation/tb-financial-demo';
 import { TbFinancialHierarchyPanel } from '@/components/tb-financial-hierarchy-panel';
@@ -506,6 +507,7 @@ export function FinancialWorkspace({
               </legend>
               <WorkspaceFileInput
                 aria-label={t.financial.roles[i]}
+                template={FINANCIAL_HEADERS[i]}
                 type="file"
                 accept=".csv,.xlsx"
                 onChange={(e) => {

@@ -13,6 +13,7 @@ import {
   FINH_ROLES,
   FINH_VERSION,
   type FinHResult,
+  FINH_HEADERS,
 } from '@/lib/reconciliation/tb-financial-hierarchy';
 import {
   FIN_HIERARCHY_CATEGORIES,
@@ -26,6 +27,11 @@ import './review-section.css';
 import { ClosedReason } from './decision-platform';
 import { useResultFocus } from '@/components/result-focus';
 import { SectionResultHeading } from '@/components/section-result';
+
+const TEMPLATES = FINH_HEADERS.map((own) => [
+  ...own,
+  ...FIN_HIERARCHY_SCOPE_HEADERS,
+]);
 
 type Picked = {
   name: string;
@@ -148,6 +154,7 @@ export function TbFinancialHierarchyPanel() {
         </legend>
         <WorkspaceFileInput
           aria-label={label}
+          template={TEMPLATES[i]}
           type="file"
           accept=".csv"
           data-finh-file={FINH_ROLES[i]}

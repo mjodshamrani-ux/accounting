@@ -24,6 +24,7 @@ import { useI18n } from '@/lib/i18n/context';
 import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { noteReady } from '@/lib/decision-platform';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import { AR_PREPARED_HEADERS } from '@/lib/reconciliation/prepare-templates';
 import { money } from '@/lib/reconciliation/core';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import type {
@@ -578,6 +579,7 @@ export function ArWorkspace({
                   {t.sides[side]}
                   <WorkspaceFileInput
                     aria-label={t.sides[side]}
+                    template={AR_PREPARED_HEADERS}
                     type="file"
                     accept={side === 1 ? '.csv,.xlsx,.pdf' : '.csv,.xlsx'}
                     onChange={(event) => {

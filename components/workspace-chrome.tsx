@@ -1,11 +1,14 @@
 import {
   Children,
   createContext,
+  lazy,
+  Suspense,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
+  type ChangeEvent,
   type ComponentProps,
   type ReactNode,
 } from 'react';
@@ -22,6 +25,7 @@ import { UploadIllustration } from './source-upload';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import { acceptFormats } from '@/lib/i18n/type-stage';
+import { prepareTableCopy } from '@/lib/i18n/prepare-table';
 import { workspaceCopy } from '@/lib/i18n/workspace';
 import {
   useReconciliationNavigation,
@@ -325,15 +329,32 @@ export function WorkspaceSourceHeading({ children }: { children: ReactNode }) {
   );
 }
 
-export function WorkspaceFileInput(
-  props: ComponentProps<'input'> & { 'aria-label': string },
-) {
+// Loads on first use: most files arrive on the template. A failed load says
+// so here and leaves the workspace and its files as they are.
+const TablePreparer = lazy(() =>
+  import('./table-preparer').catch(() => ({ default: PreparerUnavailable })),
+);
+function PreparerUnavailable() {
+  const { t } = useI18n();
+  return <p role="alert">{t.app.shell.workspaceLoadFailed}</p>;
+}
+
+export function WorkspaceFileInput({
+  template,
+  ...props
+}: ComponentProps<'input'> & {
+  'aria-label': string;
+  /** The columns this slot reads. With them, a report in any other layout can
+   * be prepared first and then enters through this same input's handler. */
+  template?: readonly string[];
+}) {
   const { lang } = useI18n();
+  const [preparing, setPreparing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
   // The type stage writes a role's formats with the same function (UX-7).
   const formats = props.accept ? acceptFormats(props.accept) : undefined;
-  return (
+  const input = (
     <span
       className="workspace-file-input"
       data-source-document-upload
@@ -372,6 +393,42 @@ export function WorkspaceFileInput(
       </span>
       <input {...props} type="file" />
     </span>
+  );
+  if (!template) return input;
+  return (
+    <>
+      {input}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="workspace-file-prepare"
+        disabled={props.disabled}
+        data-prepare-table
+        onClick={(event) => {
+          // The slot's label surrounds both controls and would open its input.
+          event.preventDefault();
+          setPreparing(true);
+        }}
+      >
+        {prepareTableCopy[lang].open}
+      </Button>
+      {preparing && (
+        <Suspense fallback={null}>
+          <TablePreparer
+            headers={template}
+            label={props['aria-label']}
+            onClose={() => setPreparing(false)}
+            onUse={(file) => {
+              setPreparing(false);
+              props.onChange?.({
+                target: { files: [file], value: '' },
+              } as unknown as ChangeEvent<HTMLInputElement>);
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
 

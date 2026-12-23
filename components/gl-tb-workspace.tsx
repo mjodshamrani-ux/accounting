@@ -38,6 +38,9 @@ import {
   type GlTbResult,
   type GlTbScope,
   type GlScopeField,
+  GL_HEADERS,
+  TB_HEADERS,
+  TB_VERTICAL_HEADERS,
 } from '@/lib/reconciliation/gl-tb';
 import {
   glDemoScope,
@@ -385,6 +388,13 @@ export function GlTbWorkspace({
                 {t.sides[side]}
                 <WorkspaceFileInput
                   aria-label={t.sides[side]}
+                  template={
+                    side === 0
+                      ? GL_HEADERS
+                      : readings[1].family === GL_TB_VERTICAL_FAMILY
+                        ? TB_VERTICAL_HEADERS
+                        : TB_HEADERS
+                  }
                   type="file"
                   accept=".csv,.xlsx"
                   onChange={(event) => {

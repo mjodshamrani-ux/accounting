@@ -14,6 +14,7 @@ import {
   PG_BATCHES_ROLES,
   PG_BATCHES_SCOPE_FIELDS,
   PG_BATCHES_VERSION,
+  earlyCredits,
   type GatewayBatchesResult,
   type GatewayBatchesScope,
 } from '@/lib/reconciliation/payment-gateway-batches';
@@ -162,6 +163,7 @@ export function PaymentGatewayBatchesPanel() {
       ? codes.map((c) => `${copy.reasons[c] ?? c} (${c})`).join('; ')
       : copy.none;
   const refusal = refused || result?.refused || '';
+  const early = result ? earlyCredits(result) : [];
   const byReason = result
     ? Object.keys(copy.reasons)
         .map(
@@ -208,6 +210,7 @@ export function PaymentGatewayBatchesPanel() {
                 </p>
                 <WorkspaceFileInput
                   aria-label={copy.roles[side]}
+                  template={PG_BATCHES_HEADERS[side]}
                   type="file"
                   accept=".csv,.xlsx"
                   data-pgb-file={role}
@@ -382,6 +385,18 @@ export function PaymentGatewayBatchesPanel() {
                 result.credits.length,
               )}
             </p>
+            {early.length > 0 && (
+              <div role="alert" data-pgb-early={early.length}>
+                <p>{copy.early}</p>
+                <ul>
+                  {early.map((e) => (
+                    <li key={`${e.payout}:${e.batch}`}>
+                      <bdi>{copy.earlyLine(e)}</bdi>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {byReason.length > 0 && (
               <>
                 <h4>{copy.byReason}</h4>

@@ -179,6 +179,7 @@ import { suggestFormats } from '@/lib/reconciliation/format-inference';
 import { currencyPrecision } from '@/lib/reconciliation/currency-precision';
 import { inferStatementDirection } from '@/lib/reconciliation/statement-direction';
 import { usesDebitCredit } from '@/lib/reconciliation/amount-marks';
+import { DocumentCodes } from '@/components/document-codes';
 import type { FormatSuggestions } from '@/lib/reconciliation/format-inference';
 import {
   inferScopeSuggestions,
@@ -3847,6 +3848,7 @@ function SourceConfiguration({
           }}
         />
       )}
+      <DocumentCodes file={file} mapping={mapping} onChange={onChange} />
       {mapping.reference < 0 && <p className="hint">{c.noReferenceColumn}</p>}
       {(missingColumns || mapping.reference < 0) && (
         <ImportAssistant

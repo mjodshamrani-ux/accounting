@@ -514,6 +514,12 @@ export function extractStatementMetadata(
     };
   };
   const marks = amountMarks(sheet, mapping);
+  // A balance written in the amount column follows the sign the accountant
+  // gave that column; otherwise the movements turn and the balance does not.
+  const follow = <T extends { value: number }>(stated: T): T => ({
+    ...stated,
+    value: stated.value * mapping.multiplier || 0,
+  });
   let leading = true;
   for (let row = mapping.header + 1; row < sheet.rows.length; row++) {
     const cells = sheet.rows[row];
@@ -582,7 +588,7 @@ export function extractStatementMetadata(
             value: value * mapping.multiplier,
             reference: { ...reference, method: 'mapped-opening' },
           });
-        } else balances.opening.push(amount(row, mapping.amount));
+        } else balances.opening.push(follow(amount(row, mapping.amount)));
       } else {
         const candidates = cells.flatMap((value, col) =>
           value.trim() &&
@@ -595,7 +601,14 @@ export function extractStatementMetadata(
           throw new Error('أكثر من قيمة محتملة في صف الإقفال');
         // A complete closing amount remains intact when only its label crosses a table divider.
         // Any second numeric/sign fragment makes candidates ambiguous and is rejected above.
-        balances.closing.push(amount(row, candidates[0], true));
+        const stated = amount(row, candidates[0], true);
+        balances.closing.push(
+          mapping.mode === 'signed' &&
+            !marks.applies &&
+            candidates[0] === mapping.amount
+            ? follow(stated)
+            : stated,
+        );
       }
     } catch (error) {
       invalidBalances.add(kind);

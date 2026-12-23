@@ -28,6 +28,8 @@ import {
   type ImbResult,
   type ImbScopeField,
   type ImbSide,
+  IMB_COLUMNS,
+  IMB_GL_COLUMNS,
 } from '@/lib/reconciliation/inventory-movement-bridge';
 import type { ImbReplayInput } from '@/lib/reconciliation/inventory-movement-bridge-io';
 import { inventoryMovementBridgeCopy } from '@/lib/i18n/inventory-movement-bridge';
@@ -222,6 +224,7 @@ export function InventoryMovementBridgePanel() {
               </legend>
               <WorkspaceFileInput
                 aria-label={copy.roles[i]}
+                template={i === 0 ? IMB_COLUMNS : IMB_GL_COLUMNS}
                 type="file"
                 accept=".csv"
                 data-imb-file={IMB_ROLES[i]}

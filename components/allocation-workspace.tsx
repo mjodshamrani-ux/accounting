@@ -36,6 +36,7 @@ import {
   type AllocationResult,
   type AllocationEvent,
   type AllocationLink,
+  ALLOCATION_HEADERS,
 } from '@/lib/reconciliation/allocation';
 import {
   allocationDemo,
@@ -582,6 +583,7 @@ export function AllocationWorkspace({
                 {sides[side]}
                 <WorkspaceFileInput
                   aria-label={sides[side]}
+                  template={ALLOCATION_HEADERS[side]}
                   type="file"
                   accept=".csv,.xlsx"
                   onChange={(e) => {

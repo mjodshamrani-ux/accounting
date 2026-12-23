@@ -69,6 +69,7 @@ import {
   type StockScope,
   type StockResult,
   type StockEvent,
+  STOCK_HEADERS,
 } from '@/lib/reconciliation/inventory-register';
 import {
   stockDemo,
@@ -814,6 +815,7 @@ export function StockWorkspace({
               </legend>
               <WorkspaceFileInput
                 aria-label={copy.roles[i]}
+                template={STOCK_HEADERS[i]}
                 type="file"
                 accept={i === 0 ? '.csv,.xlsx,.pdf' : '.csv'}
                 onChange={(e) => {

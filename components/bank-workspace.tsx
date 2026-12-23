@@ -58,6 +58,8 @@ import {
   type BankReading,
   type BankResult,
   type BankEvent,
+  BANK_HEADERS,
+  BANK_WD_HEADERS,
 } from '@/lib/reconciliation/bank';
 import {
   bankDemo,
@@ -611,6 +613,11 @@ export function BankWorkspace({
                         type="file"
                         accept=".csv,.xlsx"
                         aria-label={t.sides[side]}
+                        template={
+                          readings[side].family === BANK_WD_FAMILY
+                            ? BANK_WD_HEADERS
+                            : BANK_HEADERS
+                        }
                         onChange={(e) => {
                           const blob = e.target.files?.[0];
                           e.target.value = '';

@@ -1,7 +1,7 @@
 import type { SourceResult, Transaction } from './types.ts';
 import { localizedReadErrors } from './localized-read-errors.ts';
+import { DOCUMENT_LABELS } from './document-labels.ts';
 import {
-  DOCUMENT_LABELS,
   hasUnsafeReferenceText,
 } from './transaction-references.ts';
 import { summaryLabel } from './row-labels.ts';

@@ -84,6 +84,11 @@ export type FormatChoice = {
   excludedRows: number[];
   balanceInputs: string[];
 };
+export type StatedDocumentType =
+  | 'Invoice'
+  | 'Credit Note'
+  | 'Payment'
+  | 'Journal';
 export type Mapping = {
   pdfReviewed?: boolean;
   sheet: number;
@@ -113,6 +118,12 @@ export type Mapping = {
   formatChoice?: {
     dateFormat?: FormatChoice;
     numberFormat?: FormatChoice;
+  };
+  /** What the accountant says each code in the type column stands for, bound
+   * to that column's heading. Never carried to another file. */
+  documentTypes?: {
+    header: string;
+    meanings: Record<string, StatedDocumentType>;
   };
   reportType: ReportType;
   opening: string;

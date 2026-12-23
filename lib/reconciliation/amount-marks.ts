@@ -50,6 +50,10 @@ export function splitAmountSide(text: string): {
 export const splitAmountCell = (value: string): string =>
   /^[-–—−]$/.test(value.trim()) ? "" : value.trim();
 
+/** The side a D/C cell states, in a column the accountant chose as one. */
+export const statedSide = (value: string): AmountSide | undefined =>
+  anySide(value);
+
 /** A cell that only states a side, under a header that says it does. */
 export const isSideCell = (header: string, value: string): boolean =>
   sideHeader.test(normalizeHeaderLabel(header)) && !!anySide(value);

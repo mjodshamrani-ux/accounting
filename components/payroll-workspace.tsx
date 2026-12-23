@@ -54,6 +54,7 @@ import {
   type PayrollScope,
   type PayrollResult,
   type PayrollEvent,
+  PAYROLL_HEADERS,
 } from '@/lib/reconciliation/payroll';
 import {
   payrollDemo,
@@ -556,6 +557,7 @@ export function PayrollWorkspace({
               </legend>
               <WorkspaceFileInput
                 aria-label={copy.roles[i]}
+                template={PAYROLL_HEADERS[i]}
                 type="file"
                 accept=".csv"
                 onChange={(e) => {

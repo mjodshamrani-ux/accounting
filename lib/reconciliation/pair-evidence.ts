@@ -1,10 +1,10 @@
-import { normalizeReference } from "./core.ts";
-import type { SourceResult, Transaction } from "./types.ts";
+import { normalizeReference } from './core.ts';
+import type { SourceResult, Transaction } from './types.ts';
 
 // What only the two files together can show about how one of them was read.
 
 const identity = (value: string | undefined) =>
-  value ? normalizeReference(value) : "";
+  value ? normalizeReference(value) : '';
 
 /** Rows whose identity is used once on their side. */
 function byIdentity(

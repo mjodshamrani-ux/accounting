@@ -1,6 +1,6 @@
 import { money, normalizeReference, parseDate, safeSum } from './core.ts';
+import { DOCUMENT_LABELS } from './document-labels.ts';
 import {
-  DOCUMENT_LABELS,
   chosenRelatedInvoice,
   hasUnsafeReferenceText,
 } from './transaction-references.ts';

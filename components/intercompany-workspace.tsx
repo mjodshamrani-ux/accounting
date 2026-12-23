@@ -42,6 +42,7 @@ import {
   type IntercompanyScope,
   type IntercompanyResult,
   type IntercompanyEvent,
+  IC_HEADERS,
 } from '@/lib/reconciliation/intercompany';
 import {
   intercompanyDemo,
@@ -507,6 +508,7 @@ export function IntercompanyWorkspace({
               </legend>
               <WorkspaceFileInput
                 aria-label={copy.roles[i]}
+                template={IC_HEADERS[i]}
                 type="file"
                 accept=".csv,.xlsx"
                 onChange={(e) => {

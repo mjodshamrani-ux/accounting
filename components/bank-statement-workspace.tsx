@@ -21,6 +21,8 @@ import { bankReviewCopy } from '@/lib/i18n/bank-review';
 import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
 import { money } from '@/lib/reconciliation/core';
 import { currencyPrecision } from '@/lib/reconciliation/currency-precision';
+import { CASHBOOK_HEADERS } from '@/lib/reconciliation/bank-statement-match';
+import { STATEMENT_VOCABULARY } from '@/lib/reconciliation/bank-statement-native';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import type { CashbookColumns } from '@/lib/reconciliation/bank-cashbook-map';
 import {
@@ -579,6 +581,11 @@ export function BankStatementSources({ s }: { s: BankStatementSession }) {
               type="file"
               accept={role === 'statement' ? '.pdf,.csv,.xlsx' : '.csv,.xlsx'}
               aria-label={c[role]}
+              template={
+                role === 'statement'
+                  ? STATEMENT_VOCABULARY.en.headers
+                  : CASHBOOK_HEADERS
+              }
               onChange={file(role)}
             />
             {s[role] && (

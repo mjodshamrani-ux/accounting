@@ -716,3 +716,31 @@ function review(records: GatewayBatchesRecords, end: string) {
     }));
   return { batches, payouts, credits: unlinked };
 }
+
+/** Batches whose payout reached the bank before the batch itself settled. The
+ * contract's statuses do not look at that order, so the screen says it beside
+ * them: a bank cannot pay a batch that is not closed yet. */
+export function earlyCredits(
+  result: Pick<GatewayBatchesResult, 'batches' | 'payouts' | 'records'>,
+): { batch: string; payout: string; settled: string; credited: string }[] {
+  const settled = new Map(
+    result.records?.settlements.map((s) => [s.batch, s.date]),
+  );
+  return result.payouts.flatMap((p) =>
+    p.credit
+      ? [...new Set(p.batches)].flatMap((batch) => {
+          const date = settled.get(batch);
+          return date && p.credit!.valueDate < date
+            ? [
+                {
+                  batch,
+                  payout: p.payout,
+                  settled: date,
+                  credited: p.credit!.valueDate,
+                },
+              ]
+            : [];
+        })
+      : [],
+  );
+}

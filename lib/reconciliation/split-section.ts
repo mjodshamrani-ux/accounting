@@ -161,6 +161,7 @@ const MAPPING_KEYS = [
   'numberFormat',
   'dateFormat',
   'formatChoice',
+  'documentTypes',
   'reportType',
   'opening',
   'closing',

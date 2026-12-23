@@ -395,7 +395,9 @@ export function reconcilePayroll(input: PayrollInput): PayrollResult {
     periodEnd = day(s.periodEnd),
     posting = day(s.payrollPostingDate),
     paid = day(s.paymentDate);
-  if (!(periodStart <= periodEnd && periodEnd <= posting && posting <= paid))
+  // A run is often posted and paid before its month ends (salaries on the
+  // 27th), so the period's end does not bound the two dates; its start does.
+  if (!(periodStart <= periodEnd && periodStart <= posting && posting <= paid))
     fail('SCOPE_DATES');
   if (
     input.files.reduce((n, f) => n + (f.original?.byteLength ?? 0), 0) >

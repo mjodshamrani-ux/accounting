@@ -45,6 +45,8 @@ import {
   type GatewayScope,
   type GatewayResult,
   type GatewayEvent,
+  PG_HEADERS,
+  PG_SIGNED_HEADERS,
 } from '@/lib/reconciliation/payment-gateway';
 import {
   gatewayDemo,
@@ -515,6 +517,11 @@ export function GatewayWorkspace({
               </legend>
               <WorkspaceFileInput
                 aria-label={copy.roles[i]}
+                template={
+                  i === 0 && reading[0].family === PG_SIGNED_VERSION
+                    ? PG_SIGNED_HEADERS
+                    : PG_HEADERS[i]
+                }
                 type="file"
                 accept=".csv,.xlsx"
                 onChange={(e) => {

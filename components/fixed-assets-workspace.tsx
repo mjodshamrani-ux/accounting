@@ -55,6 +55,8 @@ import {
   type AssetScope,
   type AssetResult,
   type AssetEvent,
+  ASSET_HEADERS,
+  ASSET_LONG_HEADERS,
 } from '@/lib/reconciliation/fixed-assets';
 import {
   assetDemo,
@@ -572,6 +574,11 @@ export function AssetWorkspace({
               )}
               <WorkspaceFileInput
                 aria-label={copy.roles[i]}
+                template={
+                  i === 0 && reading[0].family === ASSET_LONG_FAMILY
+                    ? ASSET_LONG_HEADERS
+                    : ASSET_HEADERS[i]
+                }
                 type="file"
                 accept=".csv"
                 onChange={(e) => {

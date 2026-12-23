@@ -122,6 +122,19 @@ void test('payroll review accepts only whole healthy component scope with comple
     assert.throws(() => reconcilePayroll(bad), /EVENT_ACCEPT/);
   }
 });
+void test('a payroll run is posted inside or after its period and never after it is paid', async () => {
+  const { state } = await payrollFixture();
+  const dates = (payrollPostingDate: string, paymentDate: string) =>
+    reconcilePayroll({
+      ...state,
+      scope: { ...state.scope, payrollPostingDate, paymentDate },
+    });
+  const { periodStart, periodEnd } = state.scope;
+  assert.ok(periodStart < periodEnd);
+  // Salaries paid before the month ends are ordinary.
+  assert.doesNotThrow(() => dates(periodStart, periodEnd));
+  assert.throws(() => dates(periodEnd, periodStart), /SCOPE_DATES/);
+});
 void test('payroll calendar, metadata, currency and event budgets reject before cloning; year zero cannot reach acceptance', async () => {
   const { state } = await payrollFixture();
   for (const date of ['0000-09-30', '2026-W40-3', '20260930', '2026-02-30'])

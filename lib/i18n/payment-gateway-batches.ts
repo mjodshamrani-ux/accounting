@@ -126,6 +126,15 @@ const en = {
     UNLINKED_CREDIT:
       'The bank received it, and no gateway file says which batches it pays',
   } as Record<string, string>,
+  early:
+    'Check these before relying on the status: the bank credit is dated before the batch settled.',
+  earlyLine: (e: {
+    batch: string;
+    payout: string;
+    settled: string;
+    credited: string;
+  }) =>
+    `Batch ${e.batch}: payout ${e.payout} credited ${e.credited}, settled ${e.settled}`,
   none: '—',
   list: ', ',
 };
@@ -249,6 +258,10 @@ const ar: typeof en = {
     NOT_DEPOSITED: 'لا إيداع بنكي يسمي الإيداع حتى تاريخ «كما في»',
     UNLINKED_CREDIT: 'وصل إلى البنك، ولا يقول ملف من البوابة أي دفعات يسدد',
   },
+  early:
+    'راجع هذه الدفعات قبل الاعتماد على حالتها: تاريخ الإيداع في البنك أسبق من تاريخ تسوية الدفعة.',
+  earlyLine: (e) =>
+    `الدفعة ${e.batch}: الإيداع ${e.payout} وصل ${e.credited}، والتسوية ${e.settled}`,
   none: '—',
   list: '، ',
 };

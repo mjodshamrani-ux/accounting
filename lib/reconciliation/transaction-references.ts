@@ -1,5 +1,10 @@
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import type { Mapping, SheetData, Transaction } from './types.ts';
+import {
+  DOCUMENT_TYPE_HEADER,
+  labelledDocumentType,
+  statedDocumentType,
+} from './document-codes.ts';
 import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
 import { summaryLabel } from './row-labels.ts';
 
@@ -90,30 +95,6 @@ export function exactShortDocumentPair(
   );
 }
 
-// Document-type labels the product understands. This is a closed, general
-// vocabulary: whole labels whose qualifier names the issuer or the tax status,
-// never another role. It is not a dictionary of any party's own codes; a code
-// such as "RV" or "TX-07" stays Unknown and is never guessed. The same words
-// open a description only as a conflict check, never as evidence for a match.
-export const DOCUMENT_LABELS = {
-  Invoice:
-    /(?:(?:ap |tax |vendor |supplier |purchase )?(?:invoice|invoice line)|ap tax invoice|(?:vendor |supplier )?bill|فاتور[ةه](?: (?:ضريبي[ةه]|مشتريات|شراء|مورد)(?: (?:[آا]جل[ةه]?|نقدي[ةه]?))?)?)/
-      .source,
-  'Credit Note':
-    /(?:(?:ap |tax |vendor |supplier )?(?:credit note|credit memo)|(?:bill|vendor|supplier) credit|إشعار دائن|اشعار دائن)/
-      .source,
-  Payment:
-    /(?:payment|receipt|supplier payment|vendor payment|bill payment|سند (?:صرف|قبض|دفع)|دفعة|سداد|دفع|قبض)/
-      .source,
-  Journal: /(?:journal|adjustment|journal entry|قيد|تسوية)/.source,
-} as const;
-const wholeLabel = Object.fromEntries(
-  Object.entries(DOCUMENT_LABELS).map(([k, v]) => [
-    k,
-    new RegExp(`^${v}$`, 'i'),
-  ]),
-) as Record<keyof typeof DOCUMENT_LABELS, RegExp>;
-
 /** Headers that say the number belongs to the other party's document. */
 const externalNumberPattern =
   /^(?:external (?:document|doc|invoice) (?:no|number|ref(?:erence)?)|(?:supplier|vendor) (?:invoice|inv|bill|document|doc) (?:no|number)|(?:رقم )?فاتورة المورد|رقم مستند المورد)$/i;
@@ -190,18 +171,20 @@ export function transactionReferences(
       );
     return value;
   };
-  const typePattern =
-    /^(?:type|doc type|document type|transaction type|نوع المستند|نوع الحركة|النوع)$/i;
-  const rawType = field(typePattern);
+  const rawType = field(DOCUMENT_TYPE_HEADER);
   // PDF fonts may emit Arabic presentation forms. Normalize the category label
   // only; never rewrite references, source cells or financial tokens.
   // Whole-label vocabularies only. A qualifier names who issued the document
   // or its tax status, never a different role; anything else stays Unknown.
-  const categoryType = rawType.normalize('NFKC').replace(/\s+/g, ' ');
+  // A program's own code takes the role the accountant stated for it, under
+  // this heading only; without an answer it stays Unknown.
+  const typeColumn = headers.findIndex((h) =>
+    headerMatches(DOCUMENT_TYPE_HEADER, h),
+  );
   const documentType: NonNullable<Transaction['documentType']> =
-    (Object.keys(wholeLabel) as (keyof typeof DOCUMENT_LABELS)[]).find((role) =>
-      wholeLabel[role].test(categoryType),
-    ) ?? 'Unknown';
+    labelledDocumentType(rawType) ??
+    statedDocumentType(mapping, rawHeaders[typeColumn] ?? '', rawType) ??
+    'Unknown';
   if (rawType && documentType === 'Unknown')
     referenceEvidenceIssues.push(`نوع مستند غير متحقق: ${rawType}`);
   // A credit note/payment/journal can refer to an original invoice. That
@@ -471,7 +454,7 @@ export function transactionReferences(
       ? [
           {
             field: 'documentTypeLabel' as const,
-            header: headerOf(typePattern),
+            header: headerOf(DOCUMENT_TYPE_HEADER),
             value: rawType,
           },
         ]

@@ -674,6 +674,44 @@ function incompatibleAmountMeaning(
   );
 }
 
+/** A register grouped by party writes its name once, on a line of its own above
+ * the movements, and leaves the column empty beside them. That line names the
+ * party of all of them only when it is the one name in the column: anything
+ * else there must be a total, plain or of that same party. */
+function groupHeading(
+  sheet: SheetData,
+  mapping: Mapping,
+  column: number,
+  movements: readonly { row: number }[],
+): { row: number } | undefined {
+  const cell = (rn: number) => sheet.rows[rn - 1]?.[column]?.trim() ?? '';
+  if (!movements.length || movements.some(({ row }) => cell(row))) return;
+  const first = Math.min(...movements.map(({ row }) => row));
+  let heading = 0;
+  for (let rn = mapping.header + 2; rn <= sheet.rows.length; rn++) {
+    const value = cell(rn);
+    if (!value) continue;
+    if (!heading) {
+      if (
+        rn > first ||
+        summaryLabel.test(normalizeHeaderLabel(value)) ||
+        sheet.hiddenRows.includes(rn) ||
+        sheet.rows[rn - 1].some((v, i) => i !== column && v.trim())
+      )
+        return;
+      heading = rn;
+      continue;
+    }
+    const total = value.replace(
+      /^(?:grand total|total|الإجمالي|إجمالي|المجموع|مجموع)(?:\s*[-:–]\s*|\s+|$)/i,
+      '',
+    );
+    if (total === value || (total && identityKey(total) !== identityKey(cell(heading))))
+      return;
+  }
+  return heading ? { row: heading } : undefined;
+}
+
 function enforceSourceScope(
   file: SourceFile,
   mapping: Mapping,
@@ -699,9 +737,14 @@ function enforceSourceScope(
     let invalid = columns.some(
       (column) => headerCellIssues(sheet, mapping.header, column).length,
     );
-    for (const transaction of sourceRowsForScope(result))
+    const rowsInScope = sourceRowsForScope(result);
+    const group =
+      key === 'supplierName' && columns.length === 1
+        ? groupHeading(sheet, mapping, columns[0], rowsInScope)
+        : undefined;
+    for (const transaction of rowsInScope)
       for (const column of columns) {
-        const rn = transaction.row;
+        const rn = group?.row ?? transaction.row;
         const rawValue = sheet.rows[rn - 1][column]?.trim() ?? '';
         if (
           !rawValue ||

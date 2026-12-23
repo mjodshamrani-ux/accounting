@@ -29,6 +29,7 @@ import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { clearingSelection, noteReady } from '@/lib/decision-platform';
 import { pageOfRow } from '@/lib/record-page';
 import { workerTask, prepareWorker } from '@/lib/reconciliation/client';
+import { CLEARING_PREPARED_HEADERS } from '@/lib/reconciliation/prepare-templates';
 import { money } from '@/lib/reconciliation/core';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import type {
@@ -495,6 +496,7 @@ export function ClearingWorkspace({
                 {t.upload}
                 <WorkspaceFileInput
                   aria-label={t.upload}
+                  template={CLEARING_PREPARED_HEADERS}
                   type="file"
                   accept=".csv,.xlsx"
                   disabled={busy}

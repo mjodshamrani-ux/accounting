@@ -84,6 +84,7 @@ export function templatePatch(template: MappingTemplate): Partial<Mapping> {
     // A choice answers one document's ambiguity. A template carries positions
     // between documents, so it must never carry that answer with them.
     formatChoice: undefined,
+    documentTypes: undefined,
   };
 }
 

@@ -3,12 +3,11 @@ import {
   amountMarks,
   splitAmountCell,
   splitAmountCurrency,
-} from "./amount-marks.ts";
-import { parseDate, parseMoney, repeatsHeaderRow } from "./core.ts";
-import { headerLabels } from "./header-view.ts";
-import { normalizeHeaderLabel } from "./header-labels.ts";
-import { summaryLabel } from "./row-labels.ts";
-import type { Mapping, SourceFile } from "./types.ts";
+} from './amount-marks.ts';
+import { parseDate, parseMoney, repeatsHeaderRow } from './core.ts';
+import { headerLabels } from './header-view.ts';
+import { normalizeHeaderLabel } from './header-labels.ts';
+import type { Mapping, SourceFile } from './types.ts';
 
 // Accounting programs print lines among the movements that are not movements:
 // the name of the account or the party above its lines, totals named after it,
@@ -16,7 +15,7 @@ import type { Mapping, SourceFile } from "./types.ts";
 // look of its words. A line that is not proven stays a reading error.
 const digits = /\p{Nd}/u;
 const closing =
-  /^(?:closing balance|balance due|amount due|total due|الرصيد الختامي|رصيد ختامي|الرصيد المستحق|المبلغ المستحق|رصيد [أآا]خر المدة)\s*[:：]?$/i;
+  /^(?:closing balance|balance c\/f|balance carried forward|balance due|amount due|total due|الرصيد الختامي|رصيد ختامي|الرصيد المستحق|المبلغ المستحق|رصيد [أآا]خر المدة)\s*[:：]?$/i;
 
 /** Rows proven not to be movements, with the proof shown for each. */
 export function provenNonMovements(
@@ -31,7 +30,7 @@ export function provenNonMovements(
   if (!sheet || file.pdf || file.visual || sheet.rowPages) return proven;
   const headers = headerLabels(sheet, mapping.header);
   const columns =
-    mapping.mode === "signed"
+    mapping.mode === 'signed'
       ? [mapping.amount]
       : [mapping.debit, mapping.credit];
   if (mapping.date < 0 || columns.some((column) => column < 0)) return proven;
@@ -39,13 +38,13 @@ export function provenNonMovements(
   if (marks.problem) return proven;
   const hidden = new Set(sheet.hiddenRows);
   const cell = (row: string[], column: number) =>
-    column < 0 ? "" : (row[column] ?? "").trim();
+    column < 0 ? '' : (row[column] ?? '').trim();
   const side = (row: string[], column: number) =>
     splitAmountCell(cell(row, column));
   const read = (rn: number, column: number, text: string) => {
     const native = sheet.numericCells?.[`${rn}:${column + 1}`];
     return native
-      ? parseMoney(String(native.value), "dot", decimals)
+      ? parseMoney(String(native.value), 'dot', decimals)
       : parseMoney(
           splitAmountCurrency(text).text,
           mapping.numberFormat,
@@ -56,7 +55,7 @@ export function provenNonMovements(
   const amounts = (row: string[], rn: number): bigint[] | undefined => {
     if (columns.every((column) => !side(row, column))) return;
     try {
-      if (mapping.mode === "signed")
+      if (mapping.mode === 'signed')
         return [
           BigInt(
             applyAmountSide(sheet, mapping, marks, row, rn, (text) =>
@@ -92,18 +91,45 @@ export function provenNonMovements(
       { row, rn: i + 1, amounts: values, movement: !!values && dated(row) },
     ];
   });
+  const add = (a: bigint[], b: bigint[]) => a.map((value, i) => value + b[i]);
+  const zero = columns.map(() => 0n);
+  const size = (value: bigint) => (value < 0n ? -value : value);
+  const net = (values: bigint[]) =>
+    values.length > 1 ? values[0] - values[1] : values[0];
+  // Many programs date the closing balance like a movement. It is one line
+  // more than the movements only when it is the last, says nothing else, and
+  // equals the net of all the lines before it.
+  const final = lines.findLastIndex((line) => line.movement);
+  const end = lines[final];
+  if (end && !hidden.has(end.rn) && !sheet.rowIssues?.[end.rn]?.length) {
+    const before = lines.slice(0, final).filter((line) => line.movement);
+    const words = end.row.filter(
+      (value, column) => /\p{L}/u.test(value) && column !== mapping.date,
+    );
+    if (
+      before.length > 1 &&
+      words.length === 1 &&
+      closing.test(normalizeHeaderLabel(words[0])) &&
+      !cell(end.row, mapping.reference) &&
+      size(net(end.amounts!)) ===
+        size(net(before.reduce((sum, line) => add(sum, line.amounts!), zero)))
+    ) {
+      end.movement = false;
+      proven.set(
+        end.rn,
+        'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.',
+      );
+    }
+  }
   const first = lines.findIndex((line) => line.movement);
   if (first < 0) return proven;
   const last = lines.findLastIndex((line) => line.movement);
-  const add = (a: bigint[], b: bigint[]) => a.map((value, i) => value + b[i]);
-  const zero = columns.map(() => 0n);
   const all = lines.reduce(
     (sum, line) => (line.movement ? add(sum, line.amounts!) : sum),
     zero,
   );
   const same = (a: bigint[], b: bigint[]) =>
     a.every((value, i) => value === b[i]);
-  const size = (value: bigint) => (value < 0n ? -value : value);
   const preamble = new Set(
     sheet.rows
       .slice(0, mapping.header)
@@ -128,7 +154,7 @@ export function provenNonMovements(
     line.row
       .map((value) => value.trim())
       .filter(Boolean)
-      .join(" ");
+      .join(' ');
   const reprinted = (line: Line, at: number) =>
     preamble.has(text(line)) &&
     lines
@@ -148,6 +174,7 @@ export function provenNonMovements(
       return;
     }
     const { row, rn } = line;
+    if (proven.has(rn)) return;
     if (
       hidden.has(rn) ||
       row.slice(headers.length).some((value) => value.trim()) ||
@@ -158,7 +185,7 @@ export function provenNonMovements(
       if (reprinted(line, at))
         proven.set(
           rn,
-          "سطر من ترويسة الصفحة تكرر حرفيًا قبل صف العناوين المكرر.",
+          'سطر من ترويسة الصفحة تكرر حرفيًا قبل صف العناوين المكرر.',
         );
       else if (at < first && headings.length === 1)
         proven.set(
@@ -166,13 +193,13 @@ export function provenNonMovements(
           `عنوان وحيد قبل أول حركة، بلا تاريخ ولا مرجع ولا مبلغ: «${text(line)}». تأكد أنه يخص هذا المورد.`,
         );
       else if (at > last)
-        proven.set(rn, "سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.");
+        proven.set(rn, 'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.');
       return;
     }
     if (digits.test(cell(row, mapping.date)) || cell(row, mapping.reference))
       return;
-    if (at > last && !digits.test(row.join(" "))) {
-      proven.set(rn, "سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.");
+    if (at > last && !digits.test(row.join(' '))) {
+      proven.set(rn, 'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.');
       return;
     }
     const labels = row
@@ -191,11 +218,10 @@ export function provenNonMovements(
       ((several(count) && same(line.amounts, before)) ||
         (several(movements) && same(line.amounts, all)))
     ) {
-      proven.set(rn, "مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.");
+      proven.set(rn, 'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.');
       return;
     }
     if (at < last) return;
-    const net = columns.length > 1 ? all[0] - all[1] : all[0];
     const larger = columns.length > 1 && all[0] < all[1] ? all[1] : all[0];
     const figures = row.flatMap((value, column) =>
       digits.test(value) ? [{ value: value.trim(), column }] : [],
@@ -207,7 +233,7 @@ export function provenNonMovements(
     )
       proven.set(
         rn,
-        "سطر موازنة مثبت حسابيًا: جانباه يساويان الجانب الأكبر من الحركات.",
+        'سطر موازنة مثبت حسابيًا: جانباه يساويان الجانب الأكبر من الحركات.',
       );
     else if (
       figures.length === 1 &&
@@ -219,8 +245,8 @@ export function provenNonMovements(
       } catch {
         return;
       }
-      if (size(value) === size(net))
-        proven.set(rn, "رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.");
+      if (size(value) === size(net(all)))
+        proven.set(rn, 'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.');
     }
   });
   return proven;

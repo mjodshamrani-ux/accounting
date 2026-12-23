@@ -29,6 +29,7 @@ import {
   BANK_BALANCE_ROLES,
   bankBalanceOpeningDate,
   type BankBalanceInput,
+  BANK_BALANCE_HEADERS,
 } from '@/lib/reconciliation/bank-balance';
 import {
   ADJUSTMENT_SESSION_LIMIT,
@@ -37,6 +38,7 @@ import {
   type BankAdjustmentInput,
   type BankAdjustmentResult,
   type AdjustmentEvent,
+  ADJUSTMENT_HEADERS,
 } from '@/lib/reconciliation/bank-adjustment';
 
 import {
@@ -44,6 +46,12 @@ import {
   bankDemoScope,
 } from '@/lib/reconciliation/bank-demo';
 import { adjustmentDemoSources } from '@/lib/reconciliation/bank-adjustment-demo';
+
+const TEMPLATES = [
+  BANK_BALANCE_HEADERS,
+  BANK_BALANCE_HEADERS,
+  ...ADJUSTMENT_HEADERS,
+];
 const bankKey = (b: BankInput | null) =>
   b
     ? JSON.stringify([
@@ -491,6 +499,7 @@ export function BankAdjustmentWorkspace({
                 <WorkspaceFileInput
                   type="file"
                   aria-label={t.sources[index]}
+                  template={TEMPLATES[index]}
                   accept=".csv,.xlsx"
                   onChange={(e) => {
                     const blob = e.target.files?.[0];

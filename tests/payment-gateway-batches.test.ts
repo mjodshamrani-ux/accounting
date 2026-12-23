@@ -6,6 +6,7 @@ import {
   PG_BATCHES_HEADERS,
   PG_BATCHES_ROLES,
   PG_BATCHES_VERSION,
+  earlyCredits,
 } from '../lib/reconciliation/payment-gateway-batches.ts';
 import {
   gatewayBatchesCSV,
@@ -787,4 +788,33 @@ void test('XLSX: a hidden row or a formula is CELL, a hidden header row or a hid
   const number = await with_((s) => (s.getCell('E2').value = 120.5));
   assert.equal(number.refused, null, 'a plain number cell is its own digits');
   assert.equal(number.batches[0].components.sales, 200750);
+});
+
+void test('a payout credited before its batch settled is named, a later one is not', () => {
+  const settlements = [
+    { batch: 'B1', date: '2026-08-15' },
+    { batch: 'B2', date: '2026-08-15' },
+  ];
+  const payout = (name: string, batches: string[], valueDate?: string) => ({
+    payout: name,
+    batches,
+    credit: valueDate ? { valueDate } : null,
+  });
+  const found = earlyCredits({
+    records: { settlements },
+    payouts: [
+      payout('P1', ['B1'], '2026-08-10'),
+      payout('P2', ['B2'], '2026-08-15'),
+      payout('P3', ['B2']),
+    ],
+    batches: [],
+  } as unknown as Parameters<typeof earlyCredits>[0]);
+  assert.deepEqual(found, [
+    {
+      batch: 'B1',
+      payout: 'P1',
+      settled: '2026-08-15',
+      credited: '2026-08-10',
+    },
+  ]);
 });

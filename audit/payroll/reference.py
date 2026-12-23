@@ -59,7 +59,7 @@ def inspect(paths, scope):
     if scope['currencyBasis'] != 'functional' or scope['postingStatus'] != 'posted':
         raise ValueError('SCOPE')
     start, end, posting, paid = [day(scope[k]) for k in ['periodStart','periodEnd','payrollPostingDate','paymentDate']]
-    if not start <= end <= posting <= paid: raise ValueError('SCOPE_DATES')
+    if not (start <= end and start <= posting <= paid): raise ValueError('SCOPE_DATES')
     if sum(Path(p).stat().st_size for p in paths) > 32 * 1024 * 1024: raise ValueError('SOURCE_CAPACITY')
     decimals = {'SAR': 2, 'JPY': 0, 'KWD': 3}[scope['currency']]
     records = [[], [], [], [], []]

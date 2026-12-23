@@ -182,6 +182,7 @@ const readingCopyKeys = new Set([
   'numberFormat',
   'dateFormat',
   'formatChoice',
+  'documentTypes',
   'reportType',
   'opening',
   'closing',
