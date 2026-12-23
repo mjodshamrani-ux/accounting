@@ -5,6 +5,7 @@ import {
   parseMoney,
   structuralSummaryLabel,
 } from './core.ts';
+import { amountMarks, applyAmountSide } from './amount-marks.ts';
 import { MAX_ROWS } from './types.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
 import type { Mapping, SourceFile } from './types.ts';
@@ -34,7 +35,6 @@ export function inferStatementDirection(
   decimals = 2,
 ): StatementDirection | undefined {
   if (
-    mapping.mode !== 'split' ||
     mapping.reportType !== 'transactions' ||
     ![0, 2, 3].includes(decimals) ||
     !['dot', 'comma'].includes(mapping.numberFormat) ||
@@ -50,13 +50,19 @@ export function inferStatementDirection(
     sheet.rows.length > MAX_ROWS + 30
   )
     return;
+  const marks = amountMarks(sheet, mapping);
+  if (mapping.mode !== 'split' && !marks.applies) return;
+  const amountColumns =
+    mapping.mode === 'split'
+      ? [mapping.debit, mapping.credit]
+      : [mapping.amount, ...(marks.column < 0 ? [] : [marks.column])];
   const headers = headerLabels(sheet, mapping.header);
   const candidates = headers.flatMap((header, column) =>
     balanceHeader.test(normalizeHeaderLabel(header)) ? [column] : [],
   );
   if (candidates.length !== 1) return;
   const balanceColumn = candidates[0];
-  const selected = [mapping.date, mapping.debit, mapping.credit, balanceColumn];
+  const selected = [mapping.date, ...amountColumns, balanceColumn];
   if (
     selected.some(
       (column) =>
@@ -65,7 +71,7 @@ export function inferStatementDirection(
     new Set(selected).size !== selected.length
   )
     return;
-  const currencyCodes = [mapping.debit, mapping.credit, balanceColumn]
+  const currencyCodes = [...amountColumns, balanceColumn]
     .map((column) =>
       /\(([a-z]{3})\)\s*$/i.exec(headers[column])?.[1]?.toUpperCase(),
     )
@@ -79,7 +85,12 @@ export function inferStatementDirection(
     Boolean(sheet.rowIssues?.[row]?.length) ||
     (!sheet.cellIssues && formulas.has(row));
   const values = (row: string[], column: number) => (row[column] ?? '').trim();
-  const amount = (row: string[], rn: number, column: number): number => {
+  const amount = (
+    row: string[],
+    rn: number,
+    column: number,
+    text = values(row, column),
+  ): number => {
     const native = sheet.numericCells?.[`${rn}:${column + 1}`];
     if (native) {
       if (
@@ -90,9 +101,15 @@ export function inferStatementDirection(
         throw new Error('Unusable native amount');
       return parseMoney(String(native.value), 'dot', decimals);
     }
-    return parseMoney(values(row, column), mapping.numberFormat, decimals);
+    return parseMoney(text, mapping.numberFormat, decimals);
   };
   const split = (row: string[], rn: number): bigint => {
+    if (mapping.mode === 'signed')
+      return BigInt(
+        applyAmountSide(sheet, mapping, marks, row, rn, (text) =>
+          amount(row, rn, mapping.amount, text),
+        ),
+      );
     const debit = values(row, mapping.debit),
       credit = values(row, mapping.credit);
     if (!debit && !credit) throw new Error('Missing movement');
@@ -163,7 +180,7 @@ export function inferStatementDirection(
         )
           return;
         previousBalance = openingBalance = amount(row, rn, balanceColumn);
-        if (values(row, mapping.debit) || values(row, mapping.credit))
+        if (amountColumns.some((column) => values(row, column)))
           openingSplit = split(row, rn);
         const dateText = values(row, mapping.date);
         if (dateText && !openingLabel.test(normalizeHeaderLabel(dateText)))

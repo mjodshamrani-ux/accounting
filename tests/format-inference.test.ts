@@ -100,7 +100,7 @@ void test('number format inference obeys grouping, decimal precision and Arabic 
     // Arabic grouping/decimal symbols are explicit under both accepted formats.
     if (!amount.includes('٫')) assert.equal(result.patch.numberFormat, format);
   }
-  for (const amount of ['1,23.45', '1e3', '1.', '1,234,56', 'SAR 100']) {
+  for (const amount of ['1,23.45', '1e3', '1.', '1,234,56', 'INV 100', 'INV-1', 'SAR SAR 100']) {
     const result = suggestFormats(
       fixture([['2026-07-01', 'A', amount]]),
       mapping,

@@ -178,6 +178,7 @@ import { inferMapping, money } from '@/lib/reconciliation/core';
 import { suggestFormats } from '@/lib/reconciliation/format-inference';
 import { currencyPrecision } from '@/lib/reconciliation/currency-precision';
 import { inferStatementDirection } from '@/lib/reconciliation/statement-direction';
+import { usesDebitCredit } from '@/lib/reconciliation/amount-marks';
 import type { FormatSuggestions } from '@/lib/reconciliation/format-inference';
 import {
   inferScopeSuggestions,
@@ -750,7 +751,7 @@ export default function App() {
   const unresolvedDirection = files.some(
     (file, i) =>
       file &&
-      mappings[i].mode === 'split' &&
+      usesDebitCredit(file, mappings[i]) &&
       !directionProofs[i] &&
       !directionEdited[i],
   );
@@ -3753,6 +3754,7 @@ function SourceConfiguration({
       </section>
     );
   }
+  const debitCredit = usesDebitCredit(file, mapping);
   // "التاريخ date" reads well; "التاريخ التاريخ" does not. When a column's own
   // heading already is the label, name it once.
   const columnName = (index: number) =>
@@ -3798,10 +3800,10 @@ function SourceConfiguration({
               </>
             )}
           </p>
-          {(mapping.mode === 'signed' || directionConfirmed) && (
+          {(!debitCredit || directionConfirmed) && (
             <p className="hint">
               {c.sentence(
-                mapping.mode === 'signed'
+                !debitCredit
                   ? mapping.multiplier === 1
                     ? c.positiveIncreases
                     : c.negativeIncreases
@@ -3831,7 +3833,7 @@ function SourceConfiguration({
           {t.app.scope.editShort}
         </Button>
       </div>
-      {mapping.mode === 'split' && !mapping.directionEvidence && (
+      {debitCredit && !mapping.directionEvidence && (
         <Choice
           label={c.directionField}
           value={directionConfirmed ? String(mapping.multiplier) : ''}
@@ -4049,7 +4051,7 @@ function SourceConfiguration({
                 label={c.direction}
                 value={String(mapping.multiplier)}
                 options={
-                  mapping.mode === 'signed'
+                  !debitCredit
                     ? [
                         ['1', c.positiveIncreases],
                         ['-1', c.negativeIncreases],

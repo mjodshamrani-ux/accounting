@@ -1,4 +1,11 @@
 import {
+  amountMarks,
+  applyAmountSide,
+  isSideCell,
+  splitAmountCurrency,
+  splitAmountSide,
+} from './amount-marks.ts';
+import {
   headerLabels,
   headerCellIssues,
   layeredHeaderView,
@@ -77,7 +84,11 @@ export function parseMoney(
     negative = true;
     s = s.slice(1, -1).trim();
   }
-  if (s.startsWith('-') || s.startsWith('+')) {
+  // SAP and other programs print the minus after the figure.
+  if (!negative && /^[^-+]*\d\s*-$/.test(s)) {
+    negative = true;
+    s = s.slice(0, -1).trim();
+  } else if (s.startsWith('-') || s.startsWith('+')) {
     if (negative)
       throw new Error(
         'إشارة المبلغ مزدوجة: لا تجمع الأقواس مع علامة موجب أو سالب.',
@@ -143,37 +154,53 @@ export function money(value: number, decimals = 2): string {
       : s.replace(/\B(?=(\d{3})+(?!\d))/g, ','))
   );
 }
+const monthNames = [
+  /^(?:jan(?:uary)?|يناير|كانون الثاني)$/i,
+  /^(?:feb(?:ruary)?|فبراير|شباط)$/i,
+  /^(?:mar(?:ch)?|مارس|[آا]ذار)$/i,
+  /^(?:apr(?:il)?|[أاإ]بريل|نيسان)$/i,
+  /^(?:may|مايو|[أا]يار)$/i,
+  /^(?:june?|يوني[وه]|حزيران)$/i,
+  /^(?:july?|يولي[وه]|تموز)$/i,
+  /^(?:aug(?:ust)?|[أا]غسطس|[آا]ب)$/i,
+  /^(?:sept?(?:ember)?|سبتمبر|[أا]يلول)$/i,
+  /^(?:oct(?:ober)?|[أا]كتوبر|تشرين ال[أا]ول)$/i,
+  /^(?:nov(?:ember)?|نوفمبر|تشرين الثاني)$/i,
+  /^(?:dec(?:ember)?|ديسمبر|كانون ال[أا]ول)$/i,
+];
+const monthNumber = (name: string) =>
+  monthNames.findIndex((month) => month.test(name.trim())) + 1;
 export function parseDate(
   value: string,
   format: Mapping['dateFormat'],
 ): string {
-  const s = latinDigits(value).trim();
+  // The time of day is not part of the accounting date. A zone could move the
+  // day, so a zoned time is refused.
+  const s = latinDigits(value)
+    .trim()
+    .replace(
+      /(?<=\d)(?:T| +)(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?: ?[AP]M)?$/i,
+      '',
+    );
   let y: number, m: number, d: number;
-  // A spelled-out English month is unambiguous. Do not use Date.parse, which
-  // varies by runtime and can silently roll impossible calendar dates forward.
-  const named = /^(\d{1,2})-([A-Za-z]+)-(\d{4})$/.exec(s);
+  // A spelled-out month is unambiguous. Do not use Date.parse, which varies by
+  // runtime and can silently roll impossible calendar dates forward.
+  const dayFirst =
+    /^(\d{1,2})[-/. ]+(\p{L}[\p{L} ]*?)[-/., ]+(\d{4}|\d{2})$/u.exec(s);
+  const monthFirst =
+    /^(\p{L}[\p{L} ]*?)[-/. ]+(\d{1,2})(?:, ?| )(\d{4})$/u.exec(s);
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) [y, m, d] = s.split('-').map(Number);
-  else if (named) {
-    const months = [
-      'january',
-      'february',
-      'march',
-      'april',
-      'may',
-      'june',
-      'july',
-      'august',
-      'september',
-      'october',
-      'november',
-      'december',
-    ];
-    const month = named[2].toLowerCase();
-    m =
-      months.findIndex((name) => name === month || name.slice(0, 3) === month) +
-      1;
-    d = Number(named[1]);
-    y = Number(named[3]);
+  else if (dayFirst) {
+    d = Number(dayFirst[1]);
+    m = monthNumber(dayFirst[2]);
+    y = Number(dayFirst[3]);
+    // Oracle and Tally print DD-MON-YY. This century is assumed only where the
+    // month is a word, so that day and year cannot change places.
+    if (dayFirst[3].length === 2 && y < 70) y += 2000;
+  } else if (monthFirst) {
+    m = monthNumber(monthFirst[1]);
+    d = Number(monthFirst[2]);
+    y = Number(monthFirst[3]);
   } else {
     const p = s.split(/[/.-]/);
     if (p.length !== 3 || p.some((x) => !/^\d+$/.test(x)))
@@ -468,11 +495,16 @@ export function structuralSummaryLabel(
     references.some((value) => value !== labelCell.value)
   )
     return;
+  // The side of a balance ("1,000.00 Cr", or D in a D/C column) belongs to it.
+  const isSide = (cell: { value: string; column: number }) =>
+    isSideCell(headers[cell.column] ?? '', cell.value);
   const simpleValue = (value: string) =>
-    /^[A-Z]{3}$/.test(value) || /^[()\s+−\-0-9٠-٩۰-۹.,٬٫]+$/.test(value);
+    /^[A-Z]{3}$/.test(value) ||
+    /^[()\s+−\-0-9٠-٩۰-۹.,٬٫]+$/.test(splitAmountSide(value).text);
   if (
     cells.every(
-      (cell) => cell.value === labelCell.value || simpleValue(cell.value),
+      (cell) =>
+        cell.value === labelCell.value || isSide(cell) || simpleValue(cell.value),
     )
   )
     if (labelCell === first) return labelCell.value;
@@ -481,8 +513,9 @@ export function structuralSummaryLabel(
       // rows. Check untouched numeric tokens; never normalize their characters.
       try {
         for (const cell of cells) {
-          if (cell === labelCell || /^[A-Z]{3}$/.test(cell.value)) continue;
-          parseMoney(cell.value, mapping.numberFormat, 3);
+          if (cell === labelCell || isSide(cell) || /^[A-Z]{3}$/.test(cell.value))
+            continue;
+          parseMoney(splitAmountSide(cell.value).text, mapping.numberFormat, 3);
         }
         return labelCell.value;
       } catch {
@@ -890,6 +923,8 @@ export function normalizeSource(
     if (codes.some((code) => code !== scope.currency.toUpperCase()))
       throw new Error('عملة عنوان المبلغ لا تطابق العملة المؤكدة');
   }
+  const marks = amountMarks(sheet, mapping);
+  if (marks.problem) result.errors.push({ row: 0, message: marks.problem });
   const cutoff = parseDate(scope.cutoff, 'ymd');
   result.metadata = extractStatementMetadata(file, mapping, scope);
   enforceDeclaredReport(file, mapping, result);
@@ -1173,12 +1208,23 @@ export function normalizeSource(
       }
       const original =
         mapping.mode === 'signed'
-          ? get(row, mapping.amount)
+          ? [get(row, mapping.amount), marks.column < 0 ? '' : get(row, marks.column)]
+              .filter(Boolean)
+              .join(' ')
           : `${get(row, mapping.debit)} | ${get(row, mapping.credit)}`;
       const readAmount = (col: number, text: string) => {
         const native = sheet.numericCells?.[`${rn}:${col + 1}`];
-        if (!native)
-          return parseMoney(text, mapping.numberFormat, scope.decimals);
+        if (!native) {
+          const stated = splitAmountCurrency(text);
+          if (
+            stated.currency &&
+            stated.currency !== scope.currency.toUpperCase()
+          )
+            throw new Error(
+              `عملة المبلغ المكتوبة بجانبه (${stated.currency}) لا تطابق العملة المؤكدة.`,
+            );
+          return parseMoney(stated.text, mapping.numberFormat, scope.decimals);
+        }
         if (currencyDisplayConflict(sheet, rn, col, scope.currency))
           throw new Error('عملة تنسيق خلية المبلغ تخالف عملة المقارنة. تحقّق من المصدر قبل المطابقة.');
         if (/%/.test(native.format))
@@ -1190,7 +1236,9 @@ export function normalizeSource(
       };
       let amount: number;
       if (mapping.mode === 'signed')
-        amount = readAmount(mapping.amount, original);
+        amount = applyAmountSide(sheet, mapping, marks, row, rn, (text) =>
+          readAmount(mapping.amount, text),
+        );
       else {
         const debit = get(row, mapping.debit);
         const credit = get(row, mapping.credit);

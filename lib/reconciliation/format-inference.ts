@@ -8,6 +8,7 @@ import {
   repeatedPageMetadataRows,
   repeatsHeaderRow,
 } from './core.ts';
+import { splitAmountCurrency, splitAmountSide } from './amount-marks.ts';
 import { MAX_ROWS } from './types.ts';
 import type { Mapping, Scope, SourceFile } from './types.ts';
 
@@ -276,7 +277,9 @@ export function suggestFormats(
         if (!text && mapping.mode === 'split') continue;
         populated++;
         amounts.push({
-          value: { text, native: sheet.numericCells?.[`${rn}:${column + 1}`] },
+          value: {
+            text: mapping.mode === 'signed' ? splitAmountSide(text).text : text,
+            native: sheet.numericCells?.[`${rn}:${column + 1}`] },
           row: rn,
           unsafe: rowProblem || cellProblem(rn, column),
         });
@@ -307,7 +310,8 @@ export function suggestFormats(
             throw new Error('Percentage is not an amount');
           return parseMoney(String(native.value), 'dot', decimals);
         }
-        return parseMoney(text, format, decimals);
+        // normalizeSource checks which currency it is; it never sets a format.
+        return parseMoney(splitAmountCurrency(text).text, format, decimals);
       },
       'المبالغ',
       amountProblem,

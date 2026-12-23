@@ -448,6 +448,26 @@ export const engineCatalog: Record<string, string> = {
   'الخلية تحتوي نسبة مئوية وليست مبلغًا. حدد العمود الذي يحتوي قيمة المبلغ.':
     'The cell contains a percentage, not an amount. Select the column that contains the amount.',
   'المدين والدائن فارغان': 'Debit and credit are both empty',
+  'أكثر من عمود يحدد المدين والدائن: «${…}» و«${…}». أبقِ العمود الذي يخص المبلغ وحده.':
+    'More than one column states debit or credit: "{0}" and "{1}". Keep only the one that belongs to the amount.',
+  'يبدو أن العمود «${…}» يحدد المدين والدائن للمبلغ، وعنوانه لا يصرّح بذلك. إن كان كذلك فسمِّه «مدين/دائن»، وإلا فاحذفه من نسخة الملف.':
+    'The column "{0}" appears to state the debit or credit side of the amount, but its heading does not say so. If it does, name it "Debit/Credit"; otherwise remove it from your copy of the file.',
+  'العمود «${…}» يلي الرصيد، فلا يُعرف أهو لجهة الرصيد أم لجهة المبلغ. استخدم تقريرًا يوضح جهة كل مبلغ.':
+    'The column "{0}" follows the balance, so it may state the side of the balance and not of the amount. Use a report that shows the side of each amount.',
+  'تعذرت قراءة عنوان عمود المدين والدائن بثقة.':
+    'The heading of the debit/credit column could not be read reliably.',
+  'تعذرت قراءة جهة المبلغ (مدين أو دائن) بثقة.':
+    'The side of the amount (debit or credit) could not be read reliably.',
+  'علامة جهة المبلغ غير معروفة: ${…}. لم تُفترض إشارة للمبلغ.':
+    'Unknown debit/credit mark: {0}. No sign was assumed for the amount.',
+  'لا توجد علامة مدين أو دائن لهذا المبلغ. لم تُفترض إشارة له.':
+    'This amount has no debit or credit mark. No sign was assumed for it.',
+  'العلامة بعد المبلغ تخالف عمود المدين والدائن.':
+    'The mark after the amount contradicts the debit/credit column.',
+  'المبلغ سالب ومعه علامة مدين أو دائن، فلا تتضح إشارته. راجع الصف في المصدر.':
+    'The amount is negative and also has a debit or credit mark, so its sign is unclear. Check the row in the source.',
+  'عملة المبلغ المكتوبة بجانبه (${…}) لا تطابق العملة المؤكدة.':
+    'The currency printed beside the amount ({0}) does not match the confirmed currency.',
   'توجد قيمة سالبة في عمود المدين أو الدائن. يلزم مصدر يوضح إشارات المبالغ.':
     'There is a negative value in the debit or credit column. A source that shows the amount signs is needed.',
   'يحتوي الصف نفسه مبلغًا غير صفري في كل من المدين والدائن':

@@ -15,11 +15,12 @@ void test('explicit English month names are calendar-checked independently of nu
     assert.equal(parseDate('02-Jul-2026', format), '2026-07-02');
     assert.equal(parseDate('٢٩-February-٢٠٢٤', format), '2024-02-29');
     assert.equal(parseDate('31-DEC-2026', format), '2026-12-31');
+    // Oracle and Tally print DD-MON-YY; the written month fixes the order.
+    assert.equal(parseDate('02-Jul-26', format), '2026-07-02');
     for (const bad of [
       '29-Feb-2026',
       '31-Apr-2026',
       '02-Ju-2026',
-      '02-Jul-26',
       '2026-Jul-02',
       '02-Juillet-2026',
       '00-Jul-2026',

@@ -1,3 +1,4 @@
+import { amountMarks, applyAmountSide } from './amount-marks.ts';
 import { currencyDisplayConflict } from './scope-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import {
@@ -465,6 +466,7 @@ export function extractStatementMetadata(
     row: number,
     column: number,
     allowBoundary = false,
+    text?: string,
   ): { value: number; reference: BalanceRowReference } => {
     verifyBalanceCurrency(row, column);
     const original = sheet.rows[row]?.[column] ?? '';
@@ -488,13 +490,14 @@ export function extractStatementMetadata(
       throw new Error('نسبة مئوية ليست رصيدًا');
     return {
       value: parseMoney(
-        native ? String(native.value) : original,
+        native ? String(native.value) : (text ?? original),
         native ? 'dot' : mapping.numberFormat,
         scope.decimals,
       ),
       reference: { ...ref(row, column, original), method: 'literal' },
     };
   };
+  const marks = amountMarks(sheet, mapping);
   let leading = true;
   for (let row = mapping.header + 1; row < sheet.rows.length; row++) {
     const cells = sheet.rows[row];
@@ -544,6 +547,24 @@ export function extractStatementMetadata(
               ...(debit.value ? debit.reference : credit.reference),
               method: 'mapped-opening',
             },
+          });
+        } else if (marks.applies) {
+          let reference = ref(row, mapping.amount, '');
+          const value = applyAmountSide(
+            sheet,
+            mapping,
+            marks,
+            cells,
+            row + 1,
+            (text) => {
+              const read = amount(row, mapping.amount, false, text);
+              reference = read.reference;
+              return read.value;
+            },
+          );
+          balances.opening.push({
+            value: value * mapping.multiplier,
+            reference: { ...reference, method: 'mapped-opening' },
           });
         } else balances.opening.push(amount(row, mapping.amount));
       } else {
