@@ -1666,6 +1666,13 @@ void test('Observers do not invoke getters or custom iterators, and a rejected r
 
 void test('report v1 compatibility is explicit, immutable and lossless, never a semver range', () => {
   assert.ok(Object.isFrozen(QCI_REPORT_RELEASES_V1));
+  assert.equal(QCI_REPORT_RELEASES_V1[0].app, APP_VERSION, 'the running version heads the list');
+  const order = QCI_REPORT_RELEASES_V1.map((r) => r.app);
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => b.localeCompare(a, 'en', { numeric: true })),
+    'releases are listed newest first',
+  );
   assert.ok(QCI_REPORT_RELEASES_V1.some(r => r.app === APP_VERSION && r.engine === ENGINE_VERSION));
   assert.ok(QCI_REPORT_RELEASES_V1.some(r => r.app === '0.4.61' && r.engine === '0.3.26-experimental'));
   for (const release of QCI_REPORT_RELEASES_V1) {
