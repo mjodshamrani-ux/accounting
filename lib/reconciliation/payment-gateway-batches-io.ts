@@ -1,3 +1,4 @@
+import { verifyBatches } from './verification/gateway.ts';
 import { readFile } from './io.ts';
 import {
   PG_BATCHES_ROLES,
@@ -177,4 +178,12 @@ export async function replayGatewayBatches(input: GatewayBatchesReplayInput) {
   }
   const state: GatewayBatchesInput = { files, ...metadata };
   return { state, result: reviewGatewayBatches(state) };
+}
+
+// PG-1 is read-only. Both production entry points require this proof. The
+// lower-level calculation remains independently testable against its oracle.
+export async function replayVerifiedGatewayBatches(input: GatewayBatchesReplayInput) {
+  const replay = await replayGatewayBatches(input);
+  verifyBatches(replay.state, replay.result);
+  return replay;
 }

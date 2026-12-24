@@ -89,6 +89,22 @@ export function templatePatch(template: MappingTemplate): Partial<Mapping> {
 }
 
 type TemplateStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+/** Every template the application keeps in this browser: the supplier's two
+ * sides, and the bank cashbook's column maps (CASHBOOK_MAP_STORAGE_KEY, named
+ * here so that opening the page does not load the bank's reader). */
+export const SAVED_TEMPLATE_KEYS = [
+  'mizan.mapping.0.v1',
+  'mizan.mapping.1.v1',
+  'tarasuf.column-maps.v1',
+] as const;
+/** Said on the window once they are cleared, so an open workspace does not
+ * write back the maps it still holds. */
+export const TEMPLATES_CLEARED = 'tarasuf:templates-cleared';
+export function clearSavedTemplates(
+  storage: Pick<Storage, 'removeItem'>,
+): void {
+  for (const key of SAVED_TEMPLATE_KEYS) storage.removeItem(key);
+}
 export function migrateMappingTemplates(storage: TemplateStorage): void {
   for (const side of [0, 1]) {
     const key = `mizan.mapping.${side}.v1`;

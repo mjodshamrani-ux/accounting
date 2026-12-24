@@ -400,7 +400,22 @@ const required = [
   // UX-9: what the first page loads, and each workspace loaded on first choice.
   'test:startup-weight',
   'test:browser:workspace-loading',
+  // QCI-1: Antigravity hook enforcement, strict diagnostic DTO/lifecycle/dedup tests,
+  // and 12-workspace local diagnostic preview + privacy-canary browser check.
+  'test:agents-hooks',
+  'test:qci',
+  'test:browser:qci',
+  'test:qci:gateway',
+  'test:browser:qci:gateway',
+  'test:qci:accounting',
+  'test:qci:technical',
+  'test:browser:qci:technical',
 ];
+assert.equal(pkg.scripts['test:qci:gateway'], 'node --test qci/gateway.test.mjs qci/store/store.test.mjs');
+assert.equal(pkg.scripts['test:browser:qci:gateway'], 'node qci/isolation.mjs && node qci/ui/browser.mjs');
+assert.equal(pkg.scripts['test:qci:accounting'], 'node scripts/qci3-mutations.mjs');
+assert.equal(pkg.scripts['test:qci:technical'], 'node --test qci/technical/channel.test.mjs qci/technical/store.test.mjs');
+assert.equal(pkg.scripts['test:browser:qci:technical'], 'node qci/technical/browser.mjs && node qci/technical/workspaces.mjs && node qci/technical/dashboard.mjs');
 const deployed = ['build', ...deployGated].flatMap(
   (name) => workflow.jobs[name].steps,
 );

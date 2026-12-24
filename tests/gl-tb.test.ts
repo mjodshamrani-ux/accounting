@@ -43,38 +43,43 @@ export async function glFixture(name = 'positive'): Promise<GlTbInput> {
   };
 }
 void test('GL/TB frozen independent balance source facts and gross turnover are preserved for all sixteen contracts', async () => {
+  // Apply every frozen assertion before the runtime gate as well as after
+  // native replay. A verifier refusal cannot substitute for the engine oracle.
   for (const contract of truth.cases) {
-    const input = await glFixture(contract.name),
-      { result } = await replayGlTb(input);
-    assert.equal(result.status, contract.status, contract.name);
-    for (const field of ['glBridge', 'tbBridge'] as const)
-      if (contract[field] !== undefined)
-        assert.equal(result[field], contract[field], contract.name);
-    for (const [name, actual] of [
-      ['glAmounts', result.gl],
-      ['tbAmounts', result.tb],
-      ['differences', result.differences],
-    ] as const)
-      if (contract[name])
-        assert.deepEqual(
-          BALANCE_FIELDS.map((f) => actual![f]),
-          contract[name],
-          contract.name,
-        );
-    assert.equal(
-      result.inventory.length,
-      input.files.reduce((n, f) => n + f.sheets[0].rows.length, 0),
-    );
-    assert.equal(
-      new Set(result.rows.map((r) => r.id)).size,
-      result.rows.length,
-    );
-    assert.equal(
-      result.components
-        .filter((c) => c.side === 0 && c.field === 'periodDebit')
-        .flatMap((c) => c.cells).length,
-      result.gl ? result.rows.filter((r) => r.kind === 'movement').length : 0,
-    );
+    const input = await glFixture(contract.name);
+    function assertContract(result: ReturnType<typeof reconcileGlTb>) {
+      assert.equal(result.status, contract.status, contract.name);
+      for (const field of ['glBridge', 'tbBridge'] as const)
+        if (contract[field] !== undefined)
+          assert.equal(result[field], contract[field], contract.name);
+      for (const [name, actual] of [
+        ['glAmounts', result.gl],
+        ['tbAmounts', result.tb],
+        ['differences', result.differences],
+      ] as const)
+        if (contract[name])
+          assert.deepEqual(
+            BALANCE_FIELDS.map((f) => actual![f]),
+            contract[name],
+            contract.name,
+          );
+      assert.equal(
+        result.inventory.length,
+        input.files.reduce((n, f) => n + f.sheets[0].rows.length, 0),
+      );
+      assert.equal(
+        new Set(result.rows.map((r) => r.id)).size,
+        result.rows.length,
+      );
+      assert.equal(
+        result.components
+          .filter((c) => c.side === 0 && c.field === 'periodDebit')
+          .flatMap((c) => c.cells).length,
+        result.gl ? result.rows.filter((r) => r.kind === 'movement').length : 0,
+      );
+    }
+    assertContract(reconcileGlTb(structuredClone(input)));
+    assertContract((await replayGlTb(input)).result);
   }
 });
 void test('GL/TB neither borrows opening balance from TB nor invents a missing account or movement', async () => {

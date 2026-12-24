@@ -980,6 +980,39 @@ async function foundationRun() {
       'two maps: the map downloaded is the one chosen',
     );
     counts.twoMaps = 1;
+
+    // The privacy panel clears every saved template: the maps leave this
+    // device and the open workspace, and saving another brings none back.
+    const shell = (lang) =>
+      (lang === 'ar' ? arCatalogue : enCatalogue).app.shell;
+    await click(
+      u,
+      u.page.locator('button.local-pill'),
+      'clear all: the privacy panel',
+    );
+    const privacy = u.page.locator('#privacy-info');
+    await shown(privacy, 'clear all: the privacy panel');
+    await click(
+      u,
+      button(u, shell(u.lang).clearTemplates, privacy),
+      'clear all',
+    );
+    assert.equal(
+      await u.page.evaluate((key) => localStorage.getItem(key), KEY),
+      null,
+      'clear all: no map is left on this device',
+    );
+    await panel(u)
+      .locator('[data-bank-map-clear]')
+      .waitFor({ state: 'detached', timeout: 30000 })
+      .catch(() => assert.fail('clear all: the workspace still offers maps'));
+    await read(u, m13, 0, m13.actions[0], expected.M13[0], [], false);
+    assert.deepEqual(
+      await storedNames(u),
+      ['Collections account'],
+      'clear all: a later save brings no cleared map back',
+    );
+    counts.clearedAll = 1;
     await u.ctx.close();
   }
 

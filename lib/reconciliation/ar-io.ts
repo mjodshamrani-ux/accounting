@@ -1,3 +1,4 @@
+import { verifyAr, verifyArPdf } from './verification/receivables.ts';
 import ExcelJS from 'exceljs';
 import { readArFile } from './ar-source.ts';
 import { AR_STATEMENT_PDF, readArStatementPdf } from './ar-statement-pdf.ts';
@@ -50,7 +51,7 @@ async function readStatementFile(
     kind: 'ar-statement-pdf',
     name,
     sha256: source.sha256,
-    reading: readArStatementPdf(source),
+    reading: verifyArPdf(source, readArStatementPdf(source)),
     original,
   };
 }
@@ -112,7 +113,7 @@ export async function replayAr(input: ArInput) {
     files.push(file);
   }
   const state: ArInput = { ...captured, files: files as ArInput['files'] };
-  return { state, result: reconcileAr(state) };
+  return { state, result: verifyAr(state, reconcileAr(state)) };
 }
 const encode = (buffer: ArrayBuffer) => {
   let text = '';
@@ -223,7 +224,7 @@ export async function restoreAr(bytes: ArrayBuffer) {
     scope: p.scope,
     events: p.events,
   };
-  return { state, result: reconcileAr(state) };
+  return { state, result: verifyAr(state, reconcileAr(state)) };
 }
 export async function exportAr(
   input: ArInput,

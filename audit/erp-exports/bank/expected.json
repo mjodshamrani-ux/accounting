@@ -1,0 +1,36 @@
+{
+  "id": "BC-BANK-01",
+  "scope": {"currency":"SAR","period":{"start":"2026-09-01","end":"2026-09-30"},"confirmedClosing":132200},
+  "cashbook": [
+    ["401",2,"2026-09-02","Supplier, parts","X02","out",3225],
+    ["402",3,"2026-09-02","دفعة أولى","X01","in",15025],
+    ["403",4,"2026-09-03","Second deposit","X03","in",15025],
+    ["404",5,"2026-09-04","Fee booked","X04","out",499],
+    ["405",6,"2026-09-06","No bank reference","","in",7000],
+    ["406",7,"2026-09-09","First split","X06","out",600],
+    ["407",8,"2026-09-09","Second split","X06","out",400],
+    ["408",9,"2026-09-10","Unpresented cheque","X08","out",975]
+  ],
+  "statement": [
+    ["S1",3,"2026-09-03","Deposit A","X03","in",15025,115025],
+    ["S2",4,"2026-09-03","Deposit B","X01","in",15025,130050],
+    ["S3",5,"2026-09-03","Payment","X02","out",3225,126825],
+    ["S4",6,"2026-09-04","Charge","X04","out",500,126325],
+    ["S5",7,"2026-09-06","Deposit C","","in",7000,133325],
+    ["S6",8,"2026-09-09","Batch","X06","out",1000,132325],
+    ["S7",9,"2026-09-10","Service fee","X07","out",125,132200]
+  ],
+  "outcome": {
+    "auto": [
+      {"statement":"S2","cashbook":"402","reference":"X01"},
+      {"statement":"S3","cashbook":"401","reference":"X02"},
+      {"statement":"S1","cashbook":"403","reference":"X03"}
+    ],
+    "review":[
+      {"statement":["S4"],"cashbook":["404"],"reason":"amount-difference","reference":"X04"},
+      {"statement":["S6"],"cashbook":["406","407"],"reason":"duplicate-reference","reference":"X06"},
+      {"statement":["S5"],"cashbook":["405"],"reason":"amount-date-suggestion"}
+    ],
+    "statementOnly":["S7"],"cashbookOnly":["408"],"timing":[]
+  }
+}

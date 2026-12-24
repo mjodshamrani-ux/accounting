@@ -1,3 +1,4 @@
+import { verifyStock, verifyStockPdf } from './verification/registers.ts';
 import {
   snapshotStockPdfState,
   STOCK_PDF_LIFECYCLE_VERSION,
@@ -1422,5 +1423,10 @@ function reconcileStockInternal(
       : result.review === 'accepted'
         ? 'consistent-with-evidence'
         : 'needs-review';
-  return result;
+  // G3 is the pure experimental calculation. G4 always rebuilds from the
+  // captured originals. Its public lifecycle must prove the result here.
+  // CSV originals cross the separate inventory-register-io.ts boundary.
+  return pdf && contextVersion === STOCK_PDF_LIFECYCLE_VERSION
+    ? verifyStock(input, verifyStockPdf(input.files[0].sha256!, result))
+    : result;
 }

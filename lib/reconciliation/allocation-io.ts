@@ -1,4 +1,5 @@
-import ExcelJS from 'exceljs';
+import { readCaptured } from './verification/originals.ts';
+import { verifyAllocation } from './verification/capacity.ts';
 import { readFile } from './io.ts';
 import { MAX_FILE_BYTES, type SourceFile } from './types.ts';
 import {
@@ -116,15 +117,14 @@ function captureAllocationInput(input: AllocationInput, signal?: AbortSignal) {
   return { owned, assertCurrent };
 }
 async function replayCapturedAllocation({ owned, assertCurrent }: ReturnType<typeof captureAllocationInput>) {
-  const files = [];
-  for (const source of owned.files) {
+  const files = await readCaptured(owned.files, async (source) => {
     if (!source.original) throw new Error('ALLOCATION_NATIVE_SOURCE');
     const file = await readFile(source.name, source.original);
     assertCurrent();
     if (file.sha256 !== source.sha256)
       throw new Error('ALLOCATION_SOURCE_HASH');
-    files.push(file);
-  }
+    return file;
+  });
   const state: AllocationInput = {
     files: files as AllocationInput['files'],
     readings: owned.readings,
@@ -133,7 +133,7 @@ async function replayCapturedAllocation({ owned, assertCurrent }: ReturnType<typ
   };
   const result = reconcileAllocation(state);
   assertCurrent();
-  return { state, result };
+  return { state, result: verifyAllocation(state, result) };
 }
 export async function replayAllocation(input: AllocationInput, signal?: AbortSignal) {
   return replayCapturedAllocation(captureAllocationInput(input, signal));
@@ -219,6 +219,7 @@ export async function exportAllocation(
     throw Error('ALLOCATION_EXPECTED_CHANGED');
   if (JSON.stringify(result) !== JSON.stringify(expected))
     throw new Error('ALLOCATION_STALE_RESULT');
+  const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   book.creator = 'Tarasuf';
   function table(name: string, header: string[], rows: (string | number)[][]) {

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { WorkspaceFileInput } from './workspace-chrome';
 import { RecordRows } from './record-table';
@@ -26,6 +26,7 @@ import {
   type CashbookRole,
   type MappedColumn,
 } from '@/lib/reconciliation/bank-cashbook-map';
+import { TEMPLATES_CLEARED } from '@/lib/reconciliation/mapping-template';
 import type { BankStatementResult } from '@/lib/reconciliation/bank-statement-lifecycle';
 import type { SourceFile } from '@/lib/reconciliation/types';
 import type { BankStatementSession } from './bank-statement-workspace';
@@ -161,6 +162,17 @@ export function CashbookColumnsPanel({
     [notice, setNotice] = useState<(Notice & { at: number }) | null>(null),
     [name, setName] = useState(''),
     [choosing, setChoosing] = useState(false);
+  // Cleared from the privacy panel: the maps held here go too, or the next
+  // save would write them back.
+  useEffect(() => {
+    const forget = () => {
+      setStored({ maps: [], unreadable: 0 });
+      setSelected('');
+      setNotice(null);
+    };
+    window.addEventListener(TEMPLATES_CLEARED, forget);
+    return () => window.removeEventListener(TEMPLATES_CLEARED, forget);
+  }, []);
   const file = s.layout,
     columns = s.cashbook?.columns ?? null;
   // Choosing stays open until a result is read with columns; then it opens

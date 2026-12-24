@@ -1,3 +1,4 @@
+import { verifyAssets } from './verification/registers.ts';
 import ExcelJS from 'exceljs';
 import { assetCSV } from './fixed-assets-csv.ts';
 import {
@@ -78,7 +79,7 @@ export async function replayAsset(input: AssetInput) {
     files: [files[0], files[1], files[2], files[3]],
     ...metadata,
   };
-  return { state, result: reconcileAsset(state) };
+  return { state, result: verifyAssets(state, reconcileAsset(state)) };
 }
 export async function saveAsset(input: AssetInput) {
   const { state } = await replayAsset(input);

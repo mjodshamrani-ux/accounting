@@ -1,4 +1,5 @@
-import ExcelJS from 'exceljs';
+import { readCaptured } from './verification/originals.ts';
+import { verifyPosition } from './verification/ledger.ts';
 import { readFile } from './io.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import { assertFinancialNative } from './tb-financial-native.ts';
@@ -44,8 +45,14 @@ export async function replayFinancialPosition(input: FinancialInput) {
     input.files.length !== 4
   )
     throw Error('TB_FIN_INPUT');
-  const files = [];
-  for (const old of input.files) {
+  // A later file or decision cannot be replaced during an earlier digest.
+  const metadata = structuredClone({
+    readings: input.readings,
+    scope: input.scope,
+    completeness: input.completeness,
+    events: input.events,
+  });
+  const originals = input.files.map((old) => {
     if (
       !plain(old) ||
       old.kind !== undefined ||
@@ -55,6 +62,9 @@ export async function replayFinancialPosition(input: FinancialInput) {
     )
       throw Error('TB_FIN_SOURCE');
     bytes(old.original);
+    return { name: old.name, sha256: old.sha256, original: old.original.slice(0) };
+  });
+  const files = await readCaptured(originals, async (old) => {
     const hash = Array.from(
       new Uint8Array(await crypto.subtle.digest('SHA-256', old.original)),
       (n) => n.toString(16).padStart(2, '0'),
@@ -62,19 +72,16 @@ export async function replayFinancialPosition(input: FinancialInput) {
     if (hash !== old.sha256) throw Error('TB_FIN_SOURCE_HASH');
     const file = await readFile(old.name, old.original);
     if (file.sha256 !== old.sha256) throw Error('TB_FIN_SOURCE_HASH');
-    files.push(file);
-  }
+    return file;
+  });
   const state: FinancialInput = {
     files: files as FinancialInput['files'],
-    readings: input.readings,
-    scope: input.scope,
-    completeness: input.completeness,
-    events: input.events,
+    ...metadata,
   };
   const result = reconcileFinancialPosition(state);
   for (let i = 0; i < files.length; i++)
     await assertFinancialNative(files[i], i, result.decimals);
-  return { state, result };
+  return { state, result: verifyPosition(state, result) };
 }
 export async function saveFinancialPosition(input: FinancialInput) {
   const { state } = await replayFinancialPosition(input);
@@ -173,6 +180,7 @@ export async function exportFinancialPosition(
     ),
   ];
   if (counts.some((n) => n + 1 > 1_048_576)) throw Error('TB_FIN_EXPORT_ROWS');
+  const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   type Value = string | number | null;
   function table(name: string, headers: string[], rows: Value[][]) {

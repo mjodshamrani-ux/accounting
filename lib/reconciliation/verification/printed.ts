@@ -1,0 +1,278 @@
+// What a movement's own cells print, read again without the engine's amount,
+// side, currency or date readers. Acceptance stays upstream: a print this file
+// cannot follow is a contradiction, never a guess.
+import type { Mapping, SheetData } from '../types.ts';
+import { headerLabels } from '../header-view.ts';
+import { check } from './gate.ts';
+
+const plain = (raw: string) =>
+  raw
+    .replace(/[\u200e\u200f\u061c]/g, '')
+    .replace(/[٠-٩۰-۹]/g, (c) => String(c.charCodeAt(0) & 15))
+    .replaceAll('−', '-')
+    .trim();
+
+// Independently reconstruct minor units by concatenating decimal digits.
+// No decimal floating-point conversion or call into the financial parser.
+export function printedMinor(
+  raw: string,
+  decimals: number,
+  separator: Mapping['numberFormat'],
+) {
+  const decimal = separator === 'dot' ? '.' : ',';
+  const group = decimal === '.' ? ',' : '.';
+  if (/^-?\d+(?:[.,]\d+)?$/.test(raw) && !raw.includes(group)) {
+    const point = raw.indexOf(decimal);
+    const fraction = point < 0 ? '' : raw.slice(point + 1);
+    check(fraction.length <= decimals);
+    const result = Number(
+      (point < 0 ? raw : raw.slice(0, point)) + fraction.padEnd(decimals, '0'),
+    );
+    check(Number.isSafeInteger(result) && Math.abs(result) <= 1e14);
+    return result;
+  }
+  const value = plain(raw).replaceAll('٬', group).replaceAll('٫', decimal);
+  const bracket = value.startsWith('(') && value.endsWith(')');
+  const after = !bracket && /\d\s*-$/.test(value);
+  // One statement of the sign only: before, after or by brackets.
+  const digits = bracket
+    ? value.slice(1, -1).trim()
+    : after
+      ? value.slice(0, -1).trim()
+      : value.replace(/^[+-]/, '');
+  const [integer, fraction = '', extra] = digits.split(decimal);
+  const parts = integer.split(group);
+  check(
+    extra === undefined &&
+      fraction.length <= decimals &&
+      (!digits.includes(decimal) || /^\d+$/.test(fraction)) &&
+      /^\d+$/.test(parts[0]) &&
+      (parts.length === 1 ||
+        (parts[0].length <= 3 &&
+          parts.slice(1).every((x) => /^\d{3}$/.test(x)))),
+  );
+  const absolute = Number(parts.join('') + fraction.padEnd(decimals, '0'));
+  check(Number.isSafeInteger(absolute) && absolute <= 1e14);
+  return bracket || after || value.startsWith('-') ? -absolute : absolute;
+}
+
+/** Drop the stated currency from beside a figure. Any other word stays, and
+ * the figure is then not a number. */
+export function withoutCurrency(raw: string, currency: string) {
+  const names = [currency.toUpperCase()];
+  if (names[0] === 'SAR') names.push('ر.س.', 'ر.س', '\u20c1');
+  const text = raw.trim();
+  for (const name of names) {
+    const lead = /^[-−+(]/.test(text) ? text[0] : '';
+    const rest = text.slice(lead.length).trimStart();
+    if (rest.startsWith(name)) return lead + rest.slice(name.length).trim();
+    if (text.endsWith(name)) return text.slice(0, -name.length).trim();
+  }
+  return text;
+}
+
+type Side = 1 | -1;
+const debitNames = ['dr', 'debit', 'مدين'];
+const creditNames = ['cr', 'credit', 'دائن'];
+const label = (s: string) =>
+  s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+function word(s: string): Side | undefined {
+  const name = label(s).replace(/\.$/, '');
+  if (debitNames.includes(name)) return 1;
+  return creditNames.includes(name) ? -1 : undefined;
+}
+// SAP prints Soll and Haben; Arabic reports print the first letter.
+function letter(s: string): Side | undefined {
+  const name = label(s).replace(/\.$/, '');
+  if (['d', 's', 'م'].includes(name)) return 1;
+  return ['c', 'h', 'د'].includes(name) ? -1 : undefined;
+}
+const either = (s: string) => word(s) ?? letter(s);
+
+/** A heading that names both sides, and nothing but them. */
+function namesBothSides(heading: string) {
+  const text = label(heading);
+  if (!/\/|(?:^| )(?:or|أو|او)(?: |$)/.test(text)) return false;
+  const names = text
+    .split(/[\s/]+/)
+    .map((s) => s.replace(/\.$/, ''))
+    .filter(
+      (s) =>
+        s &&
+        !['or', 'أو', 'او', 'ind', 'indicator', 'flag', 'sign', 'type'].includes(s),
+    );
+  const sides = names.map((s) => word(s) ?? (s === 'd' ? 1 : s === 'c' ? -1 : 0));
+  return sides.length === 2 && sides[0] + sides[1] === 0 && sides[0] !== 0;
+}
+
+function ending(text: string): { figure: string; side?: Side } {
+  const found = /^(.*[\d٠-٩۰-۹)])\s*(\p{L}+\.?)$/u.exec(text.trim());
+  const side = found ? word(found[2]) : undefined;
+  return side ? { figure: found![1].trim(), side } : { figure: text };
+}
+
+/** Where the sheet says debit or credit for a single amount column. `unclear`
+ * means that the print supports no reading and the source must say so. */
+export type StatedSides = { column: number; applies: boolean; unclear: boolean };
+
+export function statedSides(sheet: SheetData, mapping: Mapping): StatedSides {
+  const none = { column: -1, applies: false, unclear: false };
+  if (mapping.mode !== 'signed' || mapping.amount < 0) return none;
+  const headings = headerLabels(sheet, mapping.header);
+  const cell = (row: string[], n: number) => (row[n] ?? '').trim();
+  const lines: { row: string[]; negative: boolean; ended: boolean }[] = [];
+  let suffixed = false;
+  sheet.rows.forEach((row, i) => {
+    if (i <= mapping.header || !cell(row, mapping.date)) return;
+    const { figure, side } = ending(cell(row, mapping.amount));
+    if (!figure) return;
+    if (side) suffixed = true;
+    if (!/[1-9١-٩۱-۹]/.test(figure)) return;
+    const native = sheet.numericCells?.[i + 1 + ':' + (mapping.amount + 1)];
+    lines.push({
+      row,
+      ended: !!side,
+      negative: (native?.value ?? 0) < 0 || /^[-−(]|[-−]$/.test(figure),
+    });
+  });
+  const used = new Set([
+    mapping.date,
+    mapping.reference,
+    mapping.amount,
+    mapping.currencyColumn,
+  ]);
+  const open = [...headings.keys()].filter((n) => !used.has(n));
+  const states = (n: number, read: (s: string) => Side | undefined) => {
+    const cells = lines.map(({ row }) => cell(row, n)).filter(Boolean);
+    return cells.length > 0 && cells.every((s) => read(s) !== undefined);
+  };
+  const columns = open.filter(
+    (n) => namesBothSides(headings[n]) || states(n, word),
+  );
+  const signed = lines.some((x) => x.negative);
+  if (columns.length > 1) return { ...none, unclear: true };
+  if (!columns.length) {
+    const unnamed =
+      !signed &&
+      !suffixed &&
+      open.some(
+        (n) =>
+          states(n, letter) &&
+          [1, -1].every((side) =>
+            lines.some(({ row }) => letter(cell(row, n)) === side),
+          ),
+      );
+    return { column: -1, applies: suffixed, unclear: unnamed };
+  }
+  const [column] = columns;
+  if (signed && !suffixed) {
+    // A sign that always repeats the stated side needs nothing more.
+    const sides = lines.map(({ row }) => either(cell(row, column)));
+    const repeats = lines.map((x, i) => (sides[i] === -1) === x.negative);
+    if (
+      sides.includes(1) &&
+      sides.includes(-1) &&
+      !sides.includes(undefined) &&
+      repeats.every((same) => same === repeats[0])
+    )
+      return none;
+  }
+  if (
+    column > 0 &&
+    column - 1 !== mapping.amount &&
+    /balance|رصيد/.test(label(headings[column - 1]))
+  )
+    return { column: -1, applies: suffixed, unclear: !signed && !suffixed };
+  return { column, applies: true, unclear: false };
+}
+
+/** Debit less credit for one amount cell, with `read` for its figure. */
+export function sidedAmount(
+  text: string,
+  stated: string,
+  sides: StatedSides,
+  read: (figure: string) => number,
+) {
+  const { figure, side: own } = ending(text);
+  const value = read(figure);
+  if (!sides.applies || (value === 0 && !stated)) return value;
+  const side = sides.column < 0 ? own : either(stated);
+  check(side !== undefined && (own === undefined || own === side) && value >= 0);
+  return side === 1 ? value : -value;
+}
+
+const iso = /^\d{4}-\d{2}-\d{2}$/;
+const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const months = [
+  'january jan يناير كانون-الثاني',
+  'february feb فبراير شباط',
+  'march mar مارس اذار',
+  'april apr ابريل نيسان',
+  'may مايو ايار',
+  'june jun يونيو يونيه حزيران',
+  'july jul يوليو يوليه تموز',
+  'august aug اغسطس اب',
+  'september sep sept سبتمبر ايلول',
+  'october oct اكتوبر تشرين-الاول',
+  'november nov نوفمبر تشرين-الثاني',
+  'december dec ديسمبر كانون-الاول',
+].map((names) => names.split(' '));
+
+function calendarDay(year: number, month: number, day: number) {
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1)
+    return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return day <= (month === 2 && leap ? 29 : monthLengths[month - 1]);
+}
+
+export function provesDate(
+  raw: string,
+  format: Mapping['dateFormat'],
+  claimed: string,
+) {
+  const year = Number(claimed.slice(0, 4));
+  const month = Number(claimed.slice(5, 7));
+  const day = Number(claimed.slice(8, 10));
+  if (!iso.test(claimed) || !calendarDay(year, month, day)) return false;
+  if (iso.test(raw.trim())) return raw.trim() === claimed;
+  let text = plain(raw);
+  // A time of day without a zone does not move the accounting day.
+  const clock =
+    /^(.*\d)(?:T| +)(\d{1,2}):(\d\d)(?::(\d\d)(?:\.\d+)?)?(?: ?[AP]M)?$/i.exec(text);
+  if (clock) {
+    if (+clock[2] > 23 || +clock[3] > 59 || +(clock[4] ?? 0) > 59) return false;
+    text = clock[1];
+  }
+  if (iso.test(text)) return text === claimed;
+  const name = /\p{L}[\p{L} ]*/u.exec(text);
+  if (name) {
+    const spelled = name[0]
+      .trim()
+      .toLowerCase()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ +/g, '-');
+    if (!months[month - 1].includes(spelled)) return false;
+    const numbers = [
+      ...text.slice(0, name.index).split(/[-/., ]+/),
+      ...text.slice(name.index + name[0].length).split(/[-/., ]+/),
+    ].filter(Boolean);
+    if (numbers.length !== 2 || numbers.some((s) => !/^\d+$/.test(s)))
+      return false;
+    // The day comes first in both orders; only DD-MON-YY shortens the year.
+    const short = name.index > 0 && numbers[1].length === 2;
+    return (
+      Number(numbers[0]) === day &&
+      (short
+        ? Number(numbers[1]) < 70 && Number(numbers[1]) + 2000 === year
+        : numbers[1].length === 4 && Number(numbers[1]) === year)
+    );
+  }
+  const numeric = /^(\d+)[/.-](\d+)[/.-](\d+)$/.exec(text);
+  if (!numeric) return false;
+  const [first, second, third] = numeric.slice(1).map(Number);
+  if (format === 'ymd')
+    return first === year && second === month && third === day;
+  if (format === 'dmy')
+    return first === day && second === month && third === year;
+  return first === month && second === day && third === year;
+}

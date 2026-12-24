@@ -572,6 +572,9 @@ void test('Signed gateway: session originals, family, amount sign, hash and stal
 void test('Signed gateway: native original XML sign, dates and display guard regressions stay strict', async () => {
   const state = await supportedNativeFixture();
   assert.equal(state.files[0].sheets[0].rows[1][3], '+100.00');
+  // The native sign and trailing zeros must survive the calculation itself,
+  // even when the independent verifier would stop an altered result.
+  assert.equal(reconcileGateway(state).records[0][0].signedAmount!.raw, '+100.00');
   assert.deepEqual(
     reconcileGateway(state).records[0].map((r) => r.signedAmount!.signedMinor),
     [10000, -2000, 5000],

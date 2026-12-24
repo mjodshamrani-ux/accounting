@@ -1,4 +1,5 @@
-import ExcelJS from 'exceljs';
+import { readCaptured } from './verification/originals.ts';
+import { verifyIntercompany } from './verification/reciprocal.ts';
 import { readIntercompanyFile } from './intercompany-source.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import { assertIntercompanyNative } from './intercompany-native.ts';
@@ -68,8 +69,7 @@ export async function replayIntercompany(input: IntercompanyInput) {
     completeness: input.completeness,
     events: input.events,
   });
-  const files = [];
-  for (const old of snapshots) {
+  const files = await readCaptured(snapshots, async (old) => {
     const hash = Array.from(
       new Uint8Array(await crypto.subtle.digest('SHA-256', old.original)),
       (n) => n.toString(16).padStart(2, '0'),
@@ -77,8 +77,8 @@ export async function replayIntercompany(input: IntercompanyInput) {
     if (hash !== old.sha256) throw Error('IC_SOURCE_HASH');
     const file = await readIntercompanyFile(old.name, old.original);
     if (file.sha256 !== old.sha256) throw Error('IC_SOURCE_HASH');
-    files.push(file);
-  }
+    return file;
+  });
   const state: IntercompanyInput = {
     files: files as IntercompanyInput['files'],
     ...metadata,
@@ -86,14 +86,14 @@ export async function replayIntercompany(input: IntercompanyInput) {
   const result = reconcileIntercompany(state);
   for (let i = 0; i < files.length; i++)
     await assertIntercompanyNative(files[i], i, result.decimals);
-  for (const file of files) {
+  await readCaptured(files, async (file) => {
     const after = Array.from(
       new Uint8Array(await crypto.subtle.digest('SHA-256', file.original!)),
       (n) => n.toString(16).padStart(2, '0'),
     ).join('');
     if (after !== file.sha256) throw Error('IC_SOURCE_HASH');
-  }
-  return { state, result };
+  });
+  return { state, result: verifyIntercompany(state, result) };
 }
 export async function saveIntercompany(input: IntercompanyInput) {
   const { state } = await replayIntercompany(input);
@@ -474,6 +474,7 @@ export async function exportIntercompany(
           throw Error('IC_EXPORT_CELL');
       }
   }
+  const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   for (const t of tables) {
     const sheet = book.addWorksheet(t.name);

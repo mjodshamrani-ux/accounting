@@ -34,6 +34,7 @@ export function EvidenceDrawer({
   back,
   onBack,
   amount,
+  report,
   children,
 }: {
   id: string;
@@ -43,6 +44,8 @@ export function EvidenceDrawer({
   onBack: () => void;
   /** The row's amount as the table shows it, when the row has one. */
   amount?: ReactNode;
+  /** The way to report a problem seen in this row. It carries nothing of the row. */
+  report?: ReactNode;
   children: ReactNode;
 }) {
   const { lang } = useI18n();
@@ -84,6 +87,7 @@ export function EvidenceDrawer({
         </p>
       )}
       {children}
+      {report}
     </section>
   );
 }

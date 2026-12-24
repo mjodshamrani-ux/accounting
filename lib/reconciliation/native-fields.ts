@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { SaxesParser } from 'saxes';
 import { dayFormat, numberShownRounded } from './amount-display.ts';
 import type { SourceFile } from './types.ts';
@@ -14,7 +13,9 @@ export async function assertNativeFields(
   fields: { money: string[]; dates: string[] },
   fail: () => never,
 ) {
-  const zip = await JSZip.loadAsync(file.original!);
+  const original = file.original!;
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(original);
   const worksheets = Object.values(zip.files).filter((f) =>
     /^xl\/worksheets\/[^/]+\.xml$/i.test(f.name),
   );

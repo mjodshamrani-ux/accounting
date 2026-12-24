@@ -5,7 +5,9 @@ import {
   readMappingTemplate,
   templatePatch,
   migrateMappingTemplates,
+  clearSavedTemplates,
 } from '../lib/reconciliation/mapping-template.ts';
+import { CASHBOOK_MAP_STORAGE_KEY } from '../lib/reconciliation/bank-cashbook-map.ts';
 import { defaultMapping, ENGINE_VERSION } from '../lib/reconciliation/types.ts';
 import {
   demoFiles,
@@ -75,6 +77,21 @@ void test('legacy templates lose source facts, sign conventions and format assum
     text,
     'migration is idempotent',
   );
+});
+
+void test('clearing the saved templates leaves none, the cashbook maps included', () => {
+  const store = new Map([
+    ['mizan.mapping.0.v1', '{}'],
+    ['mizan.mapping.1.v1', '{}'],
+    [CASHBOOK_MAP_STORAGE_KEY, '[]'],
+    ['another.setting', 'kept'],
+  ]);
+  clearSavedTemplates({
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+  });
+  assert.deepEqual([...store.keys()], ['another.setting']);
 });
 
 void test('templates never recover financial values or proof even through forged v2 fields', () => {

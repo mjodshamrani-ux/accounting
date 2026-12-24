@@ -9,3 +9,6 @@ audit/bank-statement-foundation/frozen/*.csv binary
 audit/bank-statement-foundation/frozen/*.xlsx binary
 # Preserve the original vendor SVG and its CRLF line endings.
 components/report-marks/oracle.svg -text whitespace=cr-at-eol
+
+# Keep CRLF and BOM in the two sealed synthetic ERP bank inputs.
+audit/erp-exports/bank/*.csv binary

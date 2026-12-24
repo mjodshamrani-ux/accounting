@@ -167,7 +167,7 @@ const LONGEST = Math.max(...[...HEADINGS.keys()].map((h) => h.length));
  * statement a left-to-right value can come first, its colon after it:
  * «Synthetic Seller Co :صادر عن» is read as label «صادر عن» and value
  * «Synthetic Seller Co». A left-to-right statement has no such form. */
-function labelled(text: string, rtl: boolean) {
+export function labelled(text: string, rtl: boolean) {
   for (const [label, field] of Object.entries(LABELS)) {
     if (text.startsWith(`${label}:`))
       return { field, value: normal(text.slice(label.length + 1)) };
@@ -244,7 +244,7 @@ function amountOf(text: string, decimals: number): number | undefined {
  * be placed apart, they are read as the one word textOf reads, and placed
  * together. */
 const NUMBER = /^[\d\u0660-\u0669][\d\u0660-\u0669,.\u066b\u066c]*$/u;
-function signed(pieces: Piece[], columns: Columns): Piece[] {
+export function signed(pieces: Piece[], columns: Columns): Piece[] {
   const out = [...pieces];
   for (const mark of pieces) {
     if (mark.text !== '-') continue;
@@ -275,7 +275,7 @@ function signed(pieces: Piece[], columns: Columns): Piece[] {
 
 /** A heading line: its words in reading order are declared headings, the
  * first at least. Unknown words make it a heading line that is refused. */
-function headingUnits(pieces: Piece[], direction: 'ltr' | 'rtl') {
+export function headingUnits(pieces: Piece[], direction: 'ltr' | 'rtl') {
   const words = readingOrder(pieces, direction);
   const units: { role?: ArStatementRole; pieces: Piece[] }[] = [];
   for (let i = 0; i < words.length; ) {
@@ -297,6 +297,24 @@ function headingUnits(pieces: Piece[], direction: 'ltr' | 'rtl') {
   return units;
 }
 
+export function arPdfGeometry(
+  units: NonNullable<ReturnType<typeof headingUnits>>,
+  direction: 'ltr' | 'rtl',
+) {
+  return {
+    direction,
+    start: units.map((u) =>
+      direction === 'ltr'
+        ? Math.min(...u.pieces.map((p) => p.x0))
+        : Math.max(...u.pieces.map((p) => p.x1)),
+    ),
+    spans: units.map((u) => ({
+      x0: Math.min(...u.pieces.map((p) => p.x0)),
+      x1: Math.max(...u.pieces.map((p) => p.x1)),
+    })),
+  };
+}
+
 export function readArStatementPdf(
   source: NativePdfWordSource,
 ): ArStatementReading {
@@ -307,7 +325,8 @@ export function readArStatementPdf(
       source.readingIssues[0].line,
       source.readingIssues[0].reasons.join('; '),
     );
-  const firstLine = linesOf(source.pages[0]?.tokens ?? [])[0];
+  const firstPage = linesOf(source.pages[0]?.tokens ?? []);
+  const firstLine = firstPage[0];
   const title = firstLine
     ? normal(textOf(firstLine.tokens.flatMap(partsOf), 'ltr'))
     : '';
@@ -325,6 +344,7 @@ export function readArStatementPdf(
       }
     | undefined;
   let section: number | undefined;
+  let bodyClosed = false;
   let key = '';
   let columns:
     | { geometry: Columns; roles: (ArStatementRole | undefined)[] }
@@ -333,7 +353,8 @@ export function readArStatementPdf(
     errors.push({ code, page, line });
 
   for (const page of source.pages) {
-    for (const [index, line] of linesOf(page.tokens).entries()) {
+    const rows = page === source.pages[0] ? firstPage : linesOf(page.tokens);
+    for (const [index, line] of rows.entries()) {
       const at = { page: page.page, line: index + 1 };
       const items = line.tokens.map((t) => t.item).sort((a, b) => a - b);
       const words = line.tokens.flatMap(partsOf);
@@ -354,11 +375,14 @@ export function readArStatementPdf(
         continue;
       }
       if (label?.field === 'total') {
+        bodyClosed = true;
         push({ kind: 'section-total', section });
         continue;
       }
       if (label) {
         const field = label.field as HeaderField;
+        if (field === 'customer' && pending)
+          error('AR_PDF_HEADER', pending.at.page, pending.at.line);
         if (field === 'customer' || !pending)
           pending = { fields: {}, at, bad: false };
         if (pending.fields[field] !== undefined) pending.bad = true;
@@ -373,20 +397,8 @@ export function readArStatementPdf(
       const units = headingUnits(words, direction);
       if (units) {
         const roles = units.map((u) => u.role);
+        columns = { geometry: arPdfGeometry(units, direction), roles };
         const known = roles.filter((r): r is ArStatementRole => !!r);
-        const geometry: Columns = {
-          direction,
-          start: units.map((u) =>
-            direction === 'ltr'
-              ? Math.min(...u.pieces.map((p) => p.x0))
-              : Math.max(...u.pieces.map((p) => p.x1)),
-          ),
-          spans: units.map((u) => ({
-            x0: Math.min(...u.pieces.map((p) => p.x0)),
-            x1: Math.max(...u.pieces.map((p) => p.x1)),
-          })),
-        };
-        columns = { geometry, roles };
         if (
           known.length !== roles.length ||
           new Set(known).size !== known.length ||
@@ -418,11 +430,14 @@ export function readArStatementPdf(
             key = next;
           }
           pending = undefined;
+          bodyClosed = false;
         }
         continue;
       }
       // A detail line.
-      if (section === undefined) {
+      // A new customer has already displaced the preceding section, even
+      // before its own column headings have appeared.
+      if (section === undefined || pending || bodyClosed) {
         error('AR_PDF_ORPHAN_LINE', at.page, at.line);
         push({ kind: 'error', code: 'AR_PDF_ORPHAN_LINE' });
         continue;

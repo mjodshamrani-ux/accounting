@@ -1,0 +1,4 @@
+"Date","Reference","Label","Debit","Credit","Currency"
+"2026-08-17","BILL-5021","اختبار، سلعة","0","75.25","SAR"
+"2026-08-18","PAY-8180","Settlement","100","0","SAR"
+"2026-08-17","BILL-5020","Goods, ""A""","0","75.25","SAR"

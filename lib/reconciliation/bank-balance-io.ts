@@ -1,8 +1,9 @@
+import { verifyBalances } from './verification/bank.ts';
 import ExcelJS from 'exceljs';
 import { readFile } from './io.ts';
 import { assertBankNativeDisplay } from './bank-native-display.ts';
 import { MAX_FILE_BYTES } from './types.ts';
-import { replayBank, saveBank, restoreBank, exportBank } from './bank-io.ts';
+import { readBankPair, replayBank, saveBank, restoreBank, exportBank } from './bank-io.ts';
 import {
   BANK_BALANCE_VERSION,
   BANK_BALANCE_CLAIM,
@@ -36,17 +37,6 @@ function decode(v: unknown, max = MAX_FILE_BYTES) {
   if (encode(buffer) !== v) throw new Error('BALANCE_SESSION');
   return buffer;
 }
-function source(v: unknown): asserts v is BankBalanceInput['files'][0] {
-  if (
-    !plain(v) ||
-    v.kind !== undefined ||
-    typeof v.name !== 'string' ||
-    v.name.length > 255 ||
-    !/\.(csv|xlsx)$/i.test(v.name)
-  )
-    throw new Error('BALANCE_SOURCE');
-  bytes(v.original);
-}
 export async function replayBankBalances(input: BankBalanceInput) {
   if (
     !plain(input) ||
@@ -55,14 +45,13 @@ export async function replayBankBalances(input: BankBalanceInput) {
     input.files.length !== 2
   )
     throw new Error('BALANCE_INPUT');
-  const { state: bank } = await replayBank(input.bank),
-    files = [];
-  for (const original of input.files) {
-    source(original);
-    const file = await readFile(original.name, original.original!);
-    if (file.sha256 !== original.sha256) throw new Error('BALANCE_SOURCE_HASH');
-    files.push(file);
-  }
+  // Each layer owns its decisions and starts both original reads before
+  // yielding. readFile copies the bytes synchronously, ignoring parsed caches.
+  const { readings, coverage } = structuredClone({ readings: input.readings, coverage: input.coverage });
+  const [{ state: bank }, files] = await Promise.all([
+    replayBank(input.bank),
+    readBankPair(input.files, 'BALANCE'),
+  ]);
   for (const file of [...bank.files, ...files])
     await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
       exactNumbers: true,
@@ -70,10 +59,10 @@ export async function replayBankBalances(input: BankBalanceInput) {
   const state: BankBalanceInput = {
     bank,
     files: files as BankBalanceInput['files'],
-    readings: input.readings,
-    coverage: input.coverage,
+    readings,
+    coverage,
   };
-  return { state, result: reconcileBankBalances(state) };
+  return { state, result: verifyBalances(state, reconcileBankBalances(state)) };
 }
 export async function saveBankBalances(input: BankBalanceInput) {
   const { state } = await replayBankBalances(input);
@@ -134,7 +123,7 @@ export async function restoreBankBalances(session: ArrayBuffer) {
     readings: p.readings as BankBalanceInput['readings'],
     coverage: p.coverage as BankBalanceInput['coverage'],
   };
-  return { state, result: reconcileBankBalances(state) };
+  return { state, result: verifyBalances(state, reconcileBankBalances(state)) };
 }
 export async function exportBankBalances(
   input: BankBalanceInput,

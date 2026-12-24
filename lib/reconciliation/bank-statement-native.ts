@@ -378,7 +378,7 @@ export function fitted(columns: Columns, t: Token): Piece[] {
  * in the balance column, on one baseline, with the suffix just after the
  * amount in reading order: on its left in a right-to-left table, on its right
  * in a left-to-right one. */
-function debitMarked(pieces: Piece[], columns: Columns): Piece[] {
+export function debitMarked(pieces: Piece[], columns: Columns): Piece[] {
   const rtl = columns.direction === 'rtl';
   const out = [...pieces];
   for (const mark of pieces) {
@@ -410,7 +410,7 @@ function debitMarked(pieces: Piece[], columns: Columns): Piece[] {
 
 /** The header band of a page: up to three stacked lines whose cells are the
  * declared headers, exactly and in order. */
-function findHeader(
+export function findHeader(
   lines: Line[],
   v: Vocabulary,
 ): { first: number; last: number; columns: Columns } | undefined {
@@ -505,10 +505,10 @@ function readPage(
   page: NativePdfWordSource['pages'][number],
   layout: StatementLayout,
   decimals: number,
+  lines = linesOf(page.tokens),
+  header = findHeader(lines, STATEMENT_VOCABULARY[layout]),
 ): PageRead {
   const v = STATEMENT_VOCABULARY[layout];
-  const lines = linesOf(page.tokens);
-  const header = findHeader(lines, v);
   if (!header)
     throw new BankStatementReadError(
       'HEADER',
@@ -724,6 +724,9 @@ export function proveStatement(
       };
   }
   let running: number | null = null;
+  let closed = false,
+    totalled = false,
+    pageTotalled = false;
   let pageW = 0,
     pageD = 0,
     totalW = 0,
@@ -737,6 +740,7 @@ export function proveStatement(
   for (const [i, l] of lines.entries()) {
     if (l.page !== page) {
       page = l.page;
+      pageTotalled = false;
       totalW += pageW;
       totalD += pageD;
       pageW = pageD = 0;
@@ -745,6 +749,22 @@ export function proveStatement(
         : l.kind === 'opening' && i === 0;
       if (!first)
         return broken(`page ${l.page} does not start with its carried balance`);
+    }
+    // A control that agrees with a prefix does not prove the final balance
+    // or gross activity. No further movement can belong to a closed body.
+    if (pages) {
+      if (l.kind === 'movement' && (closed || totalled || pageTotalled))
+        return broken(`page ${l.page}: movement after a final control`);
+      if (l.kind === 'closing' || l.kind === 'totals') {
+        if (
+          l.page !== pages.length ||
+          (l.kind === 'closing' ? closed : totalled)
+        )
+          return broken(`page ${l.page}: misplaced ${l.kind}`);
+        if (l.kind === 'closing') closed = true;
+        else totalled = true;
+      }
+      if (l.kind === 'page-totals') pageTotalled = true;
     }
     switch (l.kind) {
       case 'opening':
@@ -803,11 +823,11 @@ export function readBankStatementPdf(
       source.readingIssues[0].line,
       source.readingIssues[0].reasons.join('; '),
     );
-  const first = source.pages[0];
-  const layout = (['en', 'ar'] as const).find((l) =>
-    findHeader(linesOf(first.tokens), STATEMENT_VOCABULARY[l]),
-  );
-  if (!layout)
+  const firstLines = linesOf(source.pages[0].tokens);
+  const english = findHeader(firstLines, STATEMENT_VOCABULARY.en);
+  const layout = english ? 'en' : 'ar';
+  const header = english ?? findHeader(firstLines, STATEMENT_VOCABULARY.ar);
+  if (!header)
     throw new BankStatementReadError(
       'HEADER',
       1,
@@ -815,8 +835,6 @@ export function readBankStatementPdf(
       'no declared header layout on the first page',
     );
   // The heading names the currency and the period; read it before amounts.
-  const firstLines = linesOf(first.tokens);
-  const header = findHeader(firstLines, STATEMENT_VOCABULARY[layout])!;
   const headingLines = firstLines.slice(0, header.first);
   // The heading's words: each token or proved word part, and each word of a
   // heading line read in order, where touching runs join (a writer may print
@@ -850,7 +868,11 @@ export function readBankStatementPdf(
       header.first,
       'the heading must state one currency and one period',
     );
-  const pages = source.pages.map((p) => readPage(p, layout, decimals));
+  const pages = source.pages.map((p, i) =>
+    i === 0
+      ? readPage(p, layout, decimals, firstLines, header)
+      : readPage(p, layout, decimals),
+  );
   const differs = pages.find((p) => p.heading !== pages[0].heading);
   if (differs)
     throw new BankStatementReadError(

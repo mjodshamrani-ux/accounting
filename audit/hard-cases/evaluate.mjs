@@ -39,7 +39,7 @@ export async function loadHardEngine(root) {
     'import-selection',
     'format-inference',
     'input-readiness',
-    'supplier-reconciliation',
+    'supplier-verified',
     'types',
   ];
   const modules = await Promise.all(

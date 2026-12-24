@@ -29,6 +29,8 @@ import { useEffect, useId, useRef, useState, useMemo, type ReactNode } from 'rea
 import { useResultFocus } from '@/components/result-focus';
 import { Amount, Quantity } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import {
@@ -56,7 +58,7 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
-import { workerTask } from '@/lib/reconciliation/client';
+import { runWorkerOperation, workerTask } from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import {
   STOCK_VERSION,
@@ -442,29 +444,40 @@ export function StockWorkspace({
         { buffer },
         signal,
       );
-    const replay = await workerTask<StockPdfReplay>(
-      'stock-pdf-restore',
-      { buffer },
-      signal,
-    );
-    const preview = await workerTask<StockPdfPreview>(
-      'stock-pdf-read',
+    return runWorkerOperation(
       {
-        name: replay.state.files[0].name,
-        buffer: replay.state.files[0].original,
+        workspace: 'stock',
+        operation: 'restore',
+        phase: 'restore',
+        subfamily: 'stock-pdf',
+        example_state: 'real',
       },
-      signal,
-    );
-    const companion: SourceFile[] = [];
-    for (const f of replay.state.files.slice(1))
-      companion.push(
-        await workerTask<SourceFile>(
-          'stock-read',
-          { name: f.name, buffer: f.original },
+      async (workerTask) => {
+        const replay = await workerTask<StockPdfReplay>(
+          'stock-pdf-restore',
+          { buffer },
           signal,
-        ),
-      );
-    return { replay, preview, companion };
+        );
+        const preview = await workerTask<StockPdfPreview>(
+          'stock-pdf-read',
+          {
+            name: replay.state.files[0].name,
+            buffer: replay.state.files[0].original,
+          },
+          signal,
+        );
+        const companion: SourceFile[] = [];
+        for (const f of replay.state.files.slice(1))
+          companion.push(
+            await workerTask<SourceFile>(
+              'stock-read',
+              { name: f.name, buffer: f.original },
+              signal,
+            ),
+          );
+        return { replay, preview, companion };
+      },
+    );
   }
   // A run, an example or a restored session takes the reader to the result;
   // a decision inside the result does not (UX-2).
@@ -564,7 +577,15 @@ export function StockWorkspace({
     if (source === 0 && /\.pdf$/i.test(file.name)) {
       await perform(
         async (signal) => {
-          if (file.size > MAX_FILE_BYTES) throw Error('STOCK_SOURCE');
+          if (file.size > MAX_FILE_BYTES) {
+            recordQciPreReadRejection({
+              workspace: 'stock',
+              subfamily: 'stock-pdf',
+              file,
+              maxBytes: MAX_FILE_BYTES,
+            });
+            throw Error('STOCK_SOURCE');
+          }
           return workerTask<StockPdfPreview>(
             'stock-pdf-read',
             { name: file.name, buffer: await file.arrayBuffer() },
@@ -584,7 +605,14 @@ export function StockWorkspace({
     }
     await perform(
       async (signal) => {
-        if (file.size > MAX_FILE_BYTES) throw Error('STOCK_SOURCE');
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'stock',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          throw Error('STOCK_SOURCE');
+        }
         return workerTask<SourceFile>(
           'stock-read',
           { name: file.name, buffer: await file.arrayBuffer() },
@@ -619,38 +647,51 @@ export function StockWorkspace({
     );
   }
   async function demo() {
-    await perform(async (signal) => {
-      const f: SourceFile[] = [];
-      for (let i = 0; i < 4; i++)
-        f.push(
-          await workerTask<SourceFile>(
-            'stock-read',
-            {
-              name: `source-${i}.csv`,
-              buffer: new TextEncoder().encode(stockDemo[i]).buffer,
-            },
-            signal,
-          ),
-        );
-      const s: StockInput = {
-        files: f as StockInput['files'],
-        readings: readings().map((r) => ({
-          ...r,
-          confirmed: true,
-        })) as StockInput['readings'],
-        scope: { ...stockDemoScope, confirmed: true },
-        completeness: {
-          confirmed: true,
-          reference: copy.syntheticRef,
-          note: copy.syntheticNote,
-        },
-        events: [],
-      };
-      return workerTask<{
-        state: StockInput;
-        result: StockResult;
-      }>('stock-reconcile', s, signal);
-    }, showExample);
+    await perform(
+      (signal) =>
+        runWorkerOperation(
+          {
+            workspace: 'stock',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async (workerTask) => {
+            const f: SourceFile[] = [];
+            for (let i = 0; i < 4; i++)
+              f.push(
+                await workerTask<SourceFile>(
+                  'stock-read',
+                  {
+                    name: `source-${i}.csv`,
+                    buffer: new TextEncoder().encode(stockDemo[i]).buffer,
+                  },
+                  signal,
+                ),
+              );
+            const s: StockInput = {
+              files: f as StockInput['files'],
+              readings: readings().map((r) => ({
+                ...r,
+                confirmed: true,
+              })) as StockInput['readings'],
+              scope: { ...stockDemoScope, confirmed: true },
+              completeness: {
+                confirmed: true,
+                reference: copy.syntheticRef,
+                note: copy.syntheticNote,
+              },
+              events: [],
+            };
+            return workerTask<{
+              state: StockInput;
+              result: StockResult;
+            }>('stock-reconcile', s, signal);
+          },
+        ),
+      showExample,
+    );
   }
   // The decision platform (UX-3): after a decision the focus returns to the
   // line that holds the state, not to the page.
@@ -1036,6 +1077,13 @@ export function StockWorkspace({
             {pdfCopy.failed} <bdi>{error}</bdi>
           </p>
         )}
+        {error && (
+          <QciDiagnosticReport
+            workspace="stock"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        )}
         {result && (
           <section className="workspace-results">
             <h2
@@ -1053,6 +1101,14 @@ export function StockWorkspace({
               sides={[copy.roles[0], copy.roles[3]]}
               decimals={result.decimals}
               state={status(result.status)}
+            />
+            <QciDiagnosticReport
+              workspace="stock"
+              subfamily={result.pdfEvidence ? 'stock-pdf' : 'default'}
+              variant="result"
+              phase="review"
+              resultStatus={result.status}
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             {result.pdfEvidence &&
@@ -1215,6 +1271,17 @@ export function StockWorkspace({
                   />
                   {opened && (
                     <EvidenceDrawer
+                      report={
+                        <QciDiagnosticReport
+                          workspace="stock"
+                          subfamily={result.pdfEvidence ? 'stock-pdf' : 'default'}
+                          variant="result"
+                          placement="row"
+                          phase="review"
+                          resultStatus={result.status}
+                          exampleState={example.active ? 'example' : 'real'}
+                        />
+                      }
                       id={thread.id}
                       headingRef={thread.heading}
                       heading={`${words.heading} · ${opened.link.item} · ${opened.link.dimensions}`}

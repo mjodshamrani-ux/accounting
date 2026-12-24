@@ -3,7 +3,7 @@ import { stripView } from '../alignment-strip-view.ts';
 import { alignmentStripCopy } from '../i18n/alignment-strip.ts';
 import { reconciliationSheetCopy } from '../i18n/reconciliation-sheet.ts';
 import type { ClearingInput, ClearingResult } from './clearing.ts';
-import { exportClearing } from './clearing-io.ts';
+import { clearingEvidence } from './clearing-io.ts';
 import {
   addReconciliationSheet,
   composeSheet,
@@ -137,12 +137,12 @@ export function clearingSheet(
  * decisions and found the result equal, then the reconciliation sheet first.
  */
 export async function exportClearingWorkpaper(
-  state: ClearingInput,
-  result: ClearingResult,
+  input: ClearingInput,
+  expected: ClearingResult,
   lang: unknown,
 ): Promise<ArrayBuffer> {
   const language = sheetLanguage(lang);
-  const evidence = await exportClearing(state, result);
+  const { state, result, evidence } = await clearingEvidence(input, expected);
   return addReconciliationSheet(
     evidence,
     clearingSheet(state, result, language),

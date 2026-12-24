@@ -1,3 +1,4 @@
+import { verifyStock } from './verification/registers.ts';
 import {
   stockColumnCitationRows,
   STOCK_COLUMN_CITATION_HEADERS,
@@ -116,7 +117,7 @@ export async function replayStock(input: StockInput) {
     files: [files[0], files[1], files[2], files[3]],
     ...metadata,
   };
-  return { state, result: reconcileStock(state) };
+  return { state, result: verifyStock(state, reconcileStock(state)) };
 }
 export async function saveStock(input: StockInput) {
   const { state } = await replayStock(input);

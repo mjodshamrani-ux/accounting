@@ -1,3 +1,4 @@
+import { verifyGateway } from './verification/gateway.ts';
 import ExcelJS from 'exceljs';
 import { readGatewayFile } from './payment-gateway-source.ts';
 import { MAX_FILE_BYTES } from './types.ts';
@@ -99,7 +100,7 @@ export async function replayGateway(input: GatewayInput) {
     ).join('');
     if (after !== file.sha256) throw Error('PG_SOURCE_HASH');
   }
-  return { state, result };
+  return { state, result: verifyGateway(state, result) };
 }
 export async function saveGateway(input: GatewayInput) {
   const { state } = await replayGateway(input);

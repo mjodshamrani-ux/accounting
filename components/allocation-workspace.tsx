@@ -21,10 +21,16 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import {
+  prepareWorker,
+  runWorkerOperation,
+  workerTaskFor,
+} from '@/lib/reconciliation/client';
 import { parseMoney } from '@/lib/reconciliation/core';
 import { Amount } from '@/components/amount';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { allocationStrip } from '@/lib/alignment-strip';
@@ -56,6 +62,8 @@ import type {
 import { SheetPrint, useSheetPrint } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
 import './workspace-record.css';
+
+const workerTask = workerTaskFor({ workspace: 'allocation' });
 
 type AllocationScopeField = (typeof ALLOCATION_SCOPE_FIELDS)[number];
 // What the card may put in each field (UX-5(d)): the snapshot date takes
@@ -325,6 +333,11 @@ export function AllocationWorkspace({
   async function upload(side: 0 | 1 | 2, f: File) {
     cancelPending();
     if (!f.size || f.size > MAX_FILE_BYTES || !/\.(csv|xlsx)$/i.test(f.name)) {
+      recordQciPreReadRejection({
+        workspace: 'allocation',
+        file: f,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setFailed(true);
       return;
     }
@@ -404,21 +417,37 @@ export function AllocationWorkspace({
     const ownedReadings = structuredClone(allocationDemoReadings),
       ownedScope = structuredClone(allocationDemoScope);
     invalidate();
-    return perform(async (signal) => {
-      const nativeFiles: SourceFile[] = [];
-      for (const request of requests)
-        nativeFiles.push(await workerTask('read', request, signal));
-      return workerTask<{ state: AllocationInput; result: AllocationResult }>(
-        'allocation-reconcile',
-        {
-          files: nativeFiles,
-          readings: ownedReadings,
-          scope: ownedScope,
-          events: [],
-        },
-        signal,
-      );
-    }, showExample);
+    return perform(
+      (signal) =>
+        runWorkerOperation(
+          {
+            workspace: 'allocation',
+            operation: 'compare',
+            phase: 'compare',
+            subfamily: 'default',
+            example_state: 'example',
+          },
+          async (workerTask) => {
+            const nativeFiles: SourceFile[] = [];
+            for (const request of requests)
+              nativeFiles.push(await workerTask('read', request, signal));
+            return workerTask<{
+              state: AllocationInput;
+              result: AllocationResult;
+            }>(
+              'allocation-reconcile',
+              {
+                files: nativeFiles,
+                readings: ownedReadings,
+                scope: ownedScope,
+                events: [],
+              },
+              signal,
+            );
+          },
+        ),
+      showExample,
+    );
   }
   function restoreSession(f: File) {
     invalidate();
@@ -706,7 +735,16 @@ export function AllocationWorkspace({
           {t.readValueLedger}
         </Button>
       </fieldset>
-      {failed && <p role="alert">{t.failure}</p>}
+      {failed && (
+        <>
+          <p role="alert">{t.failure}</p>
+          <QciDiagnosticReport
+            workspace="allocation"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <section data-testid="allocation-result">
           <h2
@@ -724,6 +762,13 @@ export function AllocationWorkspace({
             sides={[t.sides[0], t.sides[1]]}
             decimals={result.decimals}
             state={result.status === 'ready' ? t.ready : t.sourceError}
+          />
+          <QciDiagnosticReport
+            workspace="allocation"
+            variant="result"
+            phase="review"
+            resultStatus={result.status}
+            exampleState={example.active ? 'example' : 'real'}
           />
           <ResultIndex map={resultParts} />
           <p id={statusId} data-testid="allocation-status">

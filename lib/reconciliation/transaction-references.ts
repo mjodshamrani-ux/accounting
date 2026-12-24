@@ -110,10 +110,52 @@ export function transactionReferences(
   side?: 'supplier' | 'ledger',
   internalNumbers = false,
 ) {
-  const rawHeaders = headerLabels(sheet, mapping.header);
+  return createReferenceReader(sheet, mapping)(row, rn, verifiedBalances, side, internalNumbers);
+}
+
+export function createReferenceReader(sheet: SheetData, mapping: Mapping) {
+  const rawHeaders = headerLabels(sheet, mapping.header).slice();
   const headers = rawHeaders.map((h) =>
     h.trim().toLowerCase().replace(/[._]/g, '').replace(/\s+/g, ' '),
   );
+  const normalizedHeaders = headers.map(normalizeHeaderLabel);
+  const matches = new Map<string, readonly number[]>();
+  const matchingColumns = (pattern: RegExp) => {
+    const key = `${pattern.flags}:${pattern.source}`;
+    let columns = matches.get(key);
+    if (!columns) {
+      columns = normalizedHeaders.flatMap((h, i) =>
+        headerMatches(pattern, h) ? [i] : [],
+      );
+      matches.set(key, columns);
+    }
+    return columns;
+  };
+  return (
+    row: string[],
+    rn: number,
+    verifiedBalances?: ReadonlySet<number>,
+    side?: 'supplier' | 'ledger',
+    internalNumbers = false,
+  ) =>
+    readReferences(
+      sheet, mapping, row, rn, rawHeaders, headers, matchingColumns,
+      verifiedBalances, side, internalNumbers,
+    );
+}
+
+function readReferences(
+  sheet: SheetData,
+  mapping: Mapping,
+  row: string[],
+  rn: number,
+  rawHeaders: readonly string[],
+  headers: readonly string[],
+  matchingColumns: (pattern: RegExp) => readonly number[],
+  verifiedBalances: ReadonlySet<number> | undefined,
+  side: 'supplier' | 'ledger' | undefined,
+  internalNumbers: boolean,
+) {
   const referenceEvidenceIssues: string[] = [];
   // A PDF is read as lines, not rows. A wrapped cell leaves the rest of its
   // text on a line of its own, with nothing in the date or amount cells. That
@@ -140,9 +182,7 @@ export function transactionReferences(
       );
   }
   const field = (pattern: RegExp) => {
-    const columns = headers.flatMap((h, i) =>
-      headerMatches(pattern, h) ? [i] : [],
-    );
+    const columns = matchingColumns(pattern);
     if (columns.length !== 1) {
       if (columns.length > 1)
         referenceEvidenceIssues.push(
@@ -237,9 +277,7 @@ export function transactionReferences(
   const documentReference =
     externalChosen && (row[mapping.reference] ?? '').trim() ? '' : ownNumber;
   const relatedInvoiceReference = field(relatedPattern);
-  const relatedColumns = headers.flatMap((h, column) =>
-    headerMatches(relatedPattern, h) ? [column] : [],
-  );
+  const relatedColumns = matchingColumns(relatedPattern);
   const relatedColumn =
     relatedColumns.length === 1 ? relatedColumns[0] : undefined;
   const relatedInvoiceEvidence: Transaction['relatedInvoiceEvidence'] =
@@ -251,20 +289,19 @@ export function transactionReferences(
           column: relatedColumn + 1,
         }
       : undefined;
-  const documentNumberColumns = headers.flatMap((label, column) => {
-    const role =
-      headerMatches(/^(?:document (?:no|number)|رقم المستند)$/i, label) ||
-      (documentType === 'Credit Note' &&
-        headerMatches(creditNumberPattern, label))
-        ? ('document-number' as const)
-        : !invoiceIsRelated &&
-            headerMatches(/^(?:invoice (?:no|number)|رقم الفاتورة)$/i, label)
-          ? ('invoice-number' as const)
-          : undefined;
-    return role ? [{ role, column }] : [];
-  });
+  const documentColumns = matchingColumns(/^(?:document (?:no|number)|رقم المستند)$/i);
+  const creditColumns = documentType === 'Credit Note' ? matchingColumns(creditNumberPattern) : [];
+  const invoiceColumns = !invoiceIsRelated ? matchingColumns(/^(?:invoice (?:no|number)|رقم الفاتورة)$/i) : [];
+  const documentNumberColumns = [...new Set([...documentColumns, ...creditColumns, ...invoiceColumns])];
   const numberOrigin =
-    documentNumberColumns.length === 1 ? documentNumberColumns[0] : undefined;
+    documentNumberColumns.length === 1
+      ? {
+          column: documentNumberColumns[0],
+          role: documentColumns.includes(documentNumberColumns[0]) || creditColumns.includes(documentNumberColumns[0])
+            ? ('document-number' as const)
+            : ('invoice-number' as const),
+        }
+      : undefined;
   const documentNumberEvidence: Transaction['documentNumberEvidence'] =
     numberOrigin &&
     documentReference &&
@@ -318,7 +355,7 @@ export function transactionReferences(
   const statedReference = field(statedReferencePattern);
   const mappedRelated =
     mapping.reference >= 0 &&
-    headerMatches(relatedPattern, headers[mapping.reference] ?? '');
+    relatedColumns.includes(mapping.reference);
   const chosenReferenceEvidence: Transaction['chosenReferenceEvidence'] =
     mappedRelated &&
     relatedInvoiceEvidence &&
@@ -391,7 +428,7 @@ export function transactionReferences(
   // when another identity takes precedence, the batch, and the type label as
   // written. It is shown and exported, and never used to accept a match.
   const headerOf = (pattern: RegExp) =>
-    (rawHeaders[headers.findIndex((h) => headerMatches(pattern, h))] ?? '')
+    (rawHeaders[matchingColumns(pattern)[0]] ?? '')
       .toString()
       .trim();
   const kept = [

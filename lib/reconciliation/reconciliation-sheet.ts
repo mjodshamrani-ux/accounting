@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import type { StripCellView, StripNote } from '../alignment-strip-view.ts';
 import { reconciliationSheetCopy } from '../i18n/reconciliation-sheet.ts';
 import { excelExportText, validateExportText } from './export-text.ts';
@@ -523,6 +522,7 @@ export async function addReconciliationSheet(
 ): Promise<ArrayBuffer> {
   sheetLanguage(sheet.language);
   checkCells(sheet);
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(workpaper);
   const read = async (name: string) => {
     const file = zip.file(name);

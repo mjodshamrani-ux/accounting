@@ -468,7 +468,7 @@ function readGl(bytes: Uint8Array, decimals: number) {
       wide: width(cells) > IMB_GL_COLUMNS.length,
     };
   });
-  return { lines, repeated: found.repeated };
+  return { lines, repeated: found.repeated, records };
 }
 
 function validate(input: ImbInput) {
@@ -540,6 +540,12 @@ const pair = (x: Line | null): ImbPair | null =>
   x === null ? null : { quantity: String(x.q), value: String(x.v) };
 
 export function reconcileMovementBridge(input: ImbInput): ImbResult {
+  return calculateMovementBridge(input).result;
+}
+
+// Retain the already decoded records only through the synchronous proof.
+// Neither the result nor the Worker protocol acquires a second set of rows.
+export function calculateMovementBridge(input: ImbInput) {
   validate(input);
   const [registerFile, glFile] = input.files;
   const fields = { ...input.scope.fields } as Record<ImbScopeField, string>;
@@ -571,7 +577,7 @@ export function reconcileMovementBridge(input: ImbInput): ImbResult {
   };
   if (!scopeOk(fields)) {
     result.refused = 'SCOPE';
-    return result;
+    return { result, register: null, gl: null };
   }
   const decimals = IMB_CURRENCIES[fields.Currency];
   result.decimals = decimals;
@@ -581,13 +587,13 @@ export function reconcileMovementBridge(input: ImbInput): ImbResult {
   const records = imbRecords(registerFile.bytes);
   if (typeof records === 'string') {
     result.refused = records;
-    return result;
+    return { result, register: null, gl: null };
   }
   bounded(records);
   const found = table(records, IMB_COLUMNS);
   if (!found) {
     result.refused = 'HEADER';
-    return result;
+    return { result, register: null, gl: null };
   }
   const lines = found.lines.map((r) =>
     readLine(r.row, r.cells, found.cols, decimals),
@@ -974,5 +980,5 @@ export function reconcileMovementBridge(input: ImbInput): ImbResult {
     (a, b) => byText(a.file, b.file) || a.row - b.row || byText(a.code, b.code),
   );
   result.run = [...run].sort(byText);
-  return result;
+  return { result, register: records, gl: gl?.records ?? null };
 }
