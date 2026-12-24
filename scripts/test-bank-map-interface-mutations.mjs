@@ -34,6 +34,8 @@ const out = await mkdtemp(join(output, 'run-'));
 const acceptance = 'scripts/bank-map-browser.mjs';
 const PANEL = 'components/bank-cashbook-columns.tsx';
 const CMP = 'components/bank-statement-workspace.tsx';
+const PAGE = 'app/page.tsx';
+const TEMPLATES = 'lib/reconciliation/mapping-template.ts';
 const mutations = [
   // The declared reading first.
   [
@@ -124,6 +126,19 @@ const mutations = [
     PANEL,
     '                serializeCashbookMap(map),',
     '                serializeCashbookMap(stored.maps[0]),',
+  ],
+  // Clearing every saved template from the privacy panel.
+  [
+    'maps-left-after-clearing-all',
+    TEMPLATES,
+    "  'tarasuf.column-maps.v1',\n",
+    '',
+  ],
+  [
+    'open-workspace-not-told',
+    PAGE,
+    '                      window.dispatchEvent(new Event(TEMPLATES_CLEARED));\n',
+    '',
   ],
   // The columns shown with the result.
   [

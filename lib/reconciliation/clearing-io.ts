@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import { verifyClearing } from './verification/clearing.ts';
 import { readFile } from './io.ts';
 import { validateExportText, excelExportText } from './export-text.ts';
 import { MAX_FILE_BYTES } from './types.ts';
@@ -32,13 +32,14 @@ export async function replayClearing(input: ClearingInput) {
   const source = {
     name: input.file.name,
     sha256: input.file.sha256,
-    original: input.file.original.slice(0),
+    original: input.file.original,
   };
   const metadata = structuredClone({
     reading: input.reading,
     scope: input.scope,
     events: input.events,
   });
+  // readFile owns its buffer synchronously, before its first await.
   const file = await readFile(source.name, source.original);
   if (file.sha256 !== source.sha256)
     throw new Error('CLEARING_SOURCE_HASH');
@@ -46,7 +47,7 @@ export async function replayClearing(input: ClearingInput) {
     file,
     ...metadata,
   };
-  return { state, result: reconcileClearing(state) };
+  return { state, result: verifyClearing(state, reconcileClearing(state)) };
 }
 const encode = (bytes: ArrayBuffer) => {
   let value = '';
@@ -116,15 +117,25 @@ export async function restoreClearing(bytes: ArrayBuffer) {
     scope: p.scope,
     events: p.events,
   };
-  return { state, result: reconcileClearing(state) };
+  return { state, result: verifyClearing(state, reconcileClearing(state)) };
 }
 export async function exportClearing(
   input: ClearingInput,
   expected: ClearingResult,
 ): Promise<ArrayBuffer> {
+  return (await clearingEvidence(input, expected)).evidence;
+}
+
+// Both layers of the workbook must use the very same replay. The caller can
+// change its file, decisions or display result while the XLSX is being built.
+export async function clearingEvidence(
+  input: ClearingInput,
+  expected: ClearingResult,
+) {
   const { state, result } = await replayClearing(input);
   if (JSON.stringify(result) !== JSON.stringify(expected))
     throw new Error('CLEARING_STALE_RESULT');
+  const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Tarasuf';
   const table = (
@@ -278,5 +289,5 @@ export async function exportClearing(
     useSharedStrings: true,
     zip: { compression: 'DEFLATE', compressionOptions: { level: 3 } },
   });
-  return new Uint8Array(bytes as unknown as Uint8Array).buffer;
+  return { state, result, evidence: new Uint8Array(bytes as unknown as Uint8Array).buffer };
 }

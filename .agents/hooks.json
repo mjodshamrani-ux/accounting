@@ -1,0 +1,16 @@
+{
+  "protect-recorded-evidence": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/protect-recorded-evidence.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

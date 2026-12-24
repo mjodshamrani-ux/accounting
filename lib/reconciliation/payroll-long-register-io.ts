@@ -1,6 +1,7 @@
+import { verifyLongRegister } from './verification/payroll.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import {
-  reconcileLongRegister,
+  readLongRegister,
   type PlrInput,
   type PlrResult,
 } from './payroll-long-register.ts';
@@ -60,16 +61,17 @@ export async function replayLongRegister(input: PlrReplayInput): Promise<{
     throw new Error('PLR_SOURCE_HASH');
   // The state carries the copy the result was computed from, so the page can
   // hold it to its own request byte for byte and compute it again.
+  const { result, records } = readLongRegister({
+    files: [{ name: copy.name, sha256, bytes: copy.bytes }],
+    readings,
+    scope,
+  });
   return {
     state: {
       files: [{ name: copy.name, sha256, original: copy.bytes.slice().buffer }],
       readings,
       scope,
     },
-    result: reconcileLongRegister({
-      files: [{ name: copy.name, sha256, bytes: copy.bytes }],
-      readings,
-      scope,
-    }),
+    result: verifyLongRegister(sha256, result, records, scope.fields),
   };
 }

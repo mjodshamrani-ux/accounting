@@ -24,7 +24,7 @@ import {
   visualRowFactsRetained,
 } from './visual-accounting-source.ts';
 import {
-  transactionReferences,
+  createReferenceReader,
   shortDocumentCandidate,
   exactShortDocumentPair,
   SHORT_DOCUMENT_RULE,
@@ -1094,6 +1094,7 @@ export function normalizeSource(
   const formulaRows = new Set(sheet.formulaRows);
   const hiddenRows = new Set(sheet.hiddenRows);
   const nonMovements = provenNonMovements(file, mapping, scope.decimals);
+  const readReferences = createReferenceReader(sheet, mapping);
   for (let i = 0; i < sheet.rows.length; i++) {
     const row = sheet.rows[i];
     const rn = i + 1;
@@ -1107,7 +1108,7 @@ export function normalizeSource(
       continue;
     }
     result.rowCount++;
-    let references: ReturnType<typeof transactionReferences> | undefined;
+    let references: ReturnType<typeof readReferences> | undefined;
     try {
       const visualRow = file.visual?.table.rows[i - 1];
       if (visualRow?.disposition === 'non-movement') {
@@ -1120,14 +1121,14 @@ export function normalizeSource(
           ...(proven ? {} : {
             isolation: visualRowFactsRetained(file, i - 1)
               ? safeReferenceEnvelope(sheet, mapping, row, rn,
-                transactionReferences(sheet, mapping, row, rn))
+                readReferences(row, rn))
               : undefined,
           }),
         });
         continue;
       }
       if (file.visual) {
-        references = transactionReferences(sheet, mapping, row, rn);
+        references = readReferences(row, rn);
         if (sheet.rowIssues?.[rn]?.length) throw new Error(sheet.rowIssues[rn].join('; '));
       }
       // A statement's own totals and its headers repeated on each page are not
@@ -1231,7 +1232,7 @@ export function normalizeSource(
             mapping,
             row,
             rn,
-            transactionReferences(sheet, mapping, row, rn),
+            readReferences(row, rn),
           ),
           values: row,
         });
@@ -1245,9 +1246,7 @@ export function normalizeSource(
         throw new Error(
           'توجد قيم إضافية خارج أعمدة العناوين. تحقق من فاصل CSV وترتيب بيانات الصف.',
         );
-      references = transactionReferences(
-        sheet,
-        mapping,
+      references = readReferences(
         row,
         rn,
         verifiedBalances,

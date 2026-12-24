@@ -1,3 +1,4 @@
+import { verifyAdjustments } from './verification/bank.ts';
 import ExcelJS from 'exceljs';
 import { readFile } from './io.ts';
 import { assertBankNativeDisplay } from './bank-native-display.ts';
@@ -8,7 +9,7 @@ import {
   restoreBankBalances,
   exportBankBalances,
 } from './bank-balance-io.ts';
-import { exportBank } from './bank-io.ts';
+import { readBankPair, exportBank } from './bank-io.ts';
 import {
   ADJUSTMENT_VERSION,
   ADJUSTMENT_SESSION_LIMIT,
@@ -50,33 +51,24 @@ export async function replayBankAdjustments(input: BankAdjustmentInput) {
     input.files.length !== 2
   )
     throw Error('ADJUSTMENT_INPUT');
-  const { state: balance } = await replayBankBalances(input.balance),
-    files = [];
-  for (const old of input.files) {
-    if (
-      !plain(old) ||
-      old.kind !== undefined ||
-      typeof old.name !== 'string' ||
-      old.name.length > 255 ||
-      !/\.(csv|xlsx)$/i.test(old.name)
-    )
-      throw Error('ADJUSTMENT_SOURCE');
-    bytes(old.original);
-    const file = await readFile(old.name, old.original);
-    if (file.sha256 !== old.sha256) throw Error('ADJUSTMENT_SOURCE_HASH');
-    files.push(file);
-  }
+  // Each layer owns its decisions and starts both original reads before
+  // yielding. readFile copies the bytes synchronously, ignoring parsed caches.
+  const { readings, completeness, events } = structuredClone({ readings: input.readings, completeness: input.completeness, events: input.events });
+  const [{ state: balance }, files] = await Promise.all([
+    replayBankBalances(input.balance),
+    readBankPair(input.files, 'ADJUSTMENT'),
+  ]);
   for (const file of files) await assertBankNativeDisplay(file, 'BANK_NATIVE_DISPLAY', {
       exactNumbers: true,
     });
   const state: BankAdjustmentInput = {
     balance,
     files: files as BankAdjustmentInput['files'],
-    readings: input.readings,
-    completeness: input.completeness,
-    events: input.events,
+    readings,
+    completeness,
+    events,
   };
-  return { state, result: reconcileBankAdjustments(state) };
+  return { state, result: verifyAdjustments(state, reconcileBankAdjustments(state)) };
 }
 export async function saveBankAdjustments(input: BankAdjustmentInput) {
   const { state } = await replayBankAdjustments(input),
@@ -148,7 +140,7 @@ export async function restoreBankAdjustments(data: ArrayBuffer) {
     completeness: p.completeness as BankAdjustmentInput['completeness'],
     events: p.events as BankAdjustmentInput['events'],
   };
-  return { state, result: reconcileBankAdjustments(state) };
+  return { state, result: verifyAdjustments(state, reconcileBankAdjustments(state)) };
 }
 export async function exportBankAdjustments(
   input: BankAdjustmentInput,

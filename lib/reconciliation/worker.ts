@@ -45,7 +45,7 @@ import {
 } from './allocation-io.ts';
 import { exportAllocationWorkpaper } from './allocation-sheet.ts';
 import { replayAllocationAdvice } from './allocation-advice-io.ts';
-import { replayGatewayBatches } from './payment-gateway-batches-io.ts';
+import { replayVerifiedGatewayBatches } from './payment-gateway-batches-io.ts';
 import { replayAssetSections } from './fixed-assets-sections-io.ts';
 import { replayGlTb, saveGlTb, restoreGlTb } from './gl-tb-io.ts';
 import { exportGlTbWorkpaper } from './gl-tb-sheet.ts';
@@ -58,7 +58,7 @@ import { readFile, replayNativeHeaderSource } from './io.ts';
 import { exportSupplierWorkpaper } from './supplier-sheet.ts';
 import { sheetLanguage } from './reconciliation-sheet.ts';
 import { normalizeSource } from './core.ts';
-import { reconcileSupplierStatement } from './supplier-reconciliation.ts';
+import { reconcileSupplierStatement } from './supplier-verified.ts';
 import { ENGINE_VERSION } from './types.ts';
 import { WORKER_CHANNEL, isRequest } from './protocol.ts';
 import { ImportDiagnosticError } from './import-diagnostics.ts';
@@ -70,10 +70,38 @@ import {
   restoreClearing,
 } from './clearing-io.ts';
 import { exportClearingWorkpaper } from './clearing-sheet.ts';
+import { reconcileClearing, type ClearingInput } from './clearing.ts';
+import { verifyClearing } from './verification/clearing.ts';
+import type { SourceFile } from './types.ts';
+
+// The Worker alone owns the original read. postMessage gives the page a
+// separate copy. Never retain a file for reuse or accept a page's sheets.
+// An intervening action, collection or any discrepancy forces normal replay.
+let latestRequest: symbol;
+let lastWorkbook: WeakRef<SourceFile> | undefined;
+function clearingAfterRead(input: ClearingInput, file?: SourceFile) {
+  const sent = input?.file;
+  if (
+    !file?.original || !sent || sent.kind !== undefined ||
+    sent.name !== file.name || sent.sha256 !== file.sha256 ||
+    !(sent.original instanceof ArrayBuffer) ||
+    sent.original.byteLength !== file.original.byteLength
+  ) return replayClearing(input);
+  const bytes = new Uint8Array(sent.original);
+  if (new Uint8Array(file.original).some((b, i) => b !== bytes[i]))
+    return replayClearing(input);
+  const { scope, reading, events } = input;
+  const state = { file, reading, scope, events };
+  return { state, result: verifyClearing(state, reconcileClearing(state)) };
+}
+
 self.onmessage = async (event: MessageEvent) => {
   const input: unknown = event.data;
   if (!isRequest(input)) return;
+  const request = (latestRequest = Symbol());
   const { id, action } = event.data;
+  const prior = lastWorkbook;
+  lastWorkbook = undefined;
   let { payload } = event.data;
   const reply = { channel: WORKER_CHANNEL, id, action };
   // Durations only: no source content, persistence, or network telemetry.
@@ -132,7 +160,7 @@ self.onmessage = async (event: MessageEvent) => {
     else if (action === 'allocation-advice-review')
       value = await replayAllocationAdvice(payload);
     else if (action === 'payment-gateway-batches-reconcile')
-      value = await replayGatewayBatches(payload);
+      value = await replayVerifiedGatewayBatches(payload);
     else if (action === 'fixed-assets-sections-review')
       value = await replayAssetSections(payload);
     else if (action === 'gateway-read') value = await readGatewayFile(payload.name,payload.buffer);
@@ -202,7 +230,7 @@ self.onmessage = async (event: MessageEvent) => {
         payload.lang,
       );
     else if (action === 'clearing-reconcile')
-      value = await replayClearing(payload);
+      value = await clearingAfterRead(payload, prior?.deref());
     else if (action === 'clearing-save') value = await saveClearing(payload);
     else if (action === 'clearing-restore')
       value = await restoreClearing(payload.buffer);
@@ -220,8 +248,8 @@ self.onmessage = async (event: MessageEvent) => {
       value = await saveSession(payload);
     } else if (action === 'restore-session')
       value = await restoreSession(payload.buffer);
-    else if (action === 'read')
-      value = await readFile(
+    else if (action === 'read') {
+      const source = await readFile(
         payload.name,
         payload.buffer,
         payload.pdfCuts,
@@ -229,7 +257,15 @@ self.onmessage = async (event: MessageEvent) => {
         (progress) =>
           self.postMessage({ ...reply, kind: 'progress', progress }),
       );
-    else if (action === 'reconcile') {
+      if (
+        request === latestRequest &&
+        typeof WeakRef === 'function' &&
+        /\.xlsx$/i.test(source.name) &&
+        source.name.length <= 255
+      )
+        lastWorkbook = new WeakRef(source);
+      value = source;
+    } else if (action === 'reconcile') {
       payload.files = [
         await replayNativeHeaderSource(payload.files[0]),
         await replayNativeHeaderSource(payload.files[1]),

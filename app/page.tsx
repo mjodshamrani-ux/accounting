@@ -164,6 +164,8 @@ import {
   readMappingTemplate,
   templatePatch,
   migrateMappingTemplates,
+  clearSavedTemplates,
+  TEMPLATES_CLEARED,
 } from '@/lib/reconciliation/mapping-template';
 import { formatChoice } from '@/lib/reconciliation/input-readiness';
 import type {
@@ -192,54 +194,74 @@ import {
 } from '@/lib/reconciliation/import-selection';
 import { demoFiles, demoMappings, demoScope } from '@/lib/reconciliation/demo';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { supplierStrip } from '@/lib/alignment-strip';
 // UX-9(c): each workspace's code loads the first time its type is chosen and
 // the workspace then stays mounted, hidden while another type is shown, so its
 // work is kept (components/deferred-workspace.tsx).
-const PayrollWorkspace = deferredWorkspace(() =>
-  import('@/components/payroll-workspace').then((m) => m.PayrollWorkspace),
+const PayrollWorkspace = deferredWorkspace(
+  () => import('@/components/payroll-workspace').then((m) => m.PayrollWorkspace),
+  'payroll',
 );
-const AssetWorkspace = deferredWorkspace(() =>
-  import('@/components/fixed-assets-workspace').then((m) => m.AssetWorkspace),
+const AssetWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/fixed-assets-workspace').then((m) => m.AssetWorkspace),
+  'assets',
 );
-const StockWorkspace = deferredWorkspace(() =>
-  import('@/components/inventory-register-workspace').then(
-    (m) => m.StockWorkspace,
-  ),
+const StockWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/inventory-register-workspace').then(
+      (m) => m.StockWorkspace,
+    ),
+  'stock',
 );
-const GatewayWorkspace = deferredWorkspace(() =>
-  import('@/components/payment-gateway-workspace').then(
-    (m) => m.GatewayWorkspace,
-  ),
+const GatewayWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/payment-gateway-workspace').then(
+      (m) => m.GatewayWorkspace,
+    ),
+  'gateway',
 );
-const IntercompanyWorkspace = deferredWorkspace(() =>
-  import('@/components/intercompany-workspace').then(
-    (m) => m.IntercompanyWorkspace,
-  ),
+const IntercompanyWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/intercompany-workspace').then(
+      (m) => m.IntercompanyWorkspace,
+    ),
+  'intercompany',
 );
-const FinancialWorkspace = deferredWorkspace(() =>
-  import('@/components/tb-financial-workspace').then(
-    (m) => m.FinancialWorkspace,
-  ),
+const FinancialWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/tb-financial-workspace').then(
+      (m) => m.FinancialWorkspace,
+    ),
+  'tb-financial',
 );
-const BankWorkspace = deferredWorkspace(() =>
-  import('@/components/bank-workspace').then((m) => m.BankWorkspace),
+const BankWorkspace = deferredWorkspace(
+  () => import('@/components/bank-workspace').then((m) => m.BankWorkspace),
+  'bank',
 );
-const AllocationWorkspace = deferredWorkspace(() =>
-  import('@/components/allocation-workspace').then(
-    (m) => m.AllocationWorkspace,
-  ),
+const AllocationWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/allocation-workspace').then(
+      (m) => m.AllocationWorkspace,
+    ),
+  'allocation',
 );
-const GlTbWorkspace = deferredWorkspace(() =>
-  import('@/components/gl-tb-workspace').then((m) => m.GlTbWorkspace),
+const GlTbWorkspace = deferredWorkspace(
+  () => import('@/components/gl-tb-workspace').then((m) => m.GlTbWorkspace),
+  'gl-tb',
 );
-const ArWorkspace = deferredWorkspace(() =>
-  import('@/components/ar-workspace').then((m) => m.ArWorkspace),
+const ArWorkspace = deferredWorkspace(
+  () => import('@/components/ar-workspace').then((m) => m.ArWorkspace),
+  'ar',
 );
-const ClearingWorkspace = deferredWorkspace(() =>
-  import('@/components/clearing-workspace').then((m) => m.ClearingWorkspace),
+const ClearingWorkspace = deferredWorkspace(
+  () =>
+    import('@/components/clearing-workspace').then((m) => m.ClearingWorkspace),
+  'clearing',
 );
 // These existing workspaces supply their own native main landmark. Keep the
 // shared content element stable; changing its tag on navigation would remount
@@ -1284,7 +1306,14 @@ export default function App() {
     await task(
       uiText((m) => m.app.tasks.read),
       async (signal, alive) => {
-        if (file.size > MAX_FILE_BYTES) fail((m) => m.app.errors.fileTooLarge);
+        if (file.size > MAX_FILE_BYTES) {
+          recordQciPreReadRejection({
+            workspace: 'supplier',
+            file,
+            maxBytes: MAX_FILE_BYTES,
+          });
+          fail((m) => m.app.errors.fileTooLarge);
+        }
         const buffer = await file.arrayBuffer();
         if (!alive()) return;
         let parsed: SourceFile;
@@ -1994,8 +2023,8 @@ export default function App() {
                   variant="outline"
                   onClick={() => {
                     try {
-                      localStorage.removeItem('mizan.mapping.0.v1');
-                      localStorage.removeItem('mizan.mapping.1.v1');
+                      clearSavedTemplates(localStorage);
+                      window.dispatchEvent(new Event(TEMPLATES_CLEARED));
                       setNotice(uiText((m) => m.app.notices.templatesCleared));
                     } catch {
                       setError(
@@ -2285,6 +2314,13 @@ export default function App() {
                     )}
                   </div>
                 </div>
+              )}
+              {error && (
+                <QciDiagnosticReport
+                  workspace="supplier"
+                  variant="error"
+                  exampleState={demo ? 'example' : 'real'}
+                />
               )}
               {notice && (
                 <output style={{ display: 'block' }} className="notice success">
@@ -2860,6 +2896,13 @@ export default function App() {
                     sides={[t.app.sides[0], t.app.sides[1]]}
                     decimals={scope.decimals}
                   />
+                  <QciDiagnosticReport
+                    workspace="supplier"
+                    variant="result"
+                    phase="review"
+                    resultStatus={sameSource.length ? 'source-error' : 'ready'}
+                    exampleState={demo ? 'example' : 'real'}
+                  />
                   <ResultIndex map={resultParts} />
                   <div
                     {...resultParts.anchor('figures')}
@@ -3228,6 +3271,16 @@ export default function App() {
                       </section>
                       {threadOpen && threadCase && (
                         <EvidenceDrawer
+                          report={
+                            <QciDiagnosticReport
+                              workspace="supplier"
+                              variant="result"
+                              placement="row"
+                              phase="review"
+                              resultStatus={sameSource.length ? 'source-error' : 'ready'}
+                              exampleState={demo ? 'example' : 'real'}
+                            />
+                          }
                           id={thread.id}
                           headingRef={thread.heading}
                           heading={`${threadWords.heading} · ${t.app.sideShort[threadOpen.side]} · ${threadOpen.row}`}

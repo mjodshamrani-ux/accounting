@@ -1337,7 +1337,7 @@ export const en: Messages = {
         {
           question: 'What we save',
           answer:
-            'We do not save reconciliation transactions automatically between sessions. If you choose to save a column template, we save the column numbers and reading preferences in your browser, and you can clear them from the privacy panel at the top of the page. Workpaper and session files you download stay on your device until you delete them, and you choose where to save them and who to share them with.',
+            'We do not save reconciliation transactions automatically between sessions. If you choose to save a column template, we save the column numbers and reading preferences in your browser. A bank cashbook column map also keeps the column headings and the name you give it. You can clear them all from the privacy panel at the top of the page. Workpaper and session files you download stay on your device until you delete them, and you choose where to save them and who to share them with.',
         },
         {
           question: 'When you need the internet',
@@ -1494,7 +1494,7 @@ export const en: Messages = {
       privacyProcessing:
         'Your files are read, their transactions compared, and the results exported in your browser. We do not send the files, their names, or their data to a processing server, and we do not use tracking tools in the app. The hosting company may log visits to the site under its own policy. Protecting your device and your browser extensions is outside the app’s scope.',
       privacyStorage:
-        'We do not save your transactions automatically between sessions. You can save column templates and reading settings, without any financial data. Once the tools have loaded, you can complete the loaded steps offline. You need the internet to open the site again.',
+        'We do not save your transactions automatically between sessions. You can save column templates and reading settings in your browser, without amounts or transactions. A bank cashbook column map also keeps the column headings and the name you give it. Once the tools have loaded, you can complete the loaded steps offline. You need the internet to open the site again.',
       clearTemplates: 'Clear saved templates',
       eyebrow: 'Workspace / Supplier reconciliation',
       stepIntro: [

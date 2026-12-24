@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import { verifyPayroll } from './verification/payroll.ts';
 import { payrollCSV } from './payroll-csv.ts';
 import {
   PAYROLL_VERSION,
@@ -90,7 +90,7 @@ export async function replayPayroll(input: PayrollInput) {
     files: [files[0], files[1], files[2], files[3], files[4]],
     ...metadata,
   };
-  return { state, result: reconcilePayroll(state) };
+  return { state, result: verifyPayroll(state, reconcilePayroll(state)) };
 }
 export async function savePayroll(input: PayrollInput) {
   const { state } = await replayPayroll(input);
@@ -447,6 +447,7 @@ export async function exportPayroll(
         )
           throw Error('PAYROLL_EXPORT_CAPACITY');
   }
+  const { default: ExcelJS } = await import('exceljs');
   const book = new ExcelJS.Workbook();
   for (const t of tables) {
     const sheet = book.addWorksheet(t.name);

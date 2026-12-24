@@ -1,3 +1,4 @@
+import { verifySections } from './verification/sections.ts';
 import { readFile } from './io.ts';
 import { reconcileGlTbSections, type GlsInput } from './gl-tb-sections.ts';
 
@@ -59,5 +60,5 @@ export async function replayGlTbSections(input: GlsInput) {
   for (const file of files)
     if ((await hex(file.original!)) !== file.sha256)
       throw Error('GLS_SOURCE_HASH');
-  return { state, result };
+  return { state, result: verifySections(result, state) };
 }

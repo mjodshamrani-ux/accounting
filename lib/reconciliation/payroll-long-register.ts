@@ -538,6 +538,12 @@ function scopeOk(fields: Record<string, unknown>) {
 }
 
 export function reconcileLongRegister(input: PlrInput): PlrResult {
+  return readLongRegister(input).result;
+}
+
+// Keep the bounded lexical rows available to the independent replay checks.
+// They never cross the worker boundary and are not a caller-supplied cache.
+export function readLongRegister(input: PlrInput) {
   validate(input);
   const file = input.files[0];
   const fields = { ...input.scope.fields } as Record<PlrLabel, string>;
@@ -559,14 +565,14 @@ export function reconcileLongRegister(input: PlrInput): PlrResult {
   };
   if (!scopeOk(fields)) {
     result.refused = 'SCOPE';
-    return result;
+    return { result, records: null };
   }
   const decimals = PLR_CURRENCIES[fields.Currency];
   result.decimals = decimals;
   const records = plrRecords(file.bytes);
   if (typeof records === 'string') {
     result.refused = records;
-    return result;
+    return { result, records: null };
   }
   // Beyond the contract: the same row and cell bounds as the other families.
   if (
@@ -758,5 +764,5 @@ export function reconcileLongRegister(input: PlrInput): PlrResult {
     printed: printedSums(s.printed),
     sums: s.read ? sumsOf(s.lines) : null,
   }));
-  return result;
+  return { result, records };
 }

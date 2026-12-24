@@ -35,7 +35,7 @@ import type {
   AuditEvent,
   Mapping,
 } from './types.ts';
-import { reconcileSupplierStatement } from './supplier-reconciliation.ts';
+import { reconcileSupplierStatement } from './supplier-verified.ts';
 // Kept for existing importers; the proof itself lives with the source boundary.
 export { verifyDirectionEvidence } from './source-preparation.ts';
 import { addCaseWorksheets, parsedSourceLink } from './case-workbook.ts';
@@ -235,9 +235,13 @@ export function parseCSV(
     if (cell || row.length || afterQuote) endRow();
     return rows;
   }
+  // After a successful split a missing delimiter cannot tie or win.
+  // Until then keep all attempts to preserve the original limit errors.
+  let separated = false;
   const candidates = [',', ';', '\t']
     .map((d) => {
       try {
+        if (separated && !text.includes(d)) return { rows: [], score: 0, table: -1 };
         const rows = tokenize(d);
         const widths = rows
           .slice(0, 20)
@@ -252,6 +256,7 @@ export function parseCSV(
           row.some(v => /^(?:(?:posting |transaction )?date|التاريخ|تاريخ الحركة)$/i.test(v.trim())) &&
           row.some(v => /^(?:amount|debit|credit|المبلغ|مدين|دائن)$/i.test(v.trim())),
         );
+        if (score > 0) separated = true;
         return { rows, score, table };
       } catch (error) {
         if (error instanceof CsvLimitError) limitErrors.push(error);
@@ -343,7 +348,7 @@ export async function readFile(
       : undefined;
     return {
       name,
-      original: buffer.slice(0),
+      original: buffer,
       sha256,
       sheets: [
         {
@@ -371,7 +376,7 @@ export async function readFile(
               'نص إحدى خلايا PDF يتجاوز الحد المسموح. تحقق من حدود الأعمدة.',
             );
         }
-    return { name, original: buffer.slice(0), sha256, ...extracted };
+    return { name, original: buffer, sha256, ...extracted };
   }
   if (!/\.xlsx$/i.test(name))
     throw new Error('اختر ملف XLSX أو CSV أو TXT أو PDF نصيًا.');
@@ -777,7 +782,7 @@ export async function readFile(
     };
   });
   if (!sheets.length) throw new Error('الملف لا يحتوي أوراقًا');
-  const file = { name, sheets, original: buffer.slice(0), sha256 };
+  const file = { name, sheets, original: buffer, sha256 };
   registerNativeHeaderSource(file);
   return file;
 }

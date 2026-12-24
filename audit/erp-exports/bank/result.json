@@ -1,0 +1,162 @@
+{
+  "id": "BC-BANK-01",
+  "node": "v26.13.1",
+  "candidate": "Dynamics 365 Business Central custom projection, synthetic CSV only",
+  "hashes": {
+    "cashbook.csv": "7a1455d252ad9c1a5efc1c8e743da1ec0cf370694cc97cbb2a2e290a9ac81753",
+    "statement.csv": "46398f6d7d697b5d3b3f7d6ab3fde384577958e9ce748ca55d616b51ecea36fa",
+    "expected.json": "7983ae973e8561c98ca93a16be4165f77c47f2212fd7ef8d8876525e16a39d39"
+  },
+  "status": "needs-review",
+  "columns": {
+    "header": 1,
+    "columns": {
+      "date": {
+        "column": 3,
+        "label": "Posting Date"
+      },
+      "voucher": {
+        "column": 1,
+        "label": "Entry No."
+      },
+      "description": {
+        "column": 5,
+        "label": "Description"
+      },
+      "reference": {
+        "column": 9,
+        "label": "External Document No."
+      },
+      "receipts": {
+        "column": 7,
+        "label": "Debit Amount"
+      },
+      "payments": {
+        "column": 8,
+        "label": "Credit Amount"
+      }
+    }
+  },
+  "unread": [
+    {
+      "column": 2,
+      "label": "Bank Account No."
+    },
+    {
+      "column": 4,
+      "label": "Document No."
+    },
+    {
+      "column": 6,
+      "label": "Currency Code"
+    }
+  ],
+  "cashbookRows": 8,
+  "statementMovements": 7,
+  "auto": [
+    {
+      "statement": "S2",
+      "cashbook": "402",
+      "reference": "X01"
+    },
+    {
+      "statement": "S3",
+      "cashbook": "401",
+      "reference": "X02"
+    },
+    {
+      "statement": "S1",
+      "cashbook": "403",
+      "reference": "X03"
+    }
+  ],
+  "review": [
+    {
+      "statement": [
+        "S4"
+      ],
+      "cashbook": [
+        "404"
+      ],
+      "reason": "amount-difference",
+      "reference": "X04"
+    },
+    {
+      "statement": [
+        "S6"
+      ],
+      "cashbook": [
+        "406",
+        "407"
+      ],
+      "reason": "duplicate-reference",
+      "reference": "X06"
+    },
+    {
+      "statement": [
+        "S5"
+      ],
+      "cashbook": [
+        "405"
+      ],
+      "reason": "amount-date-suggestion"
+    }
+  ],
+  "outstanding": [
+    {
+      "side": "statement",
+      "id": "S7",
+      "origin": "unmatched"
+    },
+    {
+      "side": "cashbook",
+      "id": "408",
+      "origin": "unmatched"
+    }
+  ],
+  "sessionReplay": "identical",
+  "scopeProbesOutsideFixture": [
+    {
+      "column": "Currency Code",
+      "row": 2,
+      "from": "SAR",
+      "to": "USD",
+      "preflight": "refused",
+      "autoForChangedEntry": [
+        {
+          "statement": "S3",
+          "cashbook": "401",
+          "reference": "X02"
+        }
+      ]
+    },
+    {
+      "column": "Bank Account No.",
+      "row": 2,
+      "from": "DEMO",
+      "to": "OTHER",
+      "preflight": "refused",
+      "autoForChangedEntry": [
+        {
+          "statement": "S3",
+          "cashbook": "401",
+          "reference": "X02"
+        }
+      ]
+    }
+  ],
+  "controls": {
+    "independentMutations": 6,
+    "withoutMap": "HEADER",
+    "mappedRefusals": [
+      "MAP@1",
+      "VOUCHER@3",
+      "DATE@2",
+      "AMOUNT@2",
+      "AMOUNT@2"
+    ],
+    "heldClosings": 2,
+    "staleHash": "refused",
+    "reversedPayment": "direction-conflict"
+  }
+}

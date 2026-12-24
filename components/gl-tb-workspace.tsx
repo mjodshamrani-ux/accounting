@@ -16,7 +16,11 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
-import { prepareWorker, workerTask } from '@/lib/reconciliation/client';
+import {
+  prepareWorker,
+  runWorkerOperation,
+  workerTaskFor,
+} from '@/lib/reconciliation/client';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
 import { Amount, Figures } from '@/components/amount';
 import { EvidenceDrawer, ThreadSources } from '@/components/evidence-drawer';
@@ -24,6 +28,8 @@ import { useEvidenceThread } from '@/hooks/use-evidence-thread';
 import { glTbThread } from '@/lib/evidence-thread';
 import { evidenceThreadCopy } from '@/lib/i18n/evidence-thread';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { glTbStrip } from '@/lib/alignment-strip';
@@ -60,6 +66,8 @@ import type {
 } from '@/lib/reconciliation/declared-scope';
 import { RecordFields, RecordRows } from '@/components/record-table';
 import './workspace-record.css';
+
+const workerTask = workerTaskFor({ workspace: 'gl-tb' });
 const freshScope = (): GlTbScope => ({
   ...glDemoScope,
   entity: '',
@@ -234,6 +242,11 @@ export function GlTbWorkspace({
   }
   async function upload(side: 0 | 1, blob: File) {
     if (blob.size > MAX_FILE_BYTES || !/\.(csv|xlsx)$/i.test(blob.name)) {
+      recordQciPreReadRejection({
+        workspace: 'gl-tb',
+        file: blob,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setFailed(true);
       return;
     }
@@ -303,44 +316,66 @@ export function GlTbWorkspace({
           <div className="gl-tb-actions workspace-toolbar">
             <WorkspaceExampleButton
               onClick={() =>
-                perform(async (signal) => {
-                  const source: SourceFile[] = [];
-                  for (const demo of glTbDemo())
-                    source.push(await workerTask('read', demo, signal));
-                  showExample(
-                    await workerTask(
-                      'gl-tb-reconcile',
-                      {
-                        files: source,
-                        readings: glDemoReadings,
-                        scope: glDemoScope,
-                      },
-                      signal,
-                    ),
-                  );
-                })
+                perform((signal) =>
+                  runWorkerOperation(
+                    {
+                      workspace: 'gl-tb',
+                      operation: 'compare',
+                      phase: 'compare',
+                      subfamily: 'default',
+                      example_state: 'example',
+                    },
+                    async (workerTask) => {
+                      const source: SourceFile[] = [];
+                      for (const demo of glTbDemo())
+                        source.push(await workerTask('read', demo, signal));
+                      showExample(
+                        await workerTask(
+                          'gl-tb-reconcile',
+                          {
+                            files: source,
+                            readings: glDemoReadings,
+                            scope: glDemoScope,
+                          },
+                          signal,
+                        ),
+                      );
+                    },
+                  ),
+                )
               }
             >
               {t.sample}
             </WorkspaceExampleButton>
             <WorkspaceExampleButton
               onClick={() =>
-                perform(async (signal) => {
-                  const source: SourceFile[] = [];
-                  for (const demo of glTbDemo(true))
-                    source.push(await workerTask('read', demo, signal));
-                  showExample(
-                    await workerTask(
-                      'gl-tb-reconcile',
-                      {
-                        files: source,
-                        readings: glVerticalDemoReadings,
-                        scope: glDemoScope,
-                      },
-                      signal,
-                    ),
-                  );
-                })
+                perform((signal) =>
+                  runWorkerOperation(
+                    {
+                      workspace: 'gl-tb',
+                      operation: 'compare',
+                      phase: 'compare',
+                      subfamily: 'default',
+                      example_state: 'example',
+                    },
+                    async (workerTask) => {
+                      const source: SourceFile[] = [];
+                      for (const demo of glTbDemo(true))
+                        source.push(await workerTask('read', demo, signal));
+                      showExample(
+                        await workerTask(
+                          'gl-tb-reconcile',
+                          {
+                            files: source,
+                            readings: glVerticalDemoReadings,
+                            scope: glDemoScope,
+                          },
+                          signal,
+                        ),
+                      );
+                    },
+                  ),
+                )
               }
             >
               {t.sampleVertical}
@@ -574,7 +609,16 @@ export function GlTbWorkspace({
           {t.cancel}
         </Button>
       )}
-      {failed && <p role="alert">{t.failure}</p>}
+      {failed && (
+        <>
+          <p role="alert">{t.failure}</p>
+          <QciDiagnosticReport
+            workspace="gl-tb"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        </>
+      )}
       {result && (
         <section data-testid="gl-tb-result">
           <h2
@@ -595,6 +639,13 @@ export function GlTbWorkspace({
               t.components[key as keyof typeof t.components] ?? key
             }
             state={t.status[result.status]}
+          />
+          <QciDiagnosticReport
+            workspace="gl-tb"
+            variant="result"
+            phase="review"
+            resultStatus={result.status}
+            exampleState={example.active ? 'example' : 'real'}
           />
           <ResultIndex map={resultParts} />
           <p id={statusId} data-testid="gl-tb-status">
@@ -685,6 +736,16 @@ export function GlTbWorkspace({
           />
           {opened && (
             <EvidenceDrawer
+              report={
+                <QciDiagnosticReport
+                  workspace="gl-tb"
+                  variant="result"
+                  placement="row"
+                  phase="review"
+                  resultStatus={result.status}
+                  exampleState={example.active ? 'example' : 'real'}
+                />
+              }
               id={thread.id}
               headingRef={thread.heading}
               heading={`${words.heading} · ${t.components[opened]}`}

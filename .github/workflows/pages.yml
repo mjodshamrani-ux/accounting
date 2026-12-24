@@ -34,11 +34,21 @@ jobs:
       - run: pnpm typecheck
       - name: Verify Claude Code skills, rules, hook settings and their references
         run: pnpm test:claude-skills
+      - name: Verify Antigravity hook settings and negative controls
+        run: pnpm test:agents-hooks
       - name: Verify integrated family CI syntax and required gate wiring offline
         run: pnpm test:source-families:ci
       - run: pnpm test
         env:
           RUNNING_SESSION_REPORT_DIR: ${{ runner.temp }}/running-balance-session
+      - name: Verify QCI-1 schema, lifecycle, deduplication, and privacy canaries
+        run: pnpm test:qci
+      - name: Verify QCI-2 isolated gateway, authorization, migrations, retention and erasure
+        run: pnpm test:qci:gateway
+      - name: Verify QCI-5 opt-in delivery, replay, retention and aggregate privacy
+        run: pnpm test:qci:technical
+      - name: Verify QCI-3 sealed accounting cases and independent proof omissions
+        run: pnpm test:qci:accounting
       - run: pnpm test:mutation-runner
       - name: Check every mutation and fault anchor once, after a planted self-test
         run: pnpm test:mutation-anchors
@@ -282,6 +292,8 @@ jobs:
         env:
           RESULT_FOCUS_DIR: ${{ runner.temp }}/result-focus
         run: pnpm test:browser:result-focus
+      - name: In every workspace, keep working after the connection is cut, and for the supplier read two files and restore a session
+        run: pnpm test:browser:offline
       - name: Prove that the visual identity comparison between two builds sees a faint planted outline and a one-pixel padding, and returns to zero without them
         env:
           VISUAL_IDENTITY_DIR: ${{ runner.temp }}/visual-identity
@@ -320,6 +332,12 @@ jobs:
         run: pnpm test:browser:stage-watchdog:self-test
       - name: In a transaction's review, the PDF review and the image reader, every closed button says what opens it, and after a decision the focus is on what it changed, in view; closing a transaction's review returns to its opener (UX-3)
         run: pnpm test:browser:review-platform
+      - name: Verify QCI-1 local diagnostic report preview, empty-file classification, workspace isolation, and privacy canaries across all twelve workspaces
+        run: pnpm test:browser:qci
+      - name: Verify QCI-2 synthetic UI, consent and financial bundle isolation
+        run: pnpm test:browser:qci:gateway
+      - name: Verify QCI-5 local bridge, consent lifecycle, 12-domain isolation and founder metrics
+        run: pnpm test:browser:qci:technical
       - name: Verify native Chrome section families and qualified currencies
         env:
           MIZAN_CHROMIUM: /usr/bin/google-chrome

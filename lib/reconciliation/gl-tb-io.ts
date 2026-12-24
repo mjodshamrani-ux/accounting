@@ -1,3 +1,4 @@
+import { verifyBalances } from './verification/ledger.ts';
 import ExcelJS from 'exceljs';
 import { readFile } from './io.ts';
 import { validateExportText, excelExportText } from './export-text.ts';
@@ -82,7 +83,7 @@ export async function replayGlTb(input: GlTbInput) {
     readings: context.readings,
     scope: context.scope,
   };
-  return { state, result: reconcileGlTb(state) };
+  return { state, result: verifyBalances(state, reconcileGlTb(state)) };
 }
 export async function saveGlTb(input: GlTbInput): Promise<ArrayBuffer> {
   const { state } = await replayGlTb(input);

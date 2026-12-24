@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { SaxesParser } from 'saxes';
 import { dayFormat, numberShownRounded } from './amount-display.ts';
 import { transparentNumericFormat, transparentTextFormat } from './io.ts';
@@ -86,7 +85,9 @@ export async function assertBankNativeDisplay(
 ) {
   if (!/\.xlsx$/i.test(file.name)) return;
   if (!(file.original instanceof ArrayBuffer)) fail();
-  const zip = await JSZip.loadAsync(file.original);
+  const { original } = file;
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(original);
   if (
     options.strictMovementDisplay &&
     ![0, 2, 3].includes(options.decimals ?? -1)

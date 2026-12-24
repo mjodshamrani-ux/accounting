@@ -964,6 +964,10 @@ export const engineCatalog: Record<string, string> = {
     'The file could not be read. The reader was reset so you can try again.',
   'تجاوزت العملية مهلة ${…} ثانية. قلل حجم الملف أو راجع بنيته.':
     'The operation exceeded its {0}-second time limit. Reduce the file size or check its structure.',
+  'تعارضت النتيجة مع أدلتها. لم نعتمد الحالات المتأثرة.':
+    'The result conflicts with its evidence. Affected cases were not approved.',
+  'تعذّر التحقق من النتيجة. لم نعتمد الحالات المتأثرة.':
+    'The result could not be verified. Affected cases were not approved.',
   'استجابة قارئ الملفات غير صالحة. أُعيد تجهيز القارئ لتتمكن من المحاولة مجددًا.':
     'The file reader’s response is invalid. The reader was reset so you can try again.',
   'توقفت المعالجة المحلية وأُعيد تجهيز القارئ. أعد اختيار الملف.':

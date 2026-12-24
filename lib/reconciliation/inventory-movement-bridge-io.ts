@@ -1,6 +1,7 @@
+import { verifyMovements } from './verification/sections.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import {
-  reconcileMovementBridge,
+  calculateMovementBridge,
   type ImbInput,
   type ImbResult,
 } from './inventory-movement-bridge.ts';
@@ -70,6 +71,18 @@ export async function replayMovementBridge(input: ImbReplayInput): Promise<{
     });
   }
   const [register, gl] = hashed;
+  const {
+    result,
+    register: records,
+    gl: summary,
+  } = calculateMovementBridge({
+    files: [
+      { name: register.name, sha256: register.sha256, bytes: register.bytes },
+      { name: gl.name, sha256: gl.sha256, bytes: gl.bytes },
+    ],
+    readings,
+    scope,
+  });
   // The state carries the copies the result was computed from, so the page
   // can hold it to its own request byte for byte and compute it again.
   return {
@@ -85,13 +98,10 @@ export async function replayMovementBridge(input: ImbReplayInput): Promise<{
       readings,
       scope,
     },
-    result: reconcileMovementBridge({
-      files: [
-        { name: register.name, sha256: register.sha256, bytes: register.bytes },
-        { name: gl.name, sha256: gl.sha256, bytes: gl.bytes },
-      ],
-      readings,
-      scope,
+    result: verifyMovements(result, {
+      register: records,
+      gl: summary,
+      fields: scope.fields,
     }),
   };
 }

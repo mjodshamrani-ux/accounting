@@ -1,0 +1,4 @@
+"Date","Reference","Description","Amount","Currency"
+"2026-08-17","BILL-5020","Invoice","75.25","SAR"
+"2026-08-17","BILL-5021","Invoice","75.25","SAR"
+"2026-08-18","PAY-8180","Payment","-100.00","SAR"

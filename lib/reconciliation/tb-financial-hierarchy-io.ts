@@ -1,3 +1,4 @@
+import { verifyHierarchy } from './verification/sections.ts';
 import { MAX_FILE_BYTES } from './types.ts';
 import {
   reconcileFinancialHierarchy,
@@ -16,6 +17,12 @@ export type FinHReplayInput = {
   scope: FinHInput['scope'];
 };
 
+export type FinHState = {
+  files: { name: string; sha256: string; original: ArrayBuffer }[];
+  readings: FinHInput['readings'];
+  scope: FinHInput['scope'];
+};
+
 const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -27,11 +34,7 @@ const plain = (v: unknown): v is Record<string, unknown> =>
 export async function replayFinancialHierarchy(
   input: FinHReplayInput,
 ): Promise<{
-  state: {
-    files: { name: string; sha256: string; original: ArrayBuffer }[];
-    readings: FinHInput['readings'];
-    scope: FinHInput['scope'];
-  };
+  state: FinHState;
   result: FinHResult;
 }> {
   if (!plain(input) || !Array.isArray(input.files) || input.files.length !== 4)
@@ -66,20 +69,19 @@ export async function replayFinancialHierarchy(
   }
   // The state carries the copies the result was computed from, so the page
   // can hold them to its own request byte for byte and compute it again.
-  return {
-    state: {
-      files: files.map((f) => ({
-        name: f.name,
-        sha256: f.sha256,
-        original: f.bytes.slice().buffer,
-      })),
-      readings,
-      scope,
-    },
-    result: reconcileFinancialHierarchy({
-      files: files as FinHInput['files'],
-      readings,
-      scope,
-    }),
+  const state = {
+    files: files.map((f) => ({
+      name: f.name,
+      sha256: f.sha256,
+      original: f.bytes.slice().buffer,
+    })),
+    readings,
+    scope,
   };
+  const result = reconcileFinancialHierarchy({
+    files: files as FinHInput['files'],
+    readings,
+    scope,
+  });
+  return { state, result: verifyHierarchy(result, state) };
 }

@@ -18,6 +18,16 @@ import {
   ImportDiagnosticError,
   isImportDiagnosis,
 } from './import-diagnostics.ts';
+import {
+  extractSafePayloadBuckets,
+  extractWorkerReadinessCode,
+  mapWorkerActionToQci,
+  tagQciBusyError,
+  tagQciError,
+  type QciAttemptHandle,
+  type QciLifecycleStore,
+  type QciWorkerContext,
+} from '../qci/index.ts';
 export type WorkerPort = Pick<
   Worker,
   'postMessage' | 'terminate' | 'onmessage' | 'onerror' | 'onmessageerror'
@@ -51,6 +61,7 @@ export function workerRequestTimeout(action: string, payload: unknown) {
 export function createWorkerClient(
   create: () => WorkerPort,
   timeoutMs?: number,
+  qciStore?: QciLifecycleStore,
 ) {
   let serial = 0,
     cached: WorkerPort | null = null,
@@ -61,22 +72,112 @@ export function createWorkerClient(
     payload: unknown,
     signal?: AbortSignal,
     onProgress?: (progress: ProcessingProgress) => void,
+    context?: QciWorkerContext,
   ): Promise<T> {
     return new Promise((resolve, reject) => {
-      if (signal?.aborted) return reject(new Error('أُلغيت العملية'));
-      if (inUse) return reject(new Error('انتظر انتهاء العملية الحالية'));
+      const startQciAttempt = (): QciAttemptHandle | null => {
+        if (!qciStore) return null;
+        try {
+          const meta = mapWorkerActionToQci(action);
+          if (meta.isControlOnly) return null;
+          const buckets = extractSafePayloadBuckets(payload);
+          if (typeof context === 'function')
+            return context(meta, buckets, action === 'read');
+          // Generic reads have no domain in their wire action. Their caller,
+          // never a mutable active tab, identifies the originating workspace.
+          const read = action === 'read' ? context : undefined;
+          return qciStore.beginAttempt({
+            workspace: read?.workspace ?? meta.workspace,
+            operation: meta.operation,
+            phase: meta.phase,
+            subfamily: read?.subfamily ?? meta.subfamily,
+            ...buckets,
+          });
+        } catch {
+          return null;
+        }
+      };
+      const settleQciFail = (
+        handle: QciAttemptHandle | null,
+        error: unknown,
+        override?: {
+          code: import('../qci/index.ts').QciErrorCode;
+          status: import('../qci/index.ts').QciStatus;
+        },
+      ) => {
+        try {
+          handle?.fail(error, override);
+        } catch {
+          // Never allow read-only instrumentation to interfere with worker settlement.
+        }
+      };
+      const settleQciComplete = (handle: QciAttemptHandle | null) => {
+        try {
+          handle?.complete();
+        } catch {
+          // Never allow read-only instrumentation to interfere with worker settlement.
+        }
+      };
+      if (signal?.aborted) {
+        const err = tagQciError(
+          new Error('أُلغيت العملية'),
+          'REQUEST_CANCELLED',
+          'cancelled',
+        );
+        settleQciFail(startQciAttempt(), err);
+        return reject(err);
+      }
+      if (inUse) {
+        // REQUEST_BUSY is not a new logical attempt and not an engine fault.
+        return reject(tagQciBusyError(new Error('انتظر انتهاء العملية الحالية')));
+      }
+      const qciAttempt = startQciAttempt();
+      const rejectEarlyBinding = (error: unknown) => {
+        tagQciError(error, 'REQUEST_BINDING_INVALID', 'validation_failed');
+        settleQciFail(qciAttempt, error, {
+          status: 'validation_failed',
+          code: 'REQUEST_BINDING_INVALID',
+        });
+        return reject(error);
+      };
+      // restoreSession already verifies the locally reconstructed result and
+      // verifyBoundReply returns that very object after exact comparison.
+      const supplierProof = action === 'reconcile' || action === 'compare';
+      const bindProof =
+        action === 'restore-session' ||
+        action === 'intercompany-batch-reconcile' ||
+        action === 'gl-tb-sections-reconcile' ||
+        /^(allocation|clearing|intercompany|payroll|tb-financial)-(reconcile|restore)$/.test(action);
+      if (
+        supplierProof ||
+        (bindProof && action !== 'gl-tb-sections-reconcile') ||
+        action === 'read' ||
+        action === 'tb-financial-hierarchy-reconcile' ||
+        action === 'payroll-long-register-reconcile' ||
+        action === 'inventory-movement-bridge-reconcile'
+      ) {
+        try {
+          // Clearing re-reads the original on both sides. A caller cache
+          // has no authority and need not travel across either clone boundary.
+          if (action === 'clearing-reconcile' && isRecord(payload) && isRecord(payload.file))
+            payload = { ...payload, file: { ...payload.file, sheets: [] } };
+          payload = structuredClone(payload);
+        } catch (error) {
+          return rejectEarlyBinding(error);
+        }
+      }
       if (action.startsWith('ar-')) {
         try {
           payload = snapshotArRequest(action, payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       if (action.startsWith('gateway-')) {
         try {
           payload = snapshotGatewayRequest(action, payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       if (action.startsWith('stock-')) {
@@ -85,7 +186,7 @@ export function createWorkerClient(
             ? snapshotStockPdfRequest(action, payload)
             : snapshotStockRequest(action, payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // Capture the requested originals and context before validation can yield.
@@ -93,7 +194,7 @@ export function createWorkerClient(
         try {
           payload = structuredClone(payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // The clearing extract, its reading and scope, the same way.
@@ -101,7 +202,7 @@ export function createWorkerClient(
         try {
           payload = structuredClone(payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // The three allocation snapshots, their readings, scope and events.
@@ -109,7 +210,7 @@ export function createWorkerClient(
         try {
           payload = structuredClone(payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // The five gateway batch snapshots, their readings and scope.
@@ -117,7 +218,7 @@ export function createWorkerClient(
         try {
           payload = structuredClone(payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // The three asset section snapshots, their readings and scope.
@@ -125,7 +226,7 @@ export function createWorkerClient(
         try {
           payload = structuredClone(payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // Capture the statement originals, scope and decisions synchronously.
@@ -133,7 +234,7 @@ export function createWorkerClient(
         try {
           payload = snapshotBankStatementRequest(action, payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // Bind bank validation to the caller's sources and context at submission.
@@ -141,7 +242,7 @@ export function createWorkerClient(
         try {
           payload = structuredClone(payload);
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
       // Capture authoritative asset sources and every choice synchronously.
@@ -177,10 +278,19 @@ export function createWorkerClient(
             payload = { ...payload, buffer: payload.buffer.slice(0) };
           }
         } catch (error) {
-          return reject(error);
+          return rejectEarlyBinding(error);
         }
       }
-      if (!cached) cached = create();
+      try {
+        if (!cached) cached = create();
+      } catch (error) {
+        tagQciError(error, 'WORKER_CRASH', 'worker_fault');
+        settleQciFail(qciAttempt, error, {
+          code: 'WORKER_CRASH',
+          status: 'worker_fault',
+        });
+        return reject(error);
+      }
       const worker = cached,
         id = ++serial;
       inUse = true;
@@ -200,15 +310,34 @@ export function createWorkerClient(
         }
         return true;
       };
-      const fail = (error: unknown) => {
-        if (finish(true))
-          reject(
+      const fail = (
+        error: unknown,
+        qciOverride?: {
+          code: import('../qci/index.ts').QciErrorCode;
+          status: import('../qci/index.ts').QciStatus;
+        },
+      ) => {
+        if (finish(true)) {
+          if (error instanceof Error && (error.message === 'QCI3_FAILED' || error.message === 'QCI3_UNKNOWN')) {
+            error = new Error(error.message === 'QCI3_FAILED'
+              ? 'تعارضت النتيجة مع أدلتها. لم نعتمد الحالات المتأثرة.'
+              : 'تعذّر التحقق من النتيجة. لم نعتمد الحالات المتأثرة.');
+            qciOverride = { code: 'RESPONSE_VALIDATION_FAILED', status: 'validation_failed' };
+          }
+          const normalized =
             error instanceof Error && error.message.trim()
               ? error
               : new Error(
                   'تعذر قراءة الملف. أُعيد تجهيز القارئ لتتمكن من المحاولة مجددًا.',
-                ),
-          );
+                );
+          if (qciOverride) {
+            tagQciError(normalized, qciOverride.code, qciOverride.status);
+          } else if (signal?.aborted) {
+            tagQciError(normalized, 'REQUEST_CANCELLED', 'cancelled');
+          }
+          settleQciFail(qciAttempt, normalized);
+          reject(normalized);
+        }
       };
       const abort = () => fail(new Error('أُلغيت العملية'));
       const deadlineMs = timeoutMs ?? workerRequestTimeout(action, payload);
@@ -218,6 +347,7 @@ export function createWorkerClient(
             new Error(
               `تجاوزت العملية مهلة ${deadlineMs / 1000} ثانية. قلل حجم الملف أو راجع بنيته.`,
             ),
+            { code: 'WORKER_TIMEOUT', status: 'timeout' },
           ),
         deadlineMs,
       );
@@ -241,6 +371,10 @@ export function createWorkerClient(
             new Error(
               'استجابة قارئ الملفات غير صالحة. أُعيد تجهيز القارئ لتتمكن من المحاولة مجددًا.',
             ),
+            {
+              code: 'RESPONSE_VALIDATION_FAILED',
+              status: 'validation_failed',
+            },
           );
         if (action.startsWith('ar-')) {
           try {
@@ -249,7 +383,10 @@ export function createWorkerClient(
               validateWorkerValue(action, response.value, payload);
             response = structuredClone(response);
           } catch (error) {
-            fail(error);
+            fail(error, {
+              code: 'RESPONSE_VALIDATION_FAILED',
+              status: 'validation_failed',
+            });
             return;
           }
         }
@@ -261,7 +398,10 @@ export function createWorkerClient(
             // is owned synchronously by the stock validator below.
             response = { ...response };
           } catch (error) {
-            fail(error);
+            fail(error, {
+              code: 'RESPONSE_VALIDATION_FAILED',
+              status: 'validation_failed',
+            });
             return;
           }
         }
@@ -295,19 +435,45 @@ export function createWorkerClient(
             new Error(
               'استجابة قارئ الملفات غير صالحة. أُعيد تجهيز القارئ لتتمكن من المحاولة مجددًا.',
             ),
+            {
+              code: 'RESPONSE_VALIDATION_FAILED',
+              status: 'validation_failed',
+            },
           );
         if (!response.ok) {
           const message =
             typeof response.error === 'string' && response.error.trim()
               ? response.error
               : 'تعذر قراءة الملف. أُعيد تجهيز القارئ لتتمكن من المحاولة مجددًا.';
-          return fail(
-            action === 'read' && isImportDiagnosis(response.diagnosis)
-              ? new ImportDiagnosticError(message, response.diagnosis)
-              : new Error(message),
-          );
+          if (action === 'read' && isImportDiagnosis(response.diagnosis)) {
+            return fail(new ImportDiagnosticError(message, response.diagnosis));
+          }
+          const readinessCode = extractWorkerReadinessCode(response.readiness);
+          if (readinessCode) {
+            return fail(new Error(message), {
+              code: readinessCode,
+              status: 'blocked_by_contract',
+            });
+          }
+          return fail(new Error(message));
         }
         try {
+          if (action === 'read' && isRecord(payload) && payload.buffer instanceof ArrayBuffer) {
+            const { verifyRead } = await import('./verification/originals.ts');
+            await verifyRead(payload.buffer, response.value);
+          }
+          if (bindProof) {
+            const { verifyBoundReply } = await import(
+              './verification/binding.ts'
+            ).catch(() => {
+              throw new Error('QCI3_UNKNOWN');
+            });
+            response.value = await verifyBoundReply(action, payload, response.value);
+          }
+          if (supplierProof) {
+            const { verifySupplierReply } = await import('./verification/supplier.ts');
+            verifySupplierReply(action, payload, response.value);
+          }
           // Check raw transport types before replay; parsed caches remain disposable.
           if (['gl-tb-reconcile', 'gl-tb-restore'].includes(action)) {
             const value = response.value;
@@ -462,12 +628,12 @@ export function createWorkerClient(
               answer.state.files.length !== 5
             )
               throw Error('PG_BATCHES_WORKER_BINDING');
-            const { replayGatewayBatches } = await import(
+            const { replayVerifiedGatewayBatches } = await import(
               './payment-gateway-batches-io.ts'
             );
-            let own: Awaited<ReturnType<typeof replayGatewayBatches>>;
+            let own: Awaited<ReturnType<typeof replayVerifiedGatewayBatches>>;
             try {
-              own = await replayGatewayBatches(
+              own = await replayVerifiedGatewayBatches(
                 payload as import('./payment-gateway-batches-io.ts').GatewayBatchesReplayInput,
               );
             } catch {
@@ -686,23 +852,33 @@ export function createWorkerClient(
             );
           }
         } catch (error) {
-          fail(error);
+          fail(error, {
+            code: 'RESPONSE_VALIDATION_FAILED',
+            status: 'validation_failed',
+          });
           return;
         }
-        if (finish(false)) resolve(response.value as T);
+        if (finish(false)) {
+          settleQciComplete(qciAttempt);
+          resolve(response.value as T);
+        }
       };
       worker.onerror = () =>
         fail(
           new Error(
             'توقفت المعالجة المحلية وأُعيد تجهيز القارئ. أعد اختيار الملف.',
           ),
+          { code: 'WORKER_CRASH', status: 'worker_fault' },
         );
       worker.onmessageerror = () =>
-        fail(new Error('تعذر استلام بيانات القارئ المحلي. أعد اختيار الملف.'));
+        fail(new Error('تعذر استلام بيانات القارئ المحلي. أعد اختيار الملف.'), {
+          code: 'WORKER_MESSAGE_ERROR',
+          status: 'worker_fault',
+        });
       try {
         worker.postMessage({ channel: WORKER_CHANNEL, id, action, payload });
       } catch (error) {
-        fail(error);
+        fail(error, { code: 'WORKER_POST_FAILED', status: 'worker_fault' });
       }
     });
   }

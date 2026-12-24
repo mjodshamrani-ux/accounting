@@ -1,5 +1,7 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { AlignmentStrip } from '@/components/alignment-strip';
+import { QciDiagnosticReport } from '@/components/qci-diagnostic-report';
+import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { clearingStrip } from '@/lib/alignment-strip';
@@ -28,7 +30,7 @@ import { useI18n } from '@/lib/i18n/context';
 import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { clearingSelection, noteReady } from '@/lib/decision-platform';
 import { pageOfRow } from '@/lib/record-page';
-import { workerTask, prepareWorker } from '@/lib/reconciliation/client';
+import { workerTaskFor, prepareWorker } from '@/lib/reconciliation/client';
 import { CLEARING_PREPARED_HEADERS } from '@/lib/reconciliation/prepare-templates';
 import { money } from '@/lib/reconciliation/core';
 import { MAX_FILE_BYTES, type SourceFile } from '@/lib/reconciliation/types';
@@ -62,6 +64,8 @@ import type {
 import { SheetPrint, useSheetPrint } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
 import './clearing-workspace.css';
+
+const workerTask = workerTaskFor({ workspace: 'clearing' });
 
 const freshReading = (): ClearingReading => ({
   sheet: 0,
@@ -337,6 +341,11 @@ export function ClearingWorkspace({
       uploaded.size > MAX_FILE_BYTES ||
       !/\.(csv|xlsx)$/i.test(uploaded.name)
     ) {
+      recordQciPreReadRejection({
+        workspace: 'clearing',
+        file: uploaded,
+        maxBytes: MAX_FILE_BYTES,
+      });
       setError(true);
       return;
     }
@@ -700,6 +709,13 @@ export function ClearingWorkspace({
             </WorkspaceAdvanced>
           </section>
         )}
+        {error && (
+          <QciDiagnosticReport
+            workspace="clearing"
+            variant="error"
+            exampleState={example.active ? 'example' : 'real'}
+          />
+        )}
         {result && (
           <section
             className="surface pad stack"
@@ -720,6 +736,17 @@ export function ClearingWorkspace({
               sides={[t.upload]}
               decimals={result.decimals}
               reason={(code) => t.reason[code as keyof typeof t.reason] ?? code}
+            />
+            <QciDiagnosticReport
+              workspace="clearing"
+              variant="result"
+              phase="review"
+              resultStatus={
+                result.inventory.some((r) => r.kind === 'error')
+                  ? 'source-error'
+                  : 'ready'
+              }
+              exampleState={example.active ? 'example' : 'real'}
             />
             <ResultIndex map={resultParts} />
             <div
@@ -840,6 +867,20 @@ export function ClearingWorkspace({
             />
             {opened?.case && (
               <EvidenceDrawer
+                report={
+                  <QciDiagnosticReport
+                    workspace="clearing"
+                    variant="result"
+                    placement="row"
+                    phase="review"
+                    resultStatus={
+                      result.inventory.some((r) => r.kind === 'error')
+                      ? 'source-error'
+                      : 'ready'
+                    }
+                    exampleState={example.active ? 'example' : 'real'}
+                  />
+                }
                 id={thread.id}
                 headingRef={thread.heading}
                 heading={`${words.heading} · ${opened.case.ids.map((id) => owners.get(id)?.posting).join(', ')}`}
