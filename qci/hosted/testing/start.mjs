@@ -45,7 +45,7 @@ export async function startHosted({ everyone = false, settings = {} } = {}) {
   }
   const paths = await buildHosted(join(out, 'build'), {
     team, audience, founder, alertFrom: 'alerts@example.test', everyone, local: origins,
-    ...(everyone ? { contact: 'privacy@example.test', controller: 'مؤسسة الاختبار' } : {}), ...settings,
+    ...(everyone ? { contact: 'privacy@example.test', controller: 'مؤسسة الاختبار', controllerEn: 'Test Establishment' } : {}), ...settings,
   });
   const children = [];
   let output = '';

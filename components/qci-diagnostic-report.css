@@ -132,6 +132,15 @@
   color: var(--text-label);
 }
 
+.qci-report__open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  color: var(--text-accent);
+  text-decoration: underline;
+}
+
 @media print {
   .qci-report {
     display: none !important;

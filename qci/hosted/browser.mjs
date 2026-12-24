@@ -6,12 +6,12 @@ import { startHosted, token } from './testing/start.mjs';
 
 // The closed trial as the founder will meet it: signed in by Access, no code,
 // a report sent from one site and handled on the other.
-const hosted = await startHosted();
+const [hosted, opened] = await Promise.all([startHosted(), startHosted({ everyone: true })]);
 const browser = await chromium.launch({ executablePath: process.env.MIZAN_CHROMIUM });
 const faults = [];
-async function open(origin, viewport) {
+async function open(origin, viewport, signed = true) {
   const page = await browser.newPage({ viewport });
-  await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': token() });
+  if (signed) await page.setExtraHTTPHeaders({ 'Cf-Access-Jwt-Assertion': token() });
   page.setDefaultTimeout(6000);
   page.on('pageerror', error => faults.push(String(error)));
   page.on('request', request => {
@@ -82,9 +82,30 @@ try {
   await lapsed.getByText('انتهت صلاحية الدخول. سجّل الدخول من جديد.').waitFor();
   assert.equal(await lapsed.getByText('مطابقة غير صحيحة').count(), 0);
   await shot(lapsed, 'hosted-expired');
+
+  // Opened to everyone: a visitor without any sign-in reads who is responsible
+  // in either language, sends a report, and still cannot reach the dashboard.
+  const visitor = await open(opened.reports, { width: 390, height: 844 }, false);
+  assert.equal(await visitor.getByText('تجربة مغلقة').count(), 0);
+  for (const [name, close, party] of [['الخصوصية', 'إغلاق', 'مؤسسة الاختبار'], ['Privacy', 'Close', 'Test Establishment']]) {
+    await visitor.getByRole('button', { name, exact: true }).click();
+    const facts = visitor.locator('#privacy dl.facts');
+    await facts.getByText(party, { exact: true }).waitFor();
+    assert.equal(await facts.getByRole('link').getAttribute('href'), 'mailto:privacy@example.test');
+    await shot(visitor, 'open-privacy-' + close);
+    await visitor.getByRole('button', { name: close, exact: true }).click();
+    await visitor.click('#language');
+  }
+  await visitor.locator('textarea').fill(JSON.stringify(
+    buildQciDiagnosticReport({ workspace: 'bank', category_code: 'balance_issue' })));
+  await visitor.locator('button[type=submit]').first().click();
+  await visitor.getByRole('button', { name: 'أوافق وأرسل البلاغ' }).click();
+  await visitor.getByText('وصل بلاغك').first().waitFor();
+  await shot(visitor, 'open-received');
+  assert.equal((await fetch(opened.quality)).status, 403);
   assert.deepEqual(faults, []);
   console.log(JSON.stringify({ hostedBrowserCheck: 'passed' }));
 } finally {
   await browser.close();
-  await hosted.close();
+  await Promise.all([hosted.close(), opened.close()]);
 }

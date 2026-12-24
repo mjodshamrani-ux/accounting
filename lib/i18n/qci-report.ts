@@ -77,15 +77,14 @@ export const qciReportCopy: Record<
   },
 };
 
-// Shown while no reporting origin is approved, so that nobody takes a copied
-// report for a sent one.
-export const qciIntakeClosed = {
-  ar: 'لم نفتح استقبال البلاغات بعد. انسخ التقرير أو نزّله واحتفظ به على جهازك.',
-  en: 'We are not receiving reports yet. Copy or download the report and keep it on your device.',
+// Beside the feedback, so that nobody takes a copied report for a sent one.
+export const qciOpenReporting = {
+  ar: 'افتح صفحة البلاغ وألصق التقرير هناك',
+  en: 'Open the reporting page and paste the report there',
 } as const;
 
-// QCI-2 roadmap wording, separate from the active QCI-1 catalogue.
-// The action is unavailable until a reporting origin is approved.
+// Copying also opens the approved reporting page. The report itself travels only
+// when the user pastes it there and agrees to send it.
 export const qciCopyAndOpen = {
   ar: 'نسخ التقرير وفتح صفحة البلاغ',
   en: 'Copy report and open reporting page',

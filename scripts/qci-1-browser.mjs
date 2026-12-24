@@ -106,6 +106,8 @@ async function readDownloadText(download) {
 }
 
 const verifiedWorkspaces = [];
+const REPORTING = 'https://reports.tarasuf.app';
+const opened = [];
 let rowReports = 0;
 
 try {
@@ -128,6 +130,12 @@ try {
       url.startsWith('data:')
     ) {
       return route.continue();
+    }
+    // The one approved address, opened by copying: the bare origin, with no
+    // referrer, and nothing of the report in it.
+    if (url === REPORTING + '/' && req.isNavigationRequest()) {
+      opened.push({ method: req.method(), body: req.postData(), referer: req.headers().referer });
+      return route.fulfill({ contentType: 'text/html', body: '<title>reports</title>' });
     }
     external.push(url);
     return route.abort();
@@ -187,11 +195,8 @@ try {
         seen.size <= 24 && seen.beside && seen.target >= 44,
         `${domain}: a reason's circle is out of place ${JSON.stringify(seen)}`,
       );
-    // Nothing receives reports yet, and the dialog says so.
-    assert.equal(
-      (await dialog.locator('[data-qci-intake-closed]').innerText()).trim(),
-      'لم نفتح استقبال البلاغات بعد. انسخ التقرير أو نزّله واحتفظ به على جهازك.',
-    );
+    // Nothing leaves the page, and no way out is offered, before a choice is made.
+    assert.equal(await dialog.locator('[data-qci-open]').count(), 0);
     assert.ok(
       (await dialog.innerText()).includes(
         'يتضمن التقرير معلومات تقنية محدودة، دون ملفاتك أو بيانات معاملاتك.',
@@ -241,10 +246,20 @@ try {
       }
 
       assert.equal(await dialog.locator('[data-qci-copy]').textContent(),
-        await page.locator('html').getAttribute('lang') === 'ar' ? 'انسخ التقرير' : 'Copy report');
+        await page.locator('html').getAttribute('lang') === 'ar' ? 'نسخ التقرير وفتح صفحة البلاغ' : 'Copy report and open reporting page');
       const originalUrl = page.url();
-      const originalPages = page.context().pages().length;
-      await dialog.locator('[data-qci-copy]').click();
+      const visits = opened.length;
+      const [reporting] = await Promise.all([
+        page.context().waitForEvent('page'),
+        dialog.locator('[data-qci-copy]').click(),
+      ]);
+      await reporting.waitForLoadState();
+      assert.equal(reporting.url(), REPORTING + '/');
+      assert.equal(await reporting.evaluate(() => window.opener), null);
+      assert.equal(await reporting.evaluate(() => document.referrer), '');
+      assert.deepEqual(opened.slice(visits), [{ method: 'GET', body: null, referer: undefined }]);
+      await reporting.close();
+      await page.bringToFront();
       await dialog
         .locator('[data-qci-copy][data-copied="true"]')
         .waitFor({ timeout: 5000 });
@@ -253,7 +268,11 @@ try {
         'تم نسخ التقرير.',
       );
       assert.equal(page.url(), originalUrl);
-      assert.equal(page.context().pages().length, originalPages);
+      // The way to the page stays, for a browser that blocks the new one.
+      const way = dialog.locator('[data-qci-open]');
+      assert.equal((await way.innerText()).trim(), 'افتح صفحة البلاغ وألصق التقرير هناك');
+      assert.equal(await way.getAttribute('href'), REPORTING);
+      assert.equal(await way.getAttribute('rel'), 'noopener noreferrer');
       const copiedText = await page.evaluate(() => navigator.clipboard.readText());
       assert.equal(copiedText, previewJson);
 

@@ -51,7 +51,7 @@ function contact() {
   const address = setting('contact');
   return el('dl', { class: 'facts' }, ...[
     [['للتواصل', 'Contact'], address && el('a', { href: 'mailto:' + address, dir: 'ltr' }, address)],
-    [['الجهة المسؤولة عن البيانات', 'Responsible for the data'], setting('controller')],
+    [['الجهة المسؤولة عن البيانات', 'Responsible for the data'], setting(arabic() ? 'controller' : 'controller-en')],
   ].map(([label, value]) => el('div', {}, el('dt', {}, pick(label)),
     el('dd', {}, value ? isolate(value) : pick(unset)))));
 }

@@ -390,8 +390,8 @@ async function verifyPrivacyNavigation(page) {
   const disclosures = policy.locator('details');
   assert.equal(
     await disclosures.count(),
-    4,
-    'formal privacy includes processing, storage, connection and device limits',
+    5,
+    'formal privacy includes processing, storage, reporting, connection and device limits',
   );
   const firstSummary = disclosures.first().locator('summary');
   await firstSummary.focus();

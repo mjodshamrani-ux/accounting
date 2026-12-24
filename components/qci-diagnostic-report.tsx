@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import {
   qciCopyAndOpen,
-  qciIntakeClosed,
+  qciOpenReporting,
   qciReportCopy,
 } from '@/lib/i18n/qci-report';
 import {
@@ -24,7 +24,7 @@ import './qci-diagnostic-report.css';
 
 // Approval requires a reviewed source change. Never take a destination from
 // report data, browser storage, URL parameters or runtime configuration.
-const approvedReportOrigin: string | null = null;
+const approvedReportOrigin: string | null = 'https://reports.tarasuf.app';
 
 export type QciDiagnosticReportProps = {
   workspace: QciWorkspace;
@@ -289,11 +289,6 @@ export function QciDiagnosticReport({
           </fieldset>
           <p className="qci-report__preview-label">{copy.preview}</p>
           <p className="qci-report__privacy">{copy.privacyNotice}</p>
-          {!approvedReportOrigin && (
-            <p className="qci-report__privacy" data-qci-intake-closed>
-              {qciIntakeClosed[lang]}
-            </p>
-          )}
           <details className="qci-report__details">
             <summary>{copy.allDetails}</summary>
             <pre
@@ -334,6 +329,19 @@ export function QciDiagnosticReport({
             >
               {feedbackText}
             </output>
+          )}
+          {/* A browser may block the page that copying opens, so the way there
+              stays on screen. It carries nothing but the address. */}
+          {approvedReportOrigin && feedbackText && (
+            <a
+              className="qci-report__open"
+              href={approvedReportOrigin}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-qci-open
+            >
+              {qciOpenReporting[lang]}
+            </a>
           )}
         </dialog>
       )}

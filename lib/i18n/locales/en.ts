@@ -1340,6 +1340,11 @@ export const en: Messages = {
             'We do not save reconciliation transactions automatically between sessions. If you choose to save a column template, we save the column numbers and reading preferences in your browser. A bank cashbook column map also keeps the column headings and the name you give it. You can clear them all from the privacy panel at the top of the page. Workpaper and session files you download stay on your device until you delete them, and you choose where to save them and who to share them with.',
         },
         {
+          question: 'What happens when you report an issue',
+          answer:
+            'Reporting is optional, and we never send a report automatically. You copy a technical report that does not include your files or transaction data, then review it on the reports page and send it yourself. That page explains what a report includes, who sees it and when it is deleted.',
+        },
+        {
           question: 'When you need the internet',
           answer:
             'You need the internet to open the site and load its tools. After that, you can use the tools that have finished loading without a connection, though you may need to connect to load a tool you use for the first time. This version does not support reopening the site without an internet connection.',

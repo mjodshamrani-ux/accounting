@@ -121,7 +121,9 @@ void test('reports cannot open without a named party and a contact address', asy
   const out = join(tmpdir(), 'qci-refused-' + process.pid);
   const contact = 'privacy@example.test';
   const controller = 'مؤسسة الاختبار';
-  for (const settings of [{ everyone: true }, { everyone: true, contact }, { everyone: true, controller },
+  const controllerEn = 'Test Establishment';
+  for (const settings of [{ everyone: true }, { everyone: true, contact }, { everyone: true, controller, controllerEn },
+    { everyone: true, contact, controller }, { everyone: true, contact, controllerEn }, { controllerEn: 'مؤسسة' },
     { contact: 'x@y' }, { contact: 'a@b.test"><script>' }, { controller: '<b>x</b>' }, { controller: 'a"b' }]) {
     await assert.rejects(buildHosted(out, settings), /privacy text needs/);
   }
@@ -129,6 +131,7 @@ void test('reports cannot open without a named party and a contact address', asy
   const html = await (await fetch(open.reports)).text();
   assert(html.includes(`<meta name="qci-contact" content="${contact}">`));
   assert(html.includes(`<meta name="qci-controller" content="${controller}">`));
+  assert(html.includes(`<meta name="qci-controller-en" content="${controllerEn}">`));
   for (const origin of [closed.reports, closed.quality, open.quality]) {
     assert(!/qci-con/.test(await (await fetch(origin, { headers: signed() })).text()));
   }
