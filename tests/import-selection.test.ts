@@ -269,3 +269,54 @@ void test('early review exposes uncached formulas even when the row appears empt
     [],
   );
 });
+
+const statementRows = [
+  ['Date', 'Transactions', 'Details', 'Amount', 'Payments', 'Balance'],
+  ['01/08/2026', '***Opening Balance***', '', '0.00', '', '0.00'],
+  ['13/08/2026', 'Bill', 'SYN-20413', '11,500.00', '', '11,500.00'],
+  ['14/08/2026', 'Vendor Credit', 'SYN-CR-7', '-150.00', '', '11,350.00'],
+  ['', '', '', 'Balance Due', '', 'SAR 11,350.00'],
+];
+
+void test('a statement that prints its document numbers under Details reads them as the reference', async () => {
+  const file = await workbookFile([['Statement', statementRows]]);
+  for (const side of ['supplier', 'ledger'] as const) {
+    const { mapping } = selectImportMapping(file, side);
+    assert.equal(mapping.reference, 2);
+    assert.equal(mapping.description, -1);
+    assert.equal(mapping.amount, 3);
+  }
+});
+
+void test('Details stays a description when the headings or any one number differ', async () => {
+  const change = (row: number, column: number, value: string) =>
+    statementRows.map((cells, r) =>
+      cells.map((cell, c) => (r === row && c === column ? value : cell)),
+    );
+  const others: [string, string[][]][] = [
+    ['words beside one amount', change(2, 2, 'SYN-20413 - due on 22/08/2026')],
+    ['no number beside one amount', change(3, 2, '')],
+    ['a word without a digit', change(3, 2, 'Discount')],
+    ['another heading', change(0, 1, 'Narration')],
+    ['a seventh column', statementRows.map((row, r) => [...row, r ? 'x' : 'Notes'])],
+    ['no amounts yet', statementRows.slice(0, 2)],
+  ];
+  for (const [name, table] of others) {
+    const file = await workbookFile([['Statement', table]]);
+    for (const side of ['supplier', 'ledger'] as const)
+      assert.equal(selectImportMapping(file, side).mapping.reference, -1, name);
+  }
+});
+
+void test('a payment printed in its own column is reported, never dropped in silence', async () => {
+  const paid = [
+    ...statementRows.slice(0, 4),
+    ['20/08/2026', 'Payment Made', 'SYN-PAY-3', '', '500.00', '10,850.00'],
+  ];
+  const file = await workbookFile([['Statement', paid]]);
+  const { mapping } = selectImportMapping(file, 'supplier');
+  assert.equal(mapping.reference, 2);
+  const read = normalizeSource(file, mapping, scope, 'supplier');
+  assert.ok(read.errors.some((error) => error.row === 5));
+  assert.ok(read.transactions.every((entry) => entry.row !== 5));
+});

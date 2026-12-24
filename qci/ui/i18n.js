@@ -168,8 +168,10 @@ export async function post(path, body, headers, receive, reject) {
   let result;
   let status = 0;
   try {
+    // Safari sends "Origin: null" when mode 'same-origin' meets 'no-referrer', and
+    // the service refuses that. Fixed paths and connect-src 'self' keep it here.
     const response = await fetch(path, {
-      method: 'POST', credentials: host === undefined ? 'omit' : 'same-origin', mode: 'same-origin', redirect: 'error',
+      method: 'POST', credentials: host === undefined ? 'omit' : 'same-origin', mode: 'cors', redirect: 'error',
       cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000),
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),

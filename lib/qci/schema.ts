@@ -196,6 +196,7 @@ export type QciExampleState = (typeof QCI_EXAMPLE_STATES)[number];
 // evidence. Never infer support from semver ranges or the running app's version.
 // Newest first: the dashboard lists them so, and its samples use the first two.
 export const QCI_REPORT_RELEASES_V1 = Object.freeze([
+  Object.freeze({ app: '0.4.70', engine: '0.3.26-experimental' } as const),
   Object.freeze({ app: '0.4.69', engine: '0.3.26-experimental' } as const),
   Object.freeze({ app: '0.4.68', engine: '0.3.26-experimental' } as const),
   Object.freeze({ app: '0.4.67', engine: '0.3.26-experimental' } as const),

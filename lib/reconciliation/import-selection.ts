@@ -1,6 +1,6 @@
 import { inferMapping } from './core.ts';
 import { headerCellIssues, headerLabels } from './header-view.ts';
-import { headerMatches } from './header-labels.ts';
+import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
 import { defaultMapping } from './types.ts';
 import { assertSourceFile } from './protocol.ts';
 import type { Mapping, SheetData, SourceFile } from './types.ts';
@@ -83,6 +83,35 @@ function preferSupplierNumber(
   return columns.length === 1 ? { ...mapping, reference: columns[0] } : mapping;
 }
 
+const statementHeadings =
+  /^(?:date transactions details amount payments balance)$/i;
+
+/** One statement prints its document numbers under "Details", a name that is a
+ * description everywhere else. All six of its headings are needed, and one
+ * number and nothing more beside every amount; otherwise the person chooses. */
+function detailsAsNumber(file: SourceFile, mapping: Mapping): Mapping {
+  const sheet = file.sheets[mapping.sheet];
+  const names = headerLabels(sheet, mapping.header).map(normalizeHeaderLabel);
+  while (names.length && !names[names.length - 1]) names.pop();
+  if (
+    mapping.reference >= 0 ||
+    names.length !== 6 ||
+    !statementHeadings.test(names.join(' ')) ||
+    mapping.date !== 0 ||
+    mapping.amount !== 3 ||
+    mapping.mode !== 'signed' ||
+    headerCellIssues(sheet, mapping.header, 2).length
+  )
+    return mapping;
+  const documents = sheet.rows
+    .slice(mapping.header + 1)
+    .filter((row) => row[0]?.trim() && row[3]?.trim() && !/^\*+[^*]+\*+$/.test(row[1]?.trim() ?? ''));
+  return documents.length &&
+    documents.every((row) => /^(?=\S*\d)[\p{L}\p{N}][\p{L}\p{N}/._-]*$/u.test(row[2]?.trim() ?? ''))
+    ? { ...mapping, reference: 2, description: -1 }
+    : mapping;
+}
+
 export function selectImportMapping(
   file: SourceFile,
   side: 'supplier' | 'ledger',
@@ -102,7 +131,7 @@ export function selectImportMapping(
     return hasTable(mapping, sheet) ? [mapping] : [];
   });
   if (candidates.length === 1) {
-    const mapping = preferSupplierNumber(file, side, candidates[0]);
+    const mapping = detailsAsNumber(file, preferSupplierNumber(file, side, candidates[0]));
     return {
       mapping,
       kind: 'unique-table',
@@ -111,7 +140,7 @@ export function selectImportMapping(
   }
   if (file.sheets.length === 1) {
     return {
-      mapping: preferSupplierNumber(file, side, inferMapping(file, 0)),
+      mapping: detailsAsNumber(file, preferSupplierNumber(file, side, inferMapping(file, 0))),
       kind: 'single-sheet',
       notice: 'قُرئ الملف. راجع صف العناوين والأعمدة في بطاقة الملف.',
     };

@@ -37,7 +37,7 @@ window.addEventListener('message', event => {
     let result = 'drop';
     try {
       const response = await fetch('/api/technical', {
-        method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit',
+        method: 'POST', mode: 'cors', redirect: 'error', credentials: 'omit',
         cache: 'no-store', referrerPolicy: 'no-referrer', signal: active.signal,
         headers: { 'Content-Type': 'application/json', 'X-QCI-Consent': 'technical-v1' },
         body: JSON.stringify(event),

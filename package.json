@@ -1,6 +1,6 @@
 {
   "name": "mizan-reconciliation",
-  "version": "0.4.69",
+  "version": "0.4.70",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -41,6 +41,7 @@
     "test:qci:gateway": "node --test qci/gateway.test.mjs qci/store/store.test.mjs",
     "test:qci:hosted": "node --test qci/hosted/hosted.test.mjs",
     "test:browser:qci:hosted": "node qci/hosted/browser.mjs",
+    "test:browser:qci:safari": "node qci/ui/safari.mjs",
     "test:browser:qci:gateway": "node qci/isolation.mjs && node qci/ui/browser.mjs",
     "test:qci": "node --experimental-strip-types --test tests/qci-core.test.ts",
     "test:browser:offline": "node --experimental-strip-types scripts/offline-browser.mjs",

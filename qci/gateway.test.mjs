@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomBytes, generateKeyPairSync, sign } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { buildQciDiagnosticReport } from '../lib/qci/schema.ts';
 import { syntheticReceipt } from './ui/seed.mjs';
 import { startPreview } from './server.mjs';
@@ -210,4 +211,15 @@ void test('v1 historical intake requires a fresh, well-formed claim and never re
   await call(intake, 'report', historic, headers, 409);
   await call(intake, 'track', capability, {}, 404);
   assert.deepEqual((await call(admin, 'issues', {}, auth)).issues, []);
+});
+
+void test('the pages send their address from Safari too', async () => {
+  // Safari sends "Origin: null" for mode 'same-origin' with 'no-referrer', and
+  // every write is refused without the exact origin. No test browser here is Safari.
+  for (const file of ['./ui/i18n.js', './technical/bridge.js']) {
+    const source = await readFile(new URL(file, import.meta.url), 'utf8');
+    assert.match(source, /referrerPolicy: 'no-referrer'/);
+    assert.match(source, /mode: 'cors'/);
+    assert.doesNotMatch(source, /mode: 'same-origin'/);
+  }
 });
