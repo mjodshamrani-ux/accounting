@@ -11,6 +11,10 @@ import type {
 import { check, guard } from './gate.ts';
 import {
   balanceSteps,
+  negativeLines,
+  openingHolds,
+  lowersByKind,
+  withDays,
   printedMinor as minor,
   provesDate,
   sidedAmount,
@@ -41,6 +45,18 @@ function referenceKey(text: string) {
 }
 
 const iso = /^\d{4}-\d{2}-\d{2}$/;
+
+// A pair may keep two different amounts only by a decision that names both.
+const TAKEN = 'ACCOUNTANT_ACCEPTED_DIFFERENCE_V1';
+const differs = (
+  named: { supplier: number; ledger: number },
+  x: number,
+  y: number,
+) =>
+  named.supplier === x &&
+  named.ledger === y &&
+  x !== y &&
+  ((x > 0 && y > 0) || (x < 0 && y < 0));
 
 function source(
   input: SupplierReconciliationInput,
@@ -87,6 +103,11 @@ function source(
     JSON.stringify(reading.mapping.documentTypes) ===
       JSON.stringify(mapping.documentTypes),
   );
+  // Nor any other answer about its rows.
+  check(
+    JSON.stringify(reading.mapping.confirmed) ===
+      JSON.stringify(mapping.confirmed),
+  );
   check(reading.rowCount === sheet.rows.length - mapping.header - 1);
   const exclusions = Object.keys(mapping.excluded);
   check(
@@ -124,7 +145,14 @@ function source(
     )
       complete = false;
   }
-  const sides = statedSides(sheet, mapping);
+  const under = new Set(mapping.confirmed?.datesAbove);
+  const dated = withDays(
+    sheet,
+    mapping,
+    reading.transactions.map((t) => t.row).filter((row) => under.has(row)),
+  );
+  const lowered = new Set(mapping.confirmed?.lowers);
+  const sides = statedSides(dated, mapping);
   // A print that supports no reading must stop the source, not pass unsigned.
   const stopped = reading.errors.some((error) => error.row === 0);
   if (sides.unclear) check(stopped);
@@ -135,10 +163,12 @@ function source(
     !sides.applies &&
     sides.column < 0 &&
     !sides.unclear
-      ? balanceSteps(sheet, mapping, scope.currency)
+      ? balanceSteps(dated, mapping, scope.currency)
       : undefined;
-  const moved = steps?.both && !stopped ? steps : undefined;
-  if (moved) check(moved.silent.length <= 1);
+  // In a source that is stopped for another reason either sign may stand.
+  const moved = steps?.both ? steps : undefined;
+  if (moved && !stopped) check(moved.silent.length <= 1);
+  let negatives: ReturnType<typeof negativeLines> | undefined;
   let total = 0;
   for (const t of reading.transactions) {
     const row = claim(t.row);
@@ -161,7 +191,13 @@ function source(
     const text = (n: number) => (row[n] ?? '').trim();
     if (mapping.currencyColumn >= 0)
       check(text(mapping.currencyColumn).toUpperCase() === scope.currency);
-    check(provesDate(row[mapping.date] ?? '', mapping.dateFormat, t.date));
+    check(
+      provesDate(
+        dated.rows[t.row - 1][mapping.date] ?? '',
+        mapping.dateFormat,
+        t.date,
+      ),
+    );
     const amount = (n: number) => {
       const native = sheet.numericCells?.[t.row + ':' + (n + 1)];
       return (figure: string) =>
@@ -186,12 +222,16 @@ function source(
         amount(mapping.amount),
       );
       if (moved) {
-        const side = moved.side.get(t.row);
+        const side = stopped ? undefined : moved.side.get(t.row);
         check(
           side
             ? t.amount === printed * side * mapping.multiplier
             : Math.abs(t.amount) === Math.abs(printed),
         );
+      } else if (lowered.has(t.row) && !stopped) {
+        // Only by the accountant's answer, and only where the line says so.
+        check(printed >= 0 && lowersByKind(row));
+        check(t.amount === -printed * mapping.multiplier);
       } else check(t.amount === printed * mapping.multiplier);
     } else {
       check(
@@ -205,11 +245,17 @@ function source(
       const d = side(mapping.debit);
       const c = side(mapping.credit);
       check(d !== undefined || c !== undefined);
+      const negative = (d ?? 0) < 0 || (c ?? 0) < 0;
+      if (negative) negatives ??= negativeLines(dated, mapping, scope.currency);
+      // Its own sign says too little: the balance must say which way it went.
+      const way = negative ? negatives!.get(t.row) : undefined;
       check(
-        (d ?? 0) >= 0 &&
-          (c ?? 0) >= 0 &&
-          (!d || !c) &&
-          t.amount === ((d ?? 0) - (c ?? 0)) * mapping.multiplier,
+        (!d || !c) &&
+          (negative
+            ? way !== undefined &&
+              t.amount ===
+                way * Math.abs((d ?? 0) + (c ?? 0)) * mapping.multiplier
+            : t.amount === ((d ?? 0) - (c ?? 0)) * mapping.multiplier),
       );
     }
     const selected = text(mapping.reference);
@@ -252,6 +298,18 @@ function source(
         reading.balanceArithmeticStatus === 'BALANCE_ROW_NOT_FOUND',
     );
   } else if (!reading.errors.some((error) => error.scope === 'balance')) {
+    const brought = reading.metadata?.balanceRowReference.opening;
+    if (brought?.method === 'running-opening' && !mapping.opening.trim())
+      check(
+        openingHolds(
+          sheet,
+          mapping,
+          scope,
+          brought,
+          reading.opening,
+          reading.transactions,
+        ),
+      );
     // A common shift in all balances cancels out of every net difference.
     for (const k of ['opening', 'closing'] as const) {
       const expected = mapping[k].trim()
@@ -512,9 +570,10 @@ export function verifySupplier(
             a.length === 1 &&
             b.length === 1 &&
             d.ledgerId === b[0].id &&
-            x === y &&
             c.reviewerReason === d.note &&
-            c.matchingRule === 'MANUAL_REVIEW' &&
+            (d.accepted === undefined
+              ? x === y && c.matchingRule === 'MANUAL_REVIEW'
+              : differs(d.accepted, x, y) && c.matchingRule === TAKEN) &&
             c.status === (diagnostic ? 'Needs Review' : 'Matched'),
         );
         decisions.delete(d.supplierId);
@@ -522,15 +581,21 @@ export function verifySupplier(
       if (c.status === 'Matched') {
         check(!diagnostic);
         const m = result.matches[auto + manual];
+        // Only a decision that names these two amounts may keep them apart.
+        const taken = c.matchingRule === TAKEN;
         check(
-          x === y &&
+          (taken
+            ? x !== y && m?.kind === 'manual' && a.length === 1 && b.length === 1
+            : x === y) &&
             a.length > 0 &&
             b.length > 0 &&
             c.evidence.length > 0 &&
             c.classification ===
               (a.length === 1
                 ? b.length === 1
-                  ? 'EXACT_1_TO_1'
+                  ? taken
+                    ? 'AMOUNT_VARIANCE'
+                    : 'EXACT_1_TO_1'
                   : 'EXACT_1_TO_MANY'
                 : b.length === 1
                   ? 'EXACT_MANY_TO_1'

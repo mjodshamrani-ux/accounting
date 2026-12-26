@@ -156,6 +156,7 @@ export function templatePatch(template: MappingTemplate): Partial<Mapping> {
     // between documents, so it must never carry that answer with them.
     formatChoice: undefined,
     documentTypes: undefined,
+    confirmed: undefined,
   };
 }
 

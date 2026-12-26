@@ -8,7 +8,7 @@ import type { SheetData } from './types.ts';
 const usual =
   /^(?:(?:running|cumulative)(?: ap)? )?balance(?:\s*\([a-z]{3}\))?$|^(?:ال)?رصيد(?: (?:الجاري|المتحرك|التراكمي|بعد (?:ال)?(?:حركة|عملية)))?(?:\s*\([a-z]{3}\))?$/i;
 const other =
-  /^(?:(?:running|cumulative|cum\.?|account|current|net|progressive|debit|credit)(?: ap)? )?bal(?:ance|\.)?(?: amount| after)?$|^(?:صافي )?(?:ال)?رصيد(?: (?:الجاري|المتحرك|التراكمي|المتراكم|الحالي|المتبقي|الدائن|المدين|الحساب|بعد (?:ال)?(?:حركة|عملية)))?$/i;
+  /^(?:(?:running|cumulative|cum\.?|account|current|net|progressive|debit|credit|eod|end of day|daily|weekly|closing|ending)(?: ap)? )?bal(?:ance|\.)?(?: amount| after| due)?$|^(?:صافي )?(?:ال)?رصيد(?: (?:الجاري|المتحرك|التراكمي|المتراكم|الحالي|المتبقي|المستحق|الدائن|المدين|الحساب|اليومي|الأسبوعي|الاسبوعي|الختامي|(?:آخر|اخر|نهاية) اليوم|بعد (?:ال)?(?:حركة|عملية)))?$/i;
 const currencyWord =
   /\s*\((?:ب?ال)?(?:ريال|درهم|دينار|جنيه|دولار)(?: \p{L}{3,10})?\)/gu;
 /** «الرصيد / Balance», "Balance الرصيد", "Balance SAR": every part of the
@@ -40,7 +40,24 @@ export function balanceColumns(
   return first.length ? first : found(namesBalance);
 }
 
-const figure = (text: string): number | undefined => {
+const twoSides = [
+  /^(?:(?:ال)?رصيد (?:ال)?مدين|debit balance|balance (?:debit|dr\.?))$/i,
+  /^(?:(?:ال)?رصيد (?:ال)?دائن|credit balance|balance (?:credit|cr\.?))$/i,
+];
+/** The running balance printed on two sides, one of them blank on each line. */
+export function balanceSides(names: readonly string[]): number[] {
+  const found = twoSides.map((side) =>
+    names.flatMap((name, column) =>
+      side.test(headingCurrency(plainArabic(name))?.name ?? plainArabic(name))
+        ? [column]
+        : [],
+    ),
+  );
+  return found.every((columns) => columns.length === 1) ? found.flat() : [];
+}
+
+/** A printed figure in hundredths, whatever its grouping. */
+export const figure = (text: string): number | undefined => {
   const plain = latinDigits(text)
     .replace(/\u066c/g, ',')
     .replace(/\u066b/g, '.')
@@ -48,7 +65,10 @@ const figure = (text: string): number | undefined => {
   const value = /^[-+(]?\s*(\d[\d,.]*)\s*\)?-?$/.exec(plain)?.[1];
   if (!value) return;
   const [, whole, fraction = ''] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(value)!;
-  const size = Number(whole.replace(/[.,]/g, '') + fraction.padEnd(2, '0'));
+  // A computed figure keeps what a sum leaves behind: "2471350.0999999999".
+  const size = /^(?:\d+\.\d{4,}|\d{4,}\.\d{3,})$/.test(value)
+    ? Math.round(Number(value) * 100)
+    : Number(whole.replace(/[.,]/g, '') + fraction.padEnd(2, '0'));
   return /^[-(]|-$/.test(plain) ? -size : size;
 };
 

@@ -3,8 +3,11 @@ import {
   headingAbove,
   mayNameDay,
   overWeakName,
+  sameTable,
   statesDay,
   unknownRival,
+  documentColumn,
+  sideBySide,
 } from './header-abbreviations.ts';
 import {
   amountMarks,
@@ -47,9 +50,15 @@ import {
 import { provenNonMovements } from './non-movement.ts';
 import { changedHeading, keepsHeading } from './changed-heading.ts';
 import { runsOverOthers } from './balance-column.ts';
+import { chargeColumns } from './charge-columns.ts';
+import { bySide, movedBy, movesBalance, sideColumns, signedBeside } from './side-columns.ts';
+import { negativeSides } from './negative-sides.ts';
+import { staleAnswer, withConfirmedDays } from './confirmed-readings.ts';
 import { listed, readingDoubts } from './reading-doubts.ts';
 import { summaryLabel } from './row-labels.ts';
 import { amountIssues } from './stored-number.ts';
+import { acceptedAsShown } from './accepted-difference.ts';
+import { SAME_NUMBER_RULE } from './same-number.ts';
 export { summaryLabel } from './row-labels.ts';
 import {
   certifiedDocumentPairs,
@@ -61,6 +70,7 @@ import {
   identityConflicts,
 } from './cases.ts';
 import { extractStatementMetadata } from './statement-metadata.ts';
+import { stateOpening } from './opening-balance.ts';
 import { headerMatches, headingCurrencies, normalizeHeaderLabel } from './header-labels.ts';
 import {
   enforceDeclaredReport,
@@ -348,6 +358,12 @@ export function inferMapping(
     layeredHeaderView(sourceSheet, firstTable + 1)
   )
     m.header = firstTable + 1;
+  // A heading printed again in better known words is not where the table begins:
+  // the lines above it are its lines too.
+  if (header === undefined) {
+    const earlier = headingAbove(rows);
+    if (earlier >= 0 && sameTable(rows, earlier, m.header)) m.header = earlier;
+  }
   const derivedNames = sourceSheet ? headerLabels(sourceSheet, m.header) : [];
   // Headers printed by programs, tried only where the usual name is absent and
   // the sheet holds one table: beside a second table, a guess here would read
@@ -429,6 +445,54 @@ export function inferMapping(
   // Under any name, a column that moves by the figures of another is the balance.
   if (m.amount >= 0 && sourceSheet && runsOverOthers(sourceSheet, m.header, m.amount))
     m.amount = -1;
+  if (m.reference < 0 && oneTable)
+    m.reference = documentColumn(derivedNames, rows.slice(m.header + 1));
+  // What was charged and what was paid, in two columns: both or neither.
+  const sides =
+    sourceSheet && m.debit < 0 && m.credit < 0
+      ? chargeColumns(sourceSheet, m.header, derivedNames)
+      : undefined;
+  // An open-items report names what is left of each document: that counts.
+  if (
+    sides &&
+    (m.amount < 0 || [...sides.charges, ...sides.payments].includes(m.amount))
+  ) {
+    m.amount = -1;
+    if (sides.proven) [m.debit, m.credit] = [sides.charges[0], sides.payments[0]];
+  }
+  // An amount beside a debit and a credit is only the size of the document,
+  // often in another currency.
+  const chosen = m.debit >= 0 && m.credit >= 0;
+  const parted =
+    sourceSheet && !sides?.proven && (m.amount >= 0 || !chosen)
+      ? sideColumns(sourceSheet, m.header, derivedNames, m.amount)
+      : undefined;
+  if (parted) {
+    m.amount = -1;
+    [m.debit, m.credit] = ((oneTable || chosen) && parted.pair) || [-1, -1];
+  }
+  // The statement's own arithmetic says which figures are the movements, where
+  // no name does or the balance does not move by the one that was named.
+  if (
+    sourceSheet &&
+    !sides?.proven &&
+    (m.amount < 0
+      ? m.debit < 0 || m.credit < 0
+      : !movesBalance(sourceSheet, m.header, derivedNames, m.amount))
+  ) {
+    const proven =
+      movedBy(sourceSheet, m.header, derivedNames) ??
+      (m.amount < 0
+        ? undefined
+        : signedBeside(sourceSheet, m.header, derivedNames, m.amount));
+    if (proven) {
+      m.amount = 'amount' in proven ? proven.amount : -1;
+      [m.debit, m.credit] =
+        'pair' in proven ? bySide(derivedNames, proven.pair) : [-1, -1];
+    }
+  }
+  if (sideBySide(derivedNames, rows.slice(m.header + 1)).length)
+    m.date = m.reference = m.description = m.amount = m.debit = m.credit = -1;
   if (m.amount < 0 && m.debit >= 0 && m.credit >= 0) m.mode = 'split';
   // Meaning comes from explicit labels, never from the shape or uniqueness of
   // values: a decimal quantity is not evidence of a monetary amount.
@@ -1034,15 +1098,15 @@ function sheetFingerprint(sheet: SourceFile['sheets'][number] | undefined) {
   return `${(h2 >>> 0).toString(16)}${(h1 >>> 0).toString(16)}:${text.length}`;
 }
 export function normalizeSource(
-  file: SourceFile,
+  source: SourceFile,
   mapping: Mapping,
   scope: Scope,
   side: 'supplier' | 'ledger',
   /** Proven from both files: see supplier-reconciliation.ts. */
   internalNumbers = false,
 ): SourceResult {
-  assertNativeAccountingSource(file);
-  assertVisualAccountingReading(file, mapping, scope, side);
+  assertNativeAccountingSource(source);
+  assertVisualAccountingReading(source, mapping, scope, side);
   validateScope(scope);
   if (
     ![0, 2, 3].includes(scope.decimals) ||
@@ -1055,8 +1119,8 @@ export function normalizeSource(
     throw new Error('إعدادات القراءة غير صالحة');
   if (!Number.isInteger(mapping.sheet) || mapping.sheet < 0)
     throw new Error('ورقة غير صالحة');
-  const sheet = file.sheets[mapping.sheet];
-  if (!sheet) throw new Error('ورقة غير موجودة');
+  const printed = source.sheets[mapping.sheet];
+  if (!printed) throw new Error('ورقة غير موجودة');
   if (
     !mapping.excluded ||
     typeof mapping.excluded !== 'object' ||
@@ -1064,7 +1128,7 @@ export function normalizeSource(
     Object.entries(mapping.excluded).some(
       ([row, reason]) =>
         !/^[1-9]\d*$/.test(row) ||
-        Number(row) > sheet.rows.length ||
+        Number(row) > printed.rows.length ||
         typeof reason !== 'string' ||
         !reason.trim(),
     )
@@ -1072,6 +1136,8 @@ export function normalizeSource(
     throw new Error(
       'تعذر استبعاد الصف. اختر صفًا موجودًا واكتب سببًا واضحًا للاستبعاد.',
     );
+  const file = withConfirmedDays(source, mapping, scope.decimals);
+  const sheet = file.sheets[mapping.sheet];
   if (
     !Number.isInteger(mapping.header) ||
     mapping.header < 0 ||
@@ -1151,6 +1217,44 @@ export function normalizeSource(
     if (codes.some((code) => code !== scope.currency.toUpperCase()))
       throw new Error('عملة عنوان المبلغ لا تطابق العملة المؤكدة');
   }
+  const stale = staleAnswer(source, mapping, scope.decimals);
+  if (stale) result.errors.push({ row: 0, message: stale });
+  const { datesAbove, lowers } = (!stale && mapping.confirmed) || {};
+  if (datesAbove)
+    result.warnings.push(
+      `الصفوف ${listed(datesAbove)} مكتوبة بلا تاريخ، فأخذت التاريخ المكتوب فوقها بتأكيدك.`,
+    );
+  if (lowers)
+    result.warnings.push(
+      `الصفوف ${listed(lowers)} سداد أو إشعارات مكتوبة دون سالب، فطُرحت بتأكيدك.`,
+    );
+  const gaps = sideBySide(
+    headerLabels(sheet, mapping.header),
+    sheet.rows.slice(mapping.header + 1),
+  );
+  if (gaps.length) {
+    const tables = new Set(
+      [
+        mapping.date,
+        mapping.reference,
+        ...(mapping.mode === 'signed'
+          ? [mapping.amount]
+          : [mapping.debit, mapping.credit]),
+      ].flatMap((column) =>
+        column < 0 ? [] : [gaps.filter((gap) => gap < column).length],
+      ),
+    );
+    if (tables.size > 1)
+      result.errors.push({
+        row: 0,
+        message:
+          'في الورقة جدولان متجاوران، والأعمدة المختارة من الاثنين معًا. اختر أعمدة جدول واحد.',
+      });
+    else
+      result.warnings.push(
+        'في الورقة جدولان متجاوران، وقُرئ الجدول المختار وحده. تأكد أن الآخر لا يخص هذه المطابقة.',
+      );
+  }
   const marks = amountMarks(sheet, mapping);
   if (marks.problem) result.errors.push({ row: 0, message: marks.problem });
   if (marks.doubt) result.warnings.push(marks.doubt);
@@ -1208,6 +1312,8 @@ export function normalizeSource(
   );
   const formulaRows = new Set(sheet.formulaRows);
   const hiddenRows = new Set(sheet.hiddenRows);
+  let negativeRows: ReturnType<typeof negativeSides> | undefined;
+  const negatives = () => (negativeRows ??= negativeSides(sheet, mapping));
   const nonMovements = provenNonMovements(file, mapping, scope.decimals);
   const readReferences = createReferenceReader(sheet, mapping);
   // The row of a second heading that puts another figure in an amount column.
@@ -1424,7 +1530,7 @@ export function normalizeSource(
             date > cutoff ? 'بعد تاريخ المقارنة' : beforePeriod,
           kind: 'outside-period',
           isolation: safeReferenceEnvelope(sheet, mapping, row, rn, references),
-          values: row,
+          values: printed.rows[i],
         });
         continue;
       }
@@ -1513,7 +1619,8 @@ export function normalizeSource(
         if (!debit && !credit) throw new Error('المدين والدائن فارغان');
         const d = debit ? readAmount(mapping.debit, debit) : 0;
         const c = credit ? readAmount(mapping.credit, credit) : 0;
-        if (d < 0 || c < 0)
+        const proven = d < 0 || c < 0 ? negatives().get(rn) : undefined;
+        if ((d < 0 || c < 0) && !proven)
           throw new Error(
             'توجد قيمة سالبة في عمود المدين أو الدائن. يلزم مصدر يوضح إشارات المبالغ.',
           );
@@ -1521,7 +1628,7 @@ export function normalizeSource(
           throw new Error(
             'يحتوي الصف نفسه مبلغًا غير صفري في كل من المدين والدائن',
           );
-        amount = d - c;
+        amount = proven ? Math.sign(proven) * Math.abs(d + c) : d - c;
       }
       amount *= mapping.multiplier;
       const reference = references.primaryReference;
@@ -1559,7 +1666,7 @@ export function normalizeSource(
     }
   }
   result.total = safeSum(result.transactions.map((t) => t.amount));
-  if (!file.visual)
+  if (!file.visual) {
     result.warnings.push(...readingDoubts(
       sheet,
       mapping,
@@ -1570,6 +1677,8 @@ export function normalizeSource(
       ],
       scope.decimals,
     ));
+    stateOpening(sheet, mapping, result, scope.decimals);
+  }
   // A statement does not print lines from before the period it states: a year
   // typed wrong makes one. It is left out, and the accountant is told.
   const early = result.excluded.filter(
@@ -1815,10 +1924,14 @@ export function compare(
       usedA.has(s.id) ||
       usedB.has(l.id) ||
       !d.note.trim() ||
-      s.amount !== l.amount
+      (d.accepted === undefined && s.amount !== l.amount)
     )
       throw new Error(
         'تعذر اعتماد المطابقة اليدوية. يجب أن تتساوى المبالغ، وأن تكون الحركات غير مستخدمة، مع كتابة سبب القرار.',
+      );
+    if (d.accepted !== undefined && !acceptedAsShown(d.accepted, s, l))
+      throw new Error(
+        'لا ينطبق قبول الفرق على هذين المبلغين. إما أن أحدهما تغيّر بعد القبول، أو أنهما متساويان أو متعاكسا الإشارة. راجع المستند ثم قرر من جديد.',
       );
     if (identityConflicts(s, l).length)
       throw new Error(
@@ -1827,7 +1940,9 @@ export function compare(
     matches.push({
       ...d,
       kind: 'manual',
-      reason: 'أكد المحاسب هذا الربط. تأكيده لا يثبت صحة المستند أو سبب الفرق.',
+      reason: d.accepted
+        ? `قبل المحاسب هذا المستند مع فرق ${money(safeSum([s.amount, -l.amount]), scope.decimals)} ${scope.currency}: المورد ${money(s.amount, scope.decimals)} والدفتر ${money(l.amount, scope.decimals)}. يبقى الفرق ضمن فرق الرصيدين، وقبوله لا يثبت سببه.`
+        : 'أكد المحاسب هذا الربط. تأكيده لا يثبت صحة المستند أو سبب الفرق.',
     });
     usedA.add(s.id);
     usedB.add(l.id);
@@ -2118,7 +2233,14 @@ export function compare(
       transactionIds: c.sourceTrace.map((t) => t.sourceRowId),
     });
   const ambiguousSet = new Set(ambiguousIds);
-  for (const s of supplierOnly) {
+  // A pair shown by its number alone keeps the notes on what separates it.
+  const noted = [
+    ...supplierOnly,
+    ...cases.flatMap((c) =>
+      c.matchingRule === SAME_NUMBER_RULE ? c.supplierMembers : [],
+    ),
+  ];
+  for (const s of noted) {
     const candidates = (refB.get(s.normalizedReference) ?? []).slice(0, 20);
     const ids = [s.id, ...candidates.slice(0, 20).map((t) => t.id)];
     const add = (code: string, message: string) =>

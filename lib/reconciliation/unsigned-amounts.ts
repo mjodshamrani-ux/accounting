@@ -22,6 +22,8 @@ export type UnsignedAmounts = {
   rows: number[];
   /** What contradicts the amounts as printed when their ways are not proven. */
   problem?: 'balance' | 'type';
+  /** Every amount has a kind that says which way it goes. */
+  known?: boolean;
 };
 // How the kind of a document opens a longer text: "سداد بشيك", "Invoice 114".
 // "دفعة" may be a batch of goods and "receipt" their arrival: only a column of
@@ -40,6 +42,9 @@ const opens = [
     /^(?:[إا]شعار دائن|مرتجع(?:ات)?|مردودات|credit (?:note|memo)|(?:sales |purchase )?returns?)(?!\p{L})/iu,
   ],
 ] as const;
+// Words that name a payment in a column of kinds, and goods elsewhere.
+const paidBy =
+  /^(?:دفع[ةه]|تحويل|حوال[ةه]|شيك|receipt|bank transfer|cheque|check)(?!\p{L})/iu;
 type Line = {
   row: readonly string[];
   rn: number;
@@ -143,7 +148,16 @@ export function unsignedAmounts(
   }));
   const { order, ways, turns } = up.ways.size > down.ways.size ? up : down;
   const open = moving.filter(({ rn }) => !ways.has(rn));
-  if (!turns) {
+  // The oldest amount starts the balance from nothing, and the next one goes
+  // against it: that is a turn as well.
+  const [oldest, second] = order.filter(({ amount }) => amount);
+  const against =
+    !signed &&
+    open.length === 1 &&
+    open[0] === oldest &&
+    oldest.balance === oldest.amount &&
+    ways.get(second?.rn) === -1;
+  if (!turns && !against) {
     if (signed || !open.length) return;
     for (const [column, name] of names.entries()) {
       const typed = headerMatches(DOCUMENT_TYPE_HEADER, name);
@@ -155,7 +169,8 @@ export function unsignedAmounts(
             opens.find(([, words]) => words.test(value))?.[0] ??
             (typed
               ? (labelledDocumentType(value) ??
-                statedDocumentType(mapping, name, value))
+                statedDocumentType(mapping, name, value) ??
+                (paidBy.test(value) ? 'Payment' : undefined))
               : undefined),
         };
       });
@@ -167,11 +182,20 @@ export function unsignedAmounts(
         )
         .map(({ rn }) => rn);
       if (rows.length && roles.some(({ role }) => role === 'Invoice'))
-        return { rows, problem: 'type' };
+        return {
+          rows,
+          problem: 'type',
+          known: roles.every(
+            ({ role }) =>
+              role === 'Invoice' ||
+              role === 'Payment' ||
+              role === 'Credit Note',
+          ),
+        };
     }
     return;
   }
-  if (open.length === 1 && open[0] === order.find(({ amount }) => amount)) {
+  if (open.length === 1 && open[0] === oldest) {
     const way = firstWay(open[0], moving, ways, [
       mapping.date,
       mapping.reference,

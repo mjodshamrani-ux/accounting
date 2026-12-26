@@ -393,6 +393,7 @@ export function assertVisualAccountingReading(
     if (mapping[k] !== expected[k]) fail();
   if (
     mapping.directionEvidence !== undefined ||
+    mapping.confirmed !== undefined ||
     !mapping.excluded ||
     Object.keys(mapping.excluded).length ||
     c.side !== side ||

@@ -216,15 +216,15 @@ void test('a repeated number, an opposite sign or a refusal leaves the rows apar
   const refused = await pairs([a], [b], ['supplier:0:2|ledger:0:2']);
   assert.equal(together(refused), 0);
   assert.deepEqual(refused.map((c) => c.status), ['Rejected']);
-  // The same text on both sides keeps the treatment it always had, near in
-  // date or far from it.
+  // The same text on both sides is not this rule's: near in date the
+  // usual rules hold, and far from it the number alone shows the two rows as one pair (0.4.73).
   for (const [date, statuses] of [
-    ['2026-11-28', ['Matched']],
-    ['2026-11-02', ['Unmatched', 'Needs Review']],
+    ['2026-11-28', ['Needs Review']],
+    ['2026-11-02', ['Needs Review']],
   ] as const) {
     const same = await pairs([invoice('INV/2026/70001', date, 100)], [b]);
     assert.equal(together(same), 0);
-    assert.equal(same.length, statuses.length);
+    assert.deepEqual(same.map((c) => c.status), [...statuses]);
   }
 });
 

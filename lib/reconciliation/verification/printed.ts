@@ -2,8 +2,8 @@
 // side, currency or date readers. Acceptance stays upstream: a print this file
 // cannot follow is a contradiction, never a guess.
 import type { Mapping, SheetData } from '../types.ts';
-import { headerLabels } from '../header-view.ts';
-import { balanceColumns } from '../balance-column.ts';
+import { filledCopy, headerLabels } from '../header-view.ts';
+import { balanceColumns, balanceSides } from '../balance-column.ts';
 import { check } from './gate.ts';
 
 const plain = (raw: string) =>
@@ -202,14 +202,9 @@ export function sidedAmount(
   return side === 1 ? value : -value;
 }
 
-/** The rows whose unsigned amount the printed balance moves by, up or down, and
- * the ones it says nothing of. `both` when two steps in a row go apart. */
-export function balanceSteps(
-  sheet: SheetData,
-  mapping: Mapping,
-  currency: string,
-): { side: Map<number, Side>; silent: number[]; both: boolean } {
-  const figure = (n: number, i: number) => {
+/** A printed figure in thousandths, negative on the credit side. */
+function printedFigure(sheet: SheetData, mapping: Mapping, currency: string) {
+  return (n: number, i: number): number | undefined => {
     const native = sheet.numericCells?.[`${i + 1}:${n + 1}`]?.value;
     if (typeof native === 'number') return Math.round(native * 1000);
     const { figure: raw, side } = ending((sheet.rows[i][n] ?? '').trim());
@@ -224,6 +219,62 @@ export function balanceSteps(
       return undefined;
     }
   };
+}
+
+/** Whether a balance brought forward is the figure printed in its cell, and the
+ * lines read after it lead from it to the next balance printed there. */
+export function openingHolds(
+  sheet: SheetData,
+  mapping: Mapping,
+  scope: { currency: string; decimals: number },
+  cell: { row: number; column?: number },
+  opening: number | null,
+  lines: readonly { row: number; amount: number }[],
+): boolean {
+  if (!cell.column || opening === null) return false;
+  const figure = printedFigure(sheet, mapping, scope.currency);
+  const names = headerLabels(sheet, mapping.header);
+  const amounts =
+    mapping.mode === 'signed'
+      ? [mapping.amount]
+      : [mapping.debit, mapping.credit];
+  const one = balanceColumns(names, amounts);
+  const columns = one.length === 1 ? one : balanceSides(names);
+  const unit = 10 ** (3 - scope.decimals);
+  const size = (row: number) => {
+    const printed = columns.flatMap((column) => figure(column, row - 1) ?? []);
+    return printed.length ? Math.max(...printed.map(Math.abs)) : undefined;
+  };
+  if (!columns.includes(cell.column - 1)) return false;
+  if (size(cell.row) !== Math.abs(opening) * unit) return false;
+  const away = [...lines].sort(
+    (a, b) => Math.abs(a.row - cell.row) - Math.abs(b.row - cell.row),
+  );
+  const reached = (order: typeof away, least: number) => {
+    let balance = opening;
+    let asked = 0;
+    for (const { row, amount } of order) {
+      balance += amount;
+      const printed = size(row);
+      // Back where it began, either sign would do.
+      if (printed === undefined || (!asked && balance === opening)) continue;
+      if (printed !== Math.abs(balance) * unit) return false;
+      if (++asked > 1) break;
+    }
+    return asked >= least;
+  };
+  // The newest line may stand first, under the balance brought forward.
+  return !away.length || reached(away, 1) || reached([...away].reverse(), 2);
+}
+
+/** The rows whose unsigned amount the printed balance moves by, up or down, and
+ * the ones it says nothing of. `both` when two steps in a row go apart. */
+export function balanceSteps(
+  sheet: SheetData,
+  mapping: Mapping,
+  currency: string,
+): { side: Map<number, Side>; silent: number[]; both: boolean } {
+  const figure = printedFigure(sheet, mapping, currency);
   const at = balanceColumns(headerLabels(sheet, mapping.header), [
     mapping.amount,
   ]);
@@ -248,6 +299,18 @@ export function balanceSteps(
       if (from !== 0 && last !== undefined && last !== side.get(row))
         both = true;
     });
+    // From nothing the oldest amount is the balance itself. When the next one
+    // lowers it, the two go apart as well.
+    const [first, ...rest] = list.filter(({ by }) => by);
+    if (
+      rest.length > 0 &&
+      first.by! > 0 &&
+      first.to === first.by &&
+      !side.has(first.row) &&
+      rest.every(({ row, by }) => by! > 0 && side.has(row)) &&
+      side.get(rest[0].row) === -1
+    )
+      both = true;
     return { side, both };
   };
   const down = read(steps);
@@ -259,6 +322,111 @@ export function balanceSteps(
       by && !best.side.has(row) ? [row] : [],
     ),
   };
+}
+
+/** The sheet with the days the accountant confirmed, found again here: a blank
+ * day, or one cell over several rows, under the nearest printed one. */
+export function withDays(
+  sheet: SheetData,
+  mapping: Mapping,
+  rows: readonly number[],
+): SheetData {
+  if (!rows.length) return sheet;
+  const copy = [...sheet.rows];
+  for (const rn of rows) {
+    const own = (sheet.rows[rn - 1]?.[mapping.date] ?? '').trim();
+    let above = rn - 1;
+    while (
+      above > mapping.header + 1 &&
+      (rows.includes(above) || !sheet.rows[above - 1][mapping.date]?.trim())
+    )
+      above--;
+    const day = (sheet.rows[above - 1]?.[mapping.date] ?? '').trim();
+    check(above > mapping.header + 1 && day !== '' && (!own || own === day));
+    copy[rn - 1] = sheet.rows[rn - 1].map((s, n) =>
+      n === mapping.date ? day : s,
+    );
+  }
+  return filledCopy(sheet, copy, sheet.cellIssues);
+}
+
+const paidOrCredited =
+  /^(?:سداد|سند|دفع|مدفوع|تحويل|حوال|شيك|[إا]شعار دائن|مرتجع|مردود|receipt|cheque|check|bank transfer|(?:\w+ )?payment|paid|credit|(?:\w+ )?return|pmt|cn\b)/iu;
+/** Whether a line says somewhere that it is a payment or a credit note. */
+export const lowersByKind = (row: readonly string[]) =>
+  row.some((s) => paidOrCredited.test(plain(s)));
+
+/** The way the printed balance moves by each line that has a negative debit or
+ * credit, counted as debit less credit. Every line must follow the balance the
+ * same way, or nothing is said. */
+export function negativeLines(
+  sheet: SheetData,
+  mapping: Mapping,
+  currency: string,
+): Map<number, Side> {
+  const at = balanceColumns(headerLabels(sheet, mapping.header), [
+    mapping.debit,
+    mapping.credit,
+  ]);
+  if (at.length !== 1) return new Map();
+  const value = (i: number, n: number) => {
+    const native = sheet.numericCells?.[`${i + 1}:${n + 1}`]?.value;
+    if (typeof native === 'number') return Math.round(native * 1000);
+    const text = (sheet.rows[i][n] ?? '').trim();
+    return !text || /^[-–—−]$/.test(text)
+      ? undefined
+      : printedMinor(withoutCurrency(text, currency), 3, mapping.numberFormat);
+  };
+  const lines: { row: number; d: number; c: number; to: number }[] = [];
+  let first: number | undefined;
+  const read = (order: number[]) => {
+    lines.length = 0;
+    first = undefined;
+    for (const i of order) {
+      const to = value(i, at[0]);
+      const dated = !!sheet.rows[i][mapping.date]?.trim();
+      const [d, c] = dated
+        ? [value(i, mapping.debit) ?? 0, value(i, mapping.credit) ?? 0]
+        : [0, 0];
+      if (to === undefined) {
+        if (d || c) return new Map<number, Side>();
+        continue;
+      }
+      if (first === undefined && !lines.length && !d && !c) first = to;
+      lines.push({ row: i + 1, d, c, to });
+    }
+    const ways = new Set<number>();
+    const negative = new Map<number, number>();
+    let from = first;
+    for (const { row, d, c, to } of lines) {
+      const step = from === undefined ? undefined : to - from;
+      from = to;
+      if (d < 0 || c < 0) {
+        if (step === undefined || (d && c) || Math.abs(step) !== Math.abs(d + c))
+          return new Map<number, Side>();
+        negative.set(row, step);
+      } else if (step !== undefined && (d || c)) {
+        if (Math.abs(step) !== Math.abs(d - c)) return new Map<number, Side>();
+        ways.add(Math.sign(step) * Math.sign(d - c));
+      }
+    }
+    const [way] = ways;
+    if (ways.size !== 1) return new Map<number, Side>();
+    // A figure that went against its own sign needs a column that is all so.
+    const against = lines.filter(
+      ({ row, d, c }) => negative.has(row) && negative.get(row)! * way !== d - c,
+    );
+    if (
+      against.some(({ d }) => lines.some((x) => (d ? x.d : x.c) > 0))
+    )
+      return new Map<number, Side>();
+    return new Map<number, Side>(
+      [...negative].map(([row, step]) => [row, step * way > 0 ? 1 : -1]),
+    );
+  };
+  const below = sheet.rows.flatMap((_, i) => (i > mapping.header ? [i] : []));
+  const down = read(below) as Map<number, Side>;
+  return down.size ? down : (read([...below].reverse()) as Map<number, Side>);
 }
 
 const iso = /^\d{4}-\d{2}-\d{2}$/;

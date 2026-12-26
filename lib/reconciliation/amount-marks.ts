@@ -1,6 +1,7 @@
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
+import { confirmedLowers } from './confirmed-readings.ts';
 import { unsignedAmounts, type Way } from './unsigned-amounts.ts';
 import type { Mapping, SheetData, SourceFile } from './types.ts';
 
@@ -171,6 +172,8 @@ export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
     const unsigned = unsignedAmounts(sheet, mapping);
     if (!unsigned) return none;
     const { ways, rows } = unsigned;
+    if (unsigned.known && confirmedLowers(mapping, rows))
+      return { ...none, ways: new Map(rows.map((row) => [row, -1])) };
     // One such line can be a wrong label. More of them, and none with a minus,
     // are how the program prints them all.
     if (unsigned.problem === 'type' && rows.length === 1)

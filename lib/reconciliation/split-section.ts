@@ -162,6 +162,7 @@ const MAPPING_KEYS = [
   'dateFormat',
   'formatChoice',
   'documentTypes',
+  'confirmed',
   'reportType',
   'opening',
   'closing',
@@ -317,6 +318,7 @@ export function validateSplitReadingContext(context: SplitReadingContext) {
     m.closing !== '' ||
     m.periodStart !== '' ||
     m.directionEvidence !== undefined ||
+    m.confirmed !== undefined ||
     m.formatChoice !== undefined ||
     !m.excluded ||
     Object.keys(m.excluded).length

@@ -146,6 +146,7 @@ function boundedReading(mapping: Mapping, qualified = false) {
     mapping.closing.trim() ||
     mapping.periodStart.trim() ||
     mapping.directionEvidence !== undefined ||
+    mapping.confirmed !== undefined ||
     (!qualified && mapping.formatChoice !== undefined) ||
     (qualified &&
       (mapping.dateFormat !== 'ymd' ||

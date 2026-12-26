@@ -1,4 +1,5 @@
 import { supplierStrip } from '../alignment-strip.ts';
+import { acceptedDifferences } from './accepted-difference.ts';
 import { stripView } from '../alignment-strip-view.ts';
 import { alignmentStripCopy } from '../i18n/alignment-strip.ts';
 import { reconciliationSheetCopy } from '../i18n/reconciliation-sheet.ts';
@@ -112,7 +113,11 @@ export function supplierSheet(
     link: t.status.manual,
     unlink: t.status.rejected,
     review: t.reviewedStillOpen,
+    'accept-difference': t.status.acceptedDifference,
+    'withdraw-difference': t.difference.withdrawn,
+    'leave-open': t.difference.leftOpen,
   } as const;
+  const accepted = acceptedDifferences(result.cases);
   return composeSheet(language, {
     title: t.title,
     sections: [
@@ -181,6 +186,32 @@ export function supplierSheet(
               ]
             : [],
       },
+      ...(accepted.count
+        ? [
+            {
+              // What the accountant took with a difference; the amounts stay
+              // in the difference between the balances.
+              kind: 'pairs' as const,
+              title: t.difference.heading,
+              evidence: 'Matches',
+              rows: [
+                {
+                  label: t.difference.count,
+                  value: value(String(accepted.count)),
+                },
+                {
+                  label: t.difference.supplierHigher,
+                  value: amount(accepted.supplierHigher, true),
+                },
+                {
+                  label: t.difference.ledgerHigher,
+                  value: amount(accepted.ledgerHigher, true),
+                },
+                { label: t.difference.net, value: amount(accepted.net, true) },
+              ],
+            },
+          ]
+        : []),
       {
         // What the review tab lists, each case with its members.
         kind: 'table',

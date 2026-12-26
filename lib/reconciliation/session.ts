@@ -176,7 +176,15 @@ export async function restoreSession(bytes: ArrayBuffer) {
   for (const e of p.events)
     if (
       !e ||
-      !['compare', 'link', 'unlink', 'review'].includes(e.action) ||
+      ![
+        'compare',
+        'link',
+        'unlink',
+        'review',
+        'accept-difference',
+        'withdraw-difference',
+        'leave-open',
+      ].includes(e.action) ||
       typeof e.time !== 'string' ||
       !Number.isFinite(Date.parse(e.time)) ||
       typeof e.note !== 'string' ||

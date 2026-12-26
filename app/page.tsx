@@ -58,9 +58,8 @@ import {
   SupplierInvoiceOverlapReview,
   type SupplierMainReviewInput,
 } from '@/lib/reconciliation/supplier-overlap-review';
-import { SectionDerivedReview } from '@/components/section-derived-review';
-import { SplitSectionReview } from '@/components/split-section-review';
-import { RunningBalanceReview } from '@/components/running-balance-review';
+// Their code comes later (MoreReviews); their styles keep their place.
+import '@/components/running-balance-review.css';
 import { APP_VERSION } from '@/lib/brand';
 import { TransactionReview } from '@/components/transaction-review';
 import { useDecisionFocus } from '@/components/decision-platform';
@@ -82,6 +81,8 @@ import {
   type UiText,
 } from '@/lib/i18n/text';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -141,6 +142,11 @@ import {
 } from '@/components/record-table';
 import { StatusBadge } from '@/components/status-badge';
 import { supplierCaseTone } from '@/lib/status-tone';
+import {
+  acceptedDifferences,
+  leftOpenRows as leftOpenIn,
+} from '@/lib/reconciliation/accepted-difference';
+import { AcceptedDifferences } from '@/components/accepted-differences';
 import { pageOfRow, recordPage } from '@/lib/record-page';
 import { EvidenceDrawer, ThreadSources } from '@/components/evidence-drawer';
 import { useEvidenceThread } from '@/hooks/use-evidence-thread';
@@ -187,6 +193,7 @@ import { currencyPrecision } from '@/lib/reconciliation/currency-precision';
 import { inferStatementDirection } from '@/lib/reconciliation/statement-direction';
 import { usesDebitCredit } from '@/lib/reconciliation/amount-marks';
 import { DocumentCodes } from '@/components/document-codes';
+import { ConfirmedReadings } from '@/components/confirmed-readings';
 import type { FormatSuggestions } from '@/lib/reconciliation/format-inference';
 import {
   inferScopeSuggestions,
@@ -205,11 +212,22 @@ import { recordQciPreReadRejection } from '@/lib/qci/index';
 import { ResultIndex, useResultParts } from '@/components/result-index';
 import { ResultOutputs } from '@/components/result-outputs';
 import { supplierStrip } from '@/lib/alignment-strip';
+// Fetched as soon as the page has opened, long before the step that shows them.
+// A load that fails says so there; the comparison itself does not need them.
+const loadMoreReviews = () => import('@/components/more-reviews');
+const MoreReviews = lazy(() =>
+  loadMoreReviews().catch(() => ({ default: MoreReviewsUnavailable })),
+);
+function MoreReviewsUnavailable() {
+  const { t } = useI18n();
+  return <p role="alert">{t.app.shell.workspaceLoadFailed}</p>;
+}
 // UX-9(c): each workspace's code loads the first time its type is chosen and
 // the workspace then stays mounted, hidden while another type is shown, so its
 // work is kept (components/deferred-workspace.tsx).
 const PayrollWorkspace = deferredWorkspace(
-  () => import('@/components/payroll-workspace').then((m) => m.PayrollWorkspace),
+  () =>
+    import('@/components/payroll-workspace').then((m) => m.PayrollWorkspace),
   'payroll',
 );
 const AssetWorkspace = deferredWorkspace(
@@ -951,6 +969,7 @@ export default function App() {
     void prepareWorker()
       .then(() => setEngineReady(true))
       .catch(() => setError(uiText((m) => m.app.errors.engineLoad)));
+    void loadMoreReviews().catch(() => undefined);
     return () => job.current?.controller.abort();
   }, []);
   useEffect(() => {
@@ -1140,6 +1159,12 @@ export default function App() {
         ...(Object.hasOwn(p, 'formatChoice')
           ? {}
           : { formatChoice: undefined }),
+        // So does an answer about its rows. A row left out keeps the others'.
+        ...(Object.keys(p).every((key) =>
+          ['excluded', 'opening', 'closing', 'confirmed'].includes(key),
+        )
+          ? {}
+          : { confirmed: undefined }),
       };
     } else if ('multiplier' in p) {
       setDirectionEdited(
@@ -1570,7 +1595,16 @@ export default function App() {
         setStep(2);
         setSelected('');
         if (decided) returnToCase(decided, caseRows(r, tab, query));
-        else setPage(0);
+        else {
+          setPage(0);
+          // A first look at an empty list hides the pairs that wait beside it.
+          if (
+            tab === 'exceptions' &&
+            !caseRows(r, tab, '').length &&
+            r.caseCounts.needsReviewCases
+          )
+            setTab('ambiguities');
+        }
       },
     );
   }
@@ -1766,6 +1800,7 @@ export default function App() {
     () => new Map(result?.matches.map((m) => [m.supplierId, m]) ?? []),
     [result],
   );
+  const leftOpenRows = useMemo(() => leftOpenIn(auditEvents), [auditEvents]);
   const rows = useMemo(
     () => caseRows(result, tab, query),
     [result, tab, query],
@@ -2744,6 +2779,7 @@ export default function App() {
                             updateFormat(i, field, value)
                           }
                           balanceMode={balanceMode}
+                          decimals={scope.decimals}
                           directionConfirmed={
                             directionEdited[i] || !!directionProofs[i]
                           }
@@ -2825,22 +2861,14 @@ export default function App() {
                         }
                       </p>
                     )}
-                    <SectionDerivedReview
-                      files={files}
-                      mappings={mappings}
-                      scope={scope}
-                    />
-                    <SplitSectionReview
-                      files={files}
-                      mappings={mappings}
-                      scope={scope}
-                      extractionRevision={mainExtractionRevision}
-                    />
-                    <RunningBalanceReview
-                      files={files}
-                      scope={scope}
-                      extractionRevision={mainExtractionRevision}
-                    />
+                    <Suspense fallback={null}>
+                      <MoreReviews
+                        files={files}
+                        mappings={mappings}
+                        scope={scope}
+                        extractionRevision={mainExtractionRevision}
+                      />
+                    </Suspense>
                   </section>
                   <section className="surface pad stack">
                     {pdfReviewPending && (
@@ -2957,6 +2985,10 @@ export default function App() {
                       />
                     )}
                   </div>
+                  <AcceptedDifferences
+                    totals={acceptedDifferences(result.cases)}
+                    scope={result.scope}
+                  />
                   {!!sameSource.length && (
                     <div className="notice error" role="alert">
                       {sameSource.map((d, i) => (
@@ -3168,7 +3200,9 @@ export default function App() {
                                   const status = match
                                     ? match.kind === 'auto'
                                       ? 'auto'
-                                      : 'manual'
+                                      : match.accepted
+                                        ? 'acceptedDifference'
+                                        : 'manual'
                                     : activeCase.classification ===
                                         'AMOUNT_VARIANCE'
                                       ? 'amountVariance'
@@ -3230,6 +3264,22 @@ export default function App() {
                                           {activeCase.ledgerMembers.length}
                                           {t.app.results.caseMembers}
                                         </div>
+                                        {!!activeCase.variance &&
+                                          !!activeCase.supplierMembers.length &&
+                                          !!activeCase.ledgerMembers.length && (
+                                            <div data-case-difference>
+                                              {
+                                                t.transactionReview.difference
+                                                  .amount
+                                              }{' '}
+                                              <bdi>
+                                                {money(
+                                                  Math.abs(activeCase.variance),
+                                                  scope.decimals,
+                                                )}
+                                              </bdi>
+                                            </div>
+                                          )}
                                       </TableCell>
                                       <TableCell>
                                         <StatusBadge
@@ -3258,6 +3308,12 @@ export default function App() {
                                             {t.app.results.reviewedStillOpen}
                                           </small>
                                         )}
+                                        {status !== 'acceptedDifference' &&
+                                          leftOpenRows.has(tx.id) && (
+                                            <small>
+                                              {t.app.results.leftOpen}
+                                            </small>
+                                          )}
                                       </TableCell>
                                     </TableRow>
                                   );
@@ -3287,7 +3343,9 @@ export default function App() {
                               variant="result"
                               placement="row"
                               phase="review"
-                              resultStatus={sameSource.length ? 'source-error' : 'ready'}
+                              resultStatus={
+                                sameSource.length ? 'source-error' : 'ready'
+                              }
                               exampleState={demo ? 'example' : 'real'}
                             />
                           }
@@ -3340,14 +3398,29 @@ export default function App() {
                             (e) =>
                               e.action === 'review' && e.ids.includes(selected),
                           )}
+                          leftOpen={leftOpenRows.has(selected)}
                           onClose={() => {
+                            returnToCase(selected, rows);
+                            setSelected('');
+                          }}
+                          onLeave={(ids, note) => {
+                            setAuditEvents((events) => [
+                              ...events,
+                              {
+                                time: new Date().toISOString(),
+                                action: 'leave-open',
+                                ids,
+                                note,
+                              },
+                            ]);
+                            setReview((r) => ({ ...r, checked: false }));
                             returnToCase(selected, rows);
                             setSelected('');
                           }}
                           onLink={(d) => {
                             decidedCase.current = selected;
                             void reconcile([...decisions, d], rejected, {
-                              action: 'link',
+                              action: d.accepted ? 'accept-difference' : 'link',
                               ids: [d.supplierId, d.ledgerId],
                               note: d.note,
                             });
@@ -3368,10 +3441,20 @@ export default function App() {
                                 ]
                               : [a, b];
                             decidedCase.current = selected;
+                            // Withdrawing an acceptance only opens the pair
+                            // again; it does not say the two rows differ.
                             void reconcile(
                               decisions.filter((d) => d.supplierId !== a),
-                              [...rejected, `${a}|${b}`],
-                              { action: 'unlink', ids, note },
+                              match?.accepted
+                                ? rejected
+                                : [...rejected, `${a}|${b}`],
+                              {
+                                action: match?.accepted
+                                  ? 'withdraw-difference'
+                                  : 'unlink',
+                                ids,
+                                note,
+                              },
                             );
                           }}
                           onGroupReview={() => {
@@ -3666,6 +3749,7 @@ function SourceConfiguration({
   onFormatChange,
   balanceMode,
   directionConfirmed,
+  decimals,
 }: {
   file: SourceFile;
   mapping: Mapping;
@@ -3682,6 +3766,7 @@ function SourceConfiguration({
   onFormatChange: (field: 'dateFormat' | 'numberFormat', value: string) => void;
   balanceMode: boolean;
   directionConfirmed: boolean;
+  decimals: number;
 }) {
   const { t, say, lang } = useI18n();
   const c = t.app.source;
@@ -4013,6 +4098,12 @@ function SourceConfiguration({
       {largeSheetsNote}
       {!open && knownReport}
       <DocumentCodes file={file} mapping={mapping} onChange={onChange} />
+      <ConfirmedReadings
+        file={file}
+        mapping={mapping}
+        decimals={decimals}
+        onChange={onChange}
+      />
       {mapping.reference < 0 && <p className="hint">{c.noReferenceColumn}</p>}
       {(missingColumns || mapping.reference < 0) && (
         <ImportAssistant
@@ -4250,11 +4341,7 @@ function SourceConfiguration({
               />
             </div>
             <div className="actions" style={{ marginTop: 14 }}>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={keepTemplate}
-              >
+              <Button variant="ghost" size="sm" onClick={keepTemplate}>
                 {c.saveTemplate}
               </Button>
               <Button
@@ -4418,16 +4505,18 @@ function SourceConfiguration({
       )}
       {/* Below the fields: an offer that appears must not move the next one. */}
       {open && knownReport}
-      {ownColumns && !missingColumns && !(known && sameColumns(known, mapping)) && (
-        <div className="panel stack" data-keep-report>
-          <p className="hint">{c.keepReport}</p>
-          <div className="actions">
-            <Button variant="outline" size="sm" onClick={keepTemplate}>
-              {c.keepReportAction}
-            </Button>
+      {ownColumns &&
+        !missingColumns &&
+        !(known && sameColumns(known, mapping)) && (
+          <div className="panel stack" data-keep-report>
+            <p className="hint">{c.keepReport}</p>
+            <div className="actions">
+              <Button variant="outline" size="sm" onClick={keepTemplate}>
+                {c.keepReportAction}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
     </section>
   );
 }

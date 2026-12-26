@@ -67,6 +67,7 @@ const firstCase = (r: Result) => {
   const c = r.cases.find((x) => x.supplierMembers.some((t) => t.row === 2))!;
   return {
     status: c.status,
+    rule: c.matchingRule,
     text: [
       ...c.evidence,
       ...[...c.supplierMembers, ...c.ledgerMembers].flatMap(
@@ -239,6 +240,8 @@ void test('an unknown or party-specific code stays unknown, is not guessed, and 
     assert.deepEqual(approved(r), ['3'], code);
     const c = firstCase(r);
     assert.equal(c.status, 'Needs Review', code);
+    // The reason is the evidence, not merely that the number stands in both.
+    assert.equal(c.rule, 'EXACT_REFERENCE_EVIDENCE_UNVERIFIED_V1', code);
     assert.match(c.text, /نوع مستند غير متحقق/, code);
   }
 });

@@ -84,7 +84,7 @@ const names: Record<AbbreviatedField, RegExp> = {
   description:
     /^(?:(?:line|item|transaction) )?(?:description|narration|memo)$|^(?:(?:item|line) )?text$|^(?:particular|notes?)$|^(?:ال)?(?:بيان|وصف|شرح|تفاصيل)$|^(?:السرد|البيان والتفاصيل|تفاصيل العملية|تفاصيل الحركة|البند)$/,
   amount:
-    /^(?:transaction )?amount(?: currency| in (?:lc|local currency|document currency))?(?: \([a-z]{3}\))?$|^total(?: amount)?(?: \([a-z]{3}\))?$|^(?:ال)?مبلغ$|^(?:قيمة الحركة|صافي القيمة|صافي المبلغ|المبلغ الصافي|المبلغ بالريال|القيمة|المبلغ الإجمالي|إجمالي المبلغ)$/,
+    /^(?:transaction )?amount(?: currency| in (?:lc|local currency|document currency))?(?: \([a-z]{3}\))?$|^total(?: amount)?(?: \([a-z]{3}\))?$|^(?:ال)?مبلغ$|^net (?:movement|change)$|^(?:قيمة الحركة|صافي الحركة|صافي القيمة|صافي المبلغ|المبلغ الصافي|المبلغ بالريال|القيمة|المبلغ الإجمالي|إجمالي المبلغ)$/,
   debit:
     /^debit(?: amount)?(?: \([a-z]{3}\))?$|^debits$|^amount debit$|^(?:مدين|المدين|المبلغ المدين|مبلغ مدين|مدينة|حركة مدينة|الحركة المدينة|قيمة مدينة|القيمة المدينة)$|^(?:منه|عليه|عليكم)(?: \(مدين\))?$/,
   credit:
@@ -133,6 +133,81 @@ const everyPart = (name: RegExp | undefined, label: string): boolean =>
 /** Whether a heading names this field by itself, in any of its usual names. */
 export const namesField = (field: AbbreviatedField, label: string): boolean =>
   !!label.trim() && isNamed(field, nameOnly(label));
+const document =
+  /^(?:document|voucher|invoice)$|^(?:ال)?(?:مستند|سند|وثيقة|فاتورة)$/;
+const kindName =
+  /^(?:(?:document|voucher|transaction) )?type$|^(?:ال)?نوع$|^نوع (?:المستند|السند|الحركة|العملية)$/;
+const plainNumber = /^number$|^(?:ال)?رقم$/;
+/** The column headed "Document" and no more. That name can also stand over the
+ * kind of document or its amount, so its dated lines must hold numbers of their
+ * own there, and nothing beside it may be another number. */
+export function documentColumn(
+  labels: readonly string[],
+  below: readonly (readonly string[])[],
+): number {
+  const whole = labels.map(nameOnly);
+  const called = (name: RegExp) =>
+    whole.flatMap((label, i) => (label && everyPart(name, label) ? [i] : []));
+  // "Type | Number": the kind beside it says whose number it is.
+  const typed = called(kindName).length === 1;
+  const plain = typed && !called(document).length;
+  const found = called(plain ? plainNumber : document);
+  if (
+    found.length !== 1 ||
+    whole.some((label, i) => i !== found[0] && competes('reference', label))
+  )
+    return -1;
+  const held = below
+    .filter(statesDay)
+    .map((row) => (row[found[0]] ?? '').trim())
+    .filter(Boolean);
+  const numbers = held.filter(
+    (value) =>
+      /^(?=.*\p{Nd})[\p{L}\p{N}][\p{L}\p{N} ./_#-]*$/u.test(value) &&
+      !/[.,٫]\p{Nd}{1,3}$/u.test(value) &&
+      !dayCell(value),
+  );
+  // Lines counted one by one are not documents.
+  const counted = numbers.every(
+    (value, i) => !i || Number(value) === Number(numbers[i - 1]) + 1,
+  );
+  return numbers.length > 2 &&
+    !(plain && counted) &&
+    numbers.length * 4 >= held.length * 3 &&
+    new Set(numbers).size * 4 >= numbers.length * 3
+    ? found[0]
+    : -1;
+}
+
+/** Two tables printed beside each other, a blank column between them, each with
+ * a day of its own: one column of each would make lines that neither holds.
+ * Gives the blank columns that part them. */
+export function sideBySide(
+  labels: readonly string[],
+  below: readonly (readonly string[])[],
+): number[] {
+  const days = labels.flatMap((label, i) =>
+    namesField('date', label) ||
+    // A day under a longer name begins a table when a number and an amount
+    // stand beside it.
+    (/^تاريخ | date$/.test(nameOnly(label)) &&
+      !/\b(?:due|maturity|expiry)\b|استحقاق|انتهاء|صلاحية/.test(nameOnly(label)) &&
+      [1, 2].every((next) => !!labels[i + next]?.trim()))
+      ? [i]
+      : [],
+  );
+  return days.slice(1).flatMap((day, k) => {
+    const gap = labels
+      .slice(days[k] + 1, day)
+      .findIndex(
+        (label, n) =>
+          !label.trim() &&
+          below.every((row) => !(row[days[k] + 1 + n] ?? '').trim()),
+      );
+    return gap < 0 ? [] : [days[k] + 1 + gap];
+  });
+}
+
 /** A side stated beside an amount ("Dr/Cr") belongs to it and rivals nothing. */
 const side =
   /^(?:debit|credit|dr|cr|d|c)\s*[/\\]\s*(?:debit|credit|dr|cr|d|c)$|^(?:مدين\s*\/\s*دائن|دائن\s*\/\s*مدين)$/;
@@ -260,6 +335,25 @@ export function unknownRival(
 
 /** A row that states a day is a line of the table, not the names above it. */
 export const statesDay = (row: readonly string[]): boolean => row.some(dayCell);
+
+/** Whether a second heading stands over the columns of the first, with lines of
+ * the same table between them: their days stand in the same column. */
+export function sameTable(
+  rows: readonly (readonly string[])[],
+  first: number,
+  second: number,
+): boolean {
+  const days = (from: number, to?: number) => {
+    const line = rows.slice(from + 1, to).find(statesDay);
+    return line?.flatMap((cell, i) => (dayCell(cell) ? [i] : [])) ?? [];
+  };
+  const [above, below] = [days(first, second), days(second)];
+  return (
+    first < second &&
+    above.some((column) => below.includes(column)) &&
+    rows[second].every((name, i) => !name.trim() || !!rows[first][i]?.trim())
+  );
+}
 
 /** A line under the names that names nothing: "----", "(SAR)". */
 const underNames = (cells: readonly string[]) =>

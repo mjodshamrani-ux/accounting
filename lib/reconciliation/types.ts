@@ -102,6 +102,14 @@ export type StatedDocumentType =
   | 'Credit Note'
   | 'Payment'
   | 'Journal';
+/** Rows, in order, that the accountant settled: each holds for this file only,
+ * and only while the engine itself still finds the same rows open. */
+export type ConfirmedReadings = {
+  /** Lines without a day: each has the day printed above it. */
+  datesAbove?: number[];
+  /** Payments and credit notes printed without a minus: they lower what is owed. */
+  lowers?: number[];
+};
 export type Mapping = {
   pdfReviewed?: boolean;
   sheet: number;
@@ -132,6 +140,8 @@ export type Mapping = {
     dateFormat?: FormatChoice;
     numberFormat?: FormatChoice;
   };
+  /** What the accountant answered about rows the file leaves unsaid. */
+  confirmed?: ConfirmedReadings;
   /** What the accountant says each code in the type column stands for, bound
    * to that column's heading. Never carried to another file. */
   documentTypes?: {
@@ -285,6 +295,7 @@ export type Match = {
   kind: 'auto' | 'manual';
   reason: string;
   note?: string;
+  accepted?: Decision['accepted'];
   reviewedAggregate?: ReviewedInvoiceAggregateProof;
   evidence?: {
     rule: string;
@@ -302,7 +313,14 @@ export type Match = {
     };
   };
 };
-export type Decision = { supplierId: string; ledgerId: string; note: string };
+export type Decision = {
+  supplierId: string;
+  ledgerId: string;
+  note: string;
+  /** The two amounts, in minor units, when the accountant took the pair with
+   * the difference between them. */
+  accepted?: { supplier: number; ledger: number };
+};
 export type ReconciliationCase = {
   caseId: string;
   classification:
@@ -394,7 +412,14 @@ export const defaultMapping = (): Mapping => ({
 
 export type AuditEvent = {
   time: string;
-  action: 'compare' | 'link' | 'unlink' | 'review';
+  action:
+    | 'compare'
+    | 'link'
+    | 'unlink'
+    | 'review'
+    | 'accept-difference'
+    | 'withdraw-difference'
+    | 'leave-open';
   ids: string[];
   note: string;
 };

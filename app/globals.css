@@ -589,6 +589,17 @@ th {
   font-size: 14px;
   line-height: 1.8;
 }
+/* The accountant's decision on one difference: the two amounts, then the two
+   choices, apart from the search for another counterpart below it. */
+.difference-choice {
+  display: grid;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 12px 0;
+}
 .loading {
   display: flex;
   align-items: center;

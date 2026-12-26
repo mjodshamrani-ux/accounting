@@ -11,11 +11,23 @@ import {
 } from '@/components/ui/select';
 import { explainResult } from '@/lib/reconciliation/assistant';
 import { money } from '@/lib/reconciliation/core';
-import type { Comparison, Decision } from '@/lib/reconciliation/types';
+import { mayAcceptDifference } from '@/lib/reconciliation/accepted-difference';
+import { identityConflicts } from '@/lib/reconciliation/cases';
+import type {
+  Comparison,
+  Decision,
+  Transaction,
+} from '@/lib/reconciliation/types';
 import { useI18n } from '@/lib/i18n/context';
 import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { useDecisionFocus } from '@/components/decision-platform';
 import { invoiceOverlapIntegratedCopy } from '@/lib/i18n/invoice-overlap-review';
+/** Whether the engine takes these two rows as one document with a difference:
+ * the button is not offered where pressing it would only be refused. */
+const canTake = (supplier: Transaction, ledger: Transaction) =>
+  mayAcceptDifference(supplier, ledger) &&
+  !identityConflicts(supplier, ledger).length;
+
 export function TransactionReview({
   result,
   id,
@@ -24,17 +36,22 @@ export function TransactionReview({
   onLink,
   onUnlink,
   onReview,
+  onLeave,
   onGroupReview,
   reviewed = false,
+  leftOpen = false,
 }: {
   result: Comparison;
   id: string;
   busy: boolean;
   reviewed?: boolean;
+  leftOpen?: boolean;
   onClose: () => void;
   onLink: (d: Decision) => void;
   onUnlink: (supplierId: string, ledgerId: string, note: string) => void;
   onReview: (id: string, note: string) => void;
+  /** The accountant leaves the pair's difference open: nothing is matched. */
+  onLeave: (ids: [string, string], note: string) => void;
   onGroupReview?: () => void;
 }) {
   const { t: m, engineText, lang } = useI18n();
@@ -68,12 +85,45 @@ export function TransactionReview({
     )
     .slice(0, 50);
   const chosen = candidates.find((t) => t.id === candidate);
+  const d = m.transactionReview.difference;
+  const amountOf = (minor: number) =>
+    `${money(minor, result.scope.decimals)} ${result.scope.currency}`;
+  // The pair the engine found by its document number, with two amounts. Its
+  // decision needs no search and no written reason: both amounts are here.
+  const found = result.cases.find((c) =>
+    c.sourceTrace.some((trace) => trace.sourceRowId === id),
+  );
+  const pair =
+    !match &&
+    found?.status === 'Needs Review' &&
+    found.supplierMembers.length === 1 &&
+    found.ledgerMembers.length === 1 &&
+    canTake(found.supplierMembers[0], found.ledgerMembers[0])
+      ? ([found.supplierMembers[0], found.ledgerMembers[0]] as const)
+      : null;
+  const sides = chosen
+    ? tx.side === 'supplier'
+      ? ([tx, chosen] as const)
+      : ([chosen, tx] as const)
+    : null;
+  const equal = !!chosen && chosen.amount === tx.amount;
+  const takes = !!sides && canTake(sides[0], sides[1]);
+  const take = (
+    [supplier, ledger]: readonly [Transaction, Transaction],
+    reason: string,
+  ) =>
+    onLink({
+      supplierId: supplier.id,
+      ledgerId: ledger.id,
+      note: reason,
+      accepted: { supplier: supplier.amount, ledger: ledger.amount },
+    });
   // With a transaction id the engine explains that transaction; the wording of
   // the question does not change the answer.
   const explanation = explainResult(result, m.assistant.presets.explain, id);
   const r = m.transactionReview;
-  const linkReady = !!chosen && chosen.amount === tx.amount;
-  const hintKey = !note.trim()
+  const linkReady = equal || takes;
+  const hintKey = !note.trim() && !match?.accepted
     ? 'reason'
     : match
       ? 'unlink'
@@ -84,9 +134,11 @@ export function TransactionReview({
     hintKey === 'reason'
       ? decisionPlatformCopy[lang].reason(r.noteLabel)
       : hintKey === 'unlink'
-        ? decisionPlatformCopy[lang].review.opens(r.unlink)
+        ? decisionPlatformCopy[lang].review.opens(
+            match?.accepted ? d.withdraw : r.unlink,
+          )
         : hintKey === 'both'
-          ? r.hint.both(r.link, r.reviewOnly)
+          ? r.hint.both(equal ? r.link : d.accept, r.reviewOnly)
           : r.hint.link(r.reviewOnly, r.link);
   return (
     <section className="review-detail stack" aria-label={m.transactionReview.region}>
@@ -108,6 +160,59 @@ export function TransactionReview({
         {m.transactionReview.rowId} <bdi>{tx.id}</bdi>
         {tx.sourcePage && <>{m.transactionReview.pdfPage(tx.sourcePage)}</>}
       </p>
+      {pair && (
+        <section
+          className="difference-choice"
+          aria-label={d.heading}
+          data-difference-choice
+        >
+          <h3>{d.heading}</h3>
+          <div className="balance-lines">
+            <div>
+              <span>{d.supplier}</span>
+              <bdi className="mono">{amountOf(pair[0].amount)}</bdi>
+            </div>
+            <div>
+              <span>{d.ledger}</span>
+              <bdi className="mono">{amountOf(pair[1].amount)}</bdi>
+            </div>
+            <div>
+              <strong>{d.amount}</strong>
+              <bdi className="mono" data-difference>
+                {amountOf(Math.abs(pair[0].amount - pair[1].amount))}
+              </bdi>
+            </div>
+          </div>
+          <p>
+            {pair[0].amount > pair[1].amount
+              ? d.supplierHigher
+              : d.ledgerHigher}{' '}
+            {d.yours}
+          </p>
+          {leftOpen && (
+            <p className="muted" data-left-open>
+              {m.app.results.leftOpen}
+            </p>
+          )}
+          <div className="actions">
+            <Button
+              disabled={busy}
+              onClick={() => take(pair, note.trim() || d.acceptedNote)}
+            >
+              {d.accept}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() =>
+                onLeave([pair[0].id, pair[1].id], note.trim() || d.leftNote)
+              }
+            >
+              {d.leave}
+            </Button>
+          </div>
+        </section>
+      )}
       {!match && (
         <>
           <p className="muted">{m.transactionReview.candidatesNote}</p>
@@ -140,9 +245,13 @@ export function TransactionReview({
           {chosen && (
             <p className={chosen.amount === tx.amount ? 'muted' : 'notice'}>
               {chosen.date} · {chosen.description} ·{' '}
-              {chosen.amount === tx.amount
+              {equal
                 ? m.transactionReview.amountsEqual
-                : m.transactionReview.amountsDiffer}
+                : takes
+                  ? m.transactionReview.amountsDiffer(
+                      amountOf(Math.abs(chosen.amount - tx.amount)),
+                    )
+                  : m.transactionReview.cannotLink}
             </p>
           )}
         </>
@@ -169,27 +278,33 @@ export function TransactionReview({
           <Button
             variant="outline"
             aria-describedby={hint}
-            disabled={busy || !note.trim()}
-            onClick={() => onUnlink(match.supplierId, match.ledgerId, note)}
+            disabled={busy || (!match.accepted && !note.trim())}
+            onClick={() =>
+              onUnlink(
+                match.supplierId,
+                match.ledgerId,
+                note.trim() || (match.accepted ? d.withdrawnNote : note),
+              )
+            }
           >
-            {m.transactionReview.unlink}
+            {match.accepted ? d.withdraw : m.transactionReview.unlink}
           </Button>
         ) : (
           <>
             <Button
               aria-describedby={hint}
-              disabled={
-                busy || !chosen || chosen.amount !== tx.amount || !note.trim()
-              }
+              disabled={busy || !linkReady || !note.trim()}
               onClick={() =>
-                onLink({
-                  supplierId: tx.side === 'supplier' ? tx.id : chosen!.id,
-                  ledgerId: tx.side === 'ledger' ? tx.id : chosen!.id,
-                  note,
-                })
+                equal
+                  ? onLink({
+                      supplierId: sides![0].id,
+                      ledgerId: sides![1].id,
+                      note,
+                    })
+                  : take(sides!, note)
               }
             >
-              {m.transactionReview.link}
+              {chosen && takes ? d.accept : m.transactionReview.link}
             </Button>
             <Button
               variant="outline"

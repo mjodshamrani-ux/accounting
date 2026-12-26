@@ -459,6 +459,12 @@ try {
       await page.locator('[data-stage-target="supplier"]').waitFor();
       // Only the workflow must survive unchanged. The off-screen animated
       // illustration defers turning its papers until it returns to view.
+      // The reviews of less usual sources are fetched after the page has opened.
+      await page
+        .locator(
+          '.in-session [data-domain-panel="supplier"] [data-testid="section-derived-disclosure"]',
+        )
+        .waitFor({ state: 'attached' });
       const supplierSnapshot = await page
         .locator('.in-session [data-domain-panel="supplier"]:visible')
         .innerText();

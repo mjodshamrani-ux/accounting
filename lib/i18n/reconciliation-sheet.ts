@@ -175,6 +175,7 @@ export type ReconciliationSheetCopy = {
     status: Record<
       | 'auto'
       | 'manual'
+      | 'acceptedDifference'
       | 'amountVariance'
       | 'paymentCandidate'
       | 'rejected'
@@ -183,6 +184,17 @@ export type ReconciliationSheetCopy = {
       string
     >;
     reviewedStillOpen: string;
+    /** Documents the accountant took with a difference in amount. */
+    difference: Record<
+      | 'heading'
+      | 'count'
+      | 'supplierHigher'
+      | 'ledgerHigher'
+      | 'net'
+      | 'withdrawn'
+      | 'leftOpen',
+      string
+    >;
     unmatched: string;
     noReference: string;
     reference: string;
@@ -694,6 +706,7 @@ export const reconciliationSheetCopy: Record<
       status: {
         auto: 'مطابقة آلية',
         manual: 'تأكيد يدوي',
+        acceptedDifference: 'مقبول مع فرق',
         amountVariance: 'فرق مبلغ',
         paymentCandidate: 'مجموعة مقترحة للمطابقة',
         rejected: 'اقتراح مرفوض',
@@ -701,6 +714,15 @@ export const reconciliationSheetCopy: Record<
         unmatched: 'غير مطابق',
       },
       reviewedStillOpen: 'تمت مراجعته وما زال غير مطابق',
+      difference: {
+        heading: 'الفروقات التي قبلها المحاسب',
+        count: 'عدد المستندات المقبولة مع فرق',
+        supplierHigher: 'ما يزيد رصيد المورد عن الدفتر',
+        ledgerHigher: 'ما يزيد رصيد الدفتر عن المورد',
+        net: 'الصافي (المورد ناقص الدفتر)',
+        withdrawn: 'تراجع عن قبول الفرق',
+        leftOpen: 'تُرك معلّقًا',
+      },
       unmatched: 'دون مقابل',
       noReference: 'بلا مرجع',
       reference: 'المرجع',
@@ -1364,6 +1386,7 @@ export const reconciliationSheetCopy: Record<
       status: {
         auto: 'Automatic match',
         manual: 'Manual confirmation',
+        acceptedDifference: 'Accepted with a difference',
         amountVariance: 'Amount difference',
         paymentCandidate: 'Suggested group for matching',
         rejected: 'Rejected suggestion',
@@ -1371,6 +1394,15 @@ export const reconciliationSheetCopy: Record<
         unmatched: 'Unmatched',
       },
       reviewedStillOpen: 'Reviewed, still unmatched',
+      difference: {
+        heading: 'Differences the accountant accepted',
+        count: 'Documents accepted with a difference',
+        supplierHigher: 'Raises the supplier balance over the ledger',
+        ledgerHigher: 'Raises the ledger balance over the supplier',
+        net: 'Net (supplier minus ledger)',
+        withdrawn: 'Difference acceptance withdrawn',
+        leftOpen: 'Left open',
+      },
       unmatched: 'Unmatched',
       noReference: 'No reference',
       reference: 'Reference',

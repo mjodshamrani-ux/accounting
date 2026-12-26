@@ -207,8 +207,10 @@ function detailsAsNumber(file: SourceFile, mapping: Mapping): Mapping {
     names.length !== 6 ||
     !statementHeadings.test(names.join(' ')) ||
     mapping.date !== 0 ||
-    mapping.amount !== 3 ||
-    mapping.mode !== 'signed' ||
+    !(
+      (mapping.mode === 'signed' && mapping.amount === 3) ||
+      (mapping.mode === 'split' && mapping.debit === 3 && mapping.credit === 4)
+    ) ||
     headerCellIssues(sheet, mapping.header, 2).length
   )
     return mapping;
@@ -217,7 +219,7 @@ function detailsAsNumber(file: SourceFile, mapping: Mapping): Mapping {
     .filter(
       (row) =>
         row[0]?.trim() &&
-        row[3]?.trim() &&
+        (row[3]?.trim() || (mapping.mode === 'split' && row[4]?.trim())) &&
         !/^\*+[^*]+\*+$/.test(row[1]?.trim() ?? ''),
     );
   return documents.length &&

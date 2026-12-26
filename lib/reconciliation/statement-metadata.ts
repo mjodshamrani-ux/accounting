@@ -2,10 +2,12 @@ import {
   amountMarks,
   applyAmountSide,
   splitAmountCell,
+  splitAmountSide,
 } from './amount-marks.ts';
 import { currencyDisplayConflict } from './scope-labels.ts';
 import { headingCurrencies, markedCurrency } from './header-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
+import { openingColumn, type OpeningBeside } from './opening-balance.ts';
 import {
   parseDate,
   parseMoney,
@@ -21,12 +23,18 @@ export type BalanceRowReference = {
   page?: number;
   column?: number;
   originalValue: string;
-  method?: 'literal' | 'formula-evaluated' | 'mapped-opening';
+  method?:
+    | 'literal'
+    | 'formula-evaluated'
+    | 'mapped-opening'
+    | 'running-opening';
   formula?: string;
   formulaReferences?: string[];
 };
 export type StatementMetadata = {
   openingBalance: number | null;
+  /** Printed under the balance alone, before the lines after it prove it. */
+  openingBeside?: OpeningBeside[];
   closingBalance: number | null;
   periodStart: string;
   periodEnd: string;
@@ -605,8 +613,20 @@ export function extractStatementMetadata(
         const balanceColumns = headers.flatMap((header, col) =>
           balanceHeader.test(normalizeLabel(header)) ? [col] : [],
         );
+        const beside = openingColumn(sheet, mapping, row + 1);
         if (balanceColumns.length === 1 && cells[balanceColumns[0]]?.trim()) {
           balances.opening.push(amount(row, balanceColumns[0]));
+        } else if (beside !== undefined) {
+          const original = cells[beside];
+          const { text, side } = splitAmountSide(original.trim());
+          const { value } = amount(row, beside, false, text);
+          (result.openingBeside ??= []).push({
+            row: row + 1,
+            column: beside,
+            original,
+            value: side === 'credit' ? -value : value,
+            side: !!side,
+          });
         } else if (mapping.mode === 'split') {
           const debit = splitAmountCell(cells[mapping.debit] ?? '')
             ? amount(row, mapping.debit)

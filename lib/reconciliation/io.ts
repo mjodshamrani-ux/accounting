@@ -941,6 +941,7 @@ export async function exportWorkbook(
         supplierId: m.supplierId,
         ledgerId: m.ledgerId,
         note: m.note ?? '',
+        ...(m.accepted ? { accepted: m.accepted } : {}),
       })),
     rejected: result.rejectedPairs,
   });

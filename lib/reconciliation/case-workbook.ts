@@ -1,4 +1,8 @@
 import type ExcelJS from 'exceljs';
+import {
+  ACCEPTED_DIFFERENCE_RULE,
+  acceptedDifferences,
+} from './accepted-difference.ts';
 import { readingStatus } from './reading-issues.ts';
 import type {
   AuditEvent,
@@ -164,6 +168,7 @@ export function addCaseWorksheets(
     [],
     [37, 88],
   );
+  const accepted = acceptedDifferences(result.cases);
   const matchSources = sourceColumns(matched);
   const matches = create(
     'Matches',
@@ -186,6 +191,7 @@ export function addCaseWorksheets(
       'Ledger Source Rows',
       'Match Decision',
       ...matchSources.headers,
+      ...(accepted.count ? ['Accepted Difference'] : []),
     ],
     matched.map((c) => {
       const dates = [...c.supplierMembers, ...c.ledgerMembers].map((t) =>
@@ -218,11 +224,22 @@ export function addCaseWorksheets(
         c.ledgerMembers.length,
         c.reviewerDecision === 'Accepted' ? 'Manual' : 'Auto',
         ...matchSources.values(c),
+        ...(accepted.count
+          ? [
+              c.matchingRule === ACCEPTED_DIFFERENCE_RULE
+                ? major(c.variance)
+                : null,
+            ]
+          : []),
       ];
     }),
     [24, 13, 15, 27, 19, 15, 27, 19, 25, 13, 27, 65, 15, 42, 16, 16, 18],
   );
-  amountColumns(matches, [5, 8]);
+  amountColumns(matches, [
+    5,
+    8,
+    ...(accepted.count ? [18 + matchSources.headers.length] : []),
+  ]);
   shade(matches, matched);
   const reviewSources = sourceColumns(needsReview);
   const reviewRows = create(
@@ -658,6 +675,20 @@ export function addCaseWorksheets(
       result.caseCounts.manualMatches,
     ),
   );
+  if (accepted.count) {
+    field('Accepted Differences', accepted.count);
+    field(
+      'Accepted: Supplier Balance Higher By',
+      major(accepted.supplierHigher),
+      'money',
+    );
+    field(
+      'Accepted: Ledger Balance Higher By',
+      major(accepted.ledgerHigher),
+      'money',
+    );
+    field('Accepted Differences, Net', major(accepted.net), 'money');
+  }
   field(
     'Rejected Candidates',
     formula(

@@ -8,6 +8,7 @@ import {
 } from './core.ts';
 import type { Comparison, Transaction } from './types.ts';
 import { REVIEWED_INVOICE_AGGREGATE_RULE } from './types.ts';
+import { ACCEPTED_DIFFERENCE_RULE } from './accepted-difference.ts';
 import { readingStatus } from './reading-issues.ts';
 import {
   localizedReadErrors,
@@ -208,7 +209,10 @@ function proposalEvidence(result: Comparison, allowPartialExplanation = false) {
       b !== c.ledgerTotal ||
       safeSum([a, -b]) !== c.variance ||
       safeSum([b, -a]) !== c.bridgeEffect ||
-      (c.status === 'Matched' && a !== b)
+      (c.status === 'Matched' &&
+        (c.matchingRule === ACCEPTED_DIFFERENCE_RULE
+          ? a === b || c.reviewerDecision !== 'Accepted'
+          : a !== b))
     )
       failure('أرقام الحالة لا تطابق حركات المصدر الحالية؛ أعد التسوية');
     if (c.matchingRule === REVIEWED_INVOICE_AGGREGATE_RULE || c.reviewedAggregate) {
@@ -292,7 +296,12 @@ export function hasVerifiedExplanationEvidence(result: Comparison): boolean {
       const rows = c.supplierMembers.length + c.ledgerMembers.length;
       if (c.status === 'Matched') {
         counts.matchedSourceRows += rows;
-        if (c.matchingRule === 'MANUAL_REVIEW' || c.matchingRule === REVIEWED_INVOICE_AGGREGATE_RULE) counts.manualMatches++;
+        if (
+          c.matchingRule === 'MANUAL_REVIEW' ||
+          c.matchingRule === ACCEPTED_DIFFERENCE_RULE ||
+          c.matchingRule === REVIEWED_INVOICE_AGGREGATE_RULE
+        )
+          counts.manualMatches++;
         else counts.autoMatchedCases++;
       } else if (c.status === 'Needs Review') {
         counts.needsReviewCases++;

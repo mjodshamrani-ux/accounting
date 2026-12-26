@@ -15,6 +15,8 @@ import {
   PRINTED_DOCUMENT_RULE,
   printedDocumentPairs,
 } from './printed-document.ts';
+import { ACCEPTED_DIFFERENCE_RULE } from './accepted-difference.ts';
+import { SAME_NUMBER_RULE, sameDocumentNumber } from './same-number.ts';
 import { REVIEWED_INVOICE_AGGREGATE_RULE } from './types.ts';
 import { resolveSupplierAggregateAuthority, type SupplierAggregateAuthority } from './invoice-overlap-review.ts';
 import type {
@@ -342,11 +344,13 @@ export function buildReconciliationCases(
     )
       continue;
     add(
-      'EXACT_1_TO_1',
+      m.accepted ? 'AMOUNT_VARIANCE' : 'EXACT_1_TO_1',
       'Matched',
       [byId.get(m.supplierId)!],
       [byId.get(m.ledgerId)!],
-      m.kind === 'manual'
+      m.accepted
+        ? ACCEPTED_DIFFERENCE_RULE
+        : m.kind === 'manual'
         ? 'MANUAL_REVIEW'
         : (m.evidence?.rule ?? 'EXACT_REFERENCE_SIGNED_AMOUNT_UNIQUE_V2'),
       [m.reason],
@@ -1042,6 +1046,47 @@ export function buildReconciliationCases(
       ],
     );
   }
+  // Each book holds this number once. An accountant who searches for it finds
+  // these two rows, so they are shown together whatever the days between them
+  // and whatever their amounts, and never approved.
+  for (const [ref, a] of refA) {
+    const b = refB.get(ref) ?? [];
+    if (
+      a.length !== 1 ||
+      b.length !== 1 ||
+      !free(a) ||
+      !free(b) ||
+      !sameDocumentNumber(a[0], b[0]) ||
+      !readErrors.canMatch([a[0], b[0]]) ||
+      rejectedGroup(a, b)
+    )
+      continue;
+    const s = a[0],
+      l = b[0];
+    add(
+      s.amount === l.amount ? 'AMBIGUOUS_CANDIDATE' : 'AMOUNT_VARIANCE',
+      'Needs Review',
+      a,
+      b,
+      SAME_NUMBER_RULE,
+      [
+        `رقم المستند ${s.reference} وارد مرة واحدة في كل طرف، وفرق التاريخ ${gap(s, l)} يوم. لم تُعتمد المطابقة؛ أكّد أنهما مستند واحد قبل اعتماد الربط.`,
+        ...(s.amount === l.amount
+          ? []
+          : [
+              `فرق المبلغ ${money(safeSum([s.amount, -l.amount]), scope.decimals)} ${scope.currency}. يلزم تفسيره قبل اعتماد الربط.`,
+            ]),
+        ...([s, l].some((t) => excludedIdentities.has(t.reference))
+          ? ['يوجد صف مستبعد يحمل الرقم نفسه؛ راجعه قبل اعتماد الربط.']
+          : []),
+        ...new Set([
+          ...automaticConflicts(s, l),
+          ...(s.referenceEvidenceIssues ?? []),
+          ...(l.referenceEvidenceIssues ?? []),
+        ]),
+      ],
+    );
+  }
   // A review decision rejects an edge; it does not choose a pairing among
   // overlapping edges. Only isolated eligible edges can own a rejected case.
   const eligibleRejections: [Transaction, Transaction][] = [];
@@ -1135,7 +1180,8 @@ export function buildReconciliationCases(
     .filter((c) => c.status === 'Matched')
     .map((c) => {
       const prior =
-        c.classification === 'EXACT_1_TO_1'
+        c.classification === 'EXACT_1_TO_1' ||
+        c.matchingRule === ACCEPTED_DIFFERENCE_RULE
           ? originalMatchesBySupplier.get(c.supplierMembers[0].id)
           : undefined;
       return {

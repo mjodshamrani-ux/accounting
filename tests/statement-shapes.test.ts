@@ -265,6 +265,26 @@ void test('each branch may be totalled by itself', () => {
     ]);
   assert.deepEqual(read(source('250.00')).asked, []);
   assert.deepEqual(read(source('250.01')).asked, [7]);
+  // The sum may stand under the name of the branch alone, or under one line.
+  // No balance is printed here, so nothing but the sum can prove it.
+  const branch = (name: string, sum: string, ...south: string[][]) =>
+    read(
+      file([
+        EN,
+        ['2031-01-15', 'INV-1', '', '400.00', '', ''],
+        ['2031-01-19', 'INV-2', '', '300.00', '', ''],
+        ['', '', 'North', '700.00', '', ''],
+        ...south,
+        ['', '', name, sum, '', ''],
+      ]),
+    ).asked;
+  const third = ['2031-02-13', 'INV-3', '', '200.00', '', ''];
+  const fourth = ['2031-02-17', 'INV-4', '', '50.00', '', ''];
+  assert.deepEqual(branch('South', '250.00', third, fourth), []);
+  assert.deepEqual(branch('South', '250.01', third, fourth), [7]);
+  assert.deepEqual(branch('Subtotal - south', '200.00', third), []);
+  // One line and a name alone may agree by chance.
+  assert.deepEqual(branch('South', '200.00', third), [6]);
 });
 
 const pages = (between: string[][], next = '4600.00') =>
@@ -1298,8 +1318,13 @@ void test('a line the balance does not move with is doubted, and only that line'
   const without = (table: string[][]) => table.filter((_, i) => i !== 3);
   const fallen = read(file(without(long)));
   assert.match(fallen.doubts.join(), /بجانب الصفوف 4 لا يتحرك/);
-  // Two steps are too few to call the third one wrong.
-  assert.deepEqual(read(file(without(chain))).doubts, []);
+  // Of a short one, the first line that begins it from nothing counts as well.
+  const short = without(chain);
+  assert.match(read(file(short)).doubts.join(), /بجانب الصفوف 4 لا يتحرك/);
+  // Without it, two steps are too few to call the third one wrong.
+  const more = (cells: string[], i: number) =>
+    i ? cells.with(5, cells[5].replace(/^/, '1')) : cells;
+  assert.deepEqual(read(file(short.map(more))).doubts, []);
   // An amount in the other column moves the balance the other way.
   const turned = at(3, 3, '').map((cells, i) =>
     i === 3 ? cells.with(4, '4,000.00') : cells,
@@ -1364,7 +1389,8 @@ void test('a running balance is never taken as the amount, whatever its name', (
   const mapping = inferMapping(file(rows));
   assert.deepEqual(
     [mapping.amount, mapping.debit, mapping.credit],
-    [-1, -1, -1],
+    // The two columns it moves by are the movements.
+    [-1, 2, 3],
   );
   // What remains of each invoice is still the amount of an open statement.
   const open = [

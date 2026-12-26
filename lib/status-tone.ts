@@ -58,6 +58,8 @@ export const bankCaseTone = {
 export const supplierCaseTone = {
   auto: 'agreed',
   manual: 'agreed',
+  // The accountant took it; the two amounts still differ.
+  acceptedDifference: 'difference',
   amountVariance: 'difference',
   paymentCandidate: 'suggestion',
   rejected: 'review',

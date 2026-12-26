@@ -931,7 +931,7 @@ export const en: Messages = {
     rowId: ' · Row ID:',
     pdfPage: (n: number) => ` · PDF page: ${n}`,
     candidatesNote:
-      'Up to 50 results from the other file are shown. A transaction listed here is not a match, and a link cannot be confirmed when the amounts differ.',
+      'Up to 50 results from the other file are shown. A transaction listed here is not a match. If the amounts differ, you can accept the document with the difference once you write the reason.',
     searchLabel: 'Search for a counterpart transaction',
     searchPlaceholder:
       'Search the other file by reference, description, or row number',
@@ -941,8 +941,26 @@ export const en: Messages = {
     candidateRow: (n: number) => ` · row ${n}`,
     amountsEqual:
       'The amounts are equal. Confirming the link needs accounting evidence.',
-    amountsDiffer:
-      'The amounts differ, so the two transactions cannot be linked.',
+    amountsDiffer: (difference: string) =>
+      `The amounts differ by ${difference}. You can accept them as one document with this difference once you write the reason.`,
+    cannotLink:
+      'These two transactions cannot be linked: their signs differ, one amount is zero, or the document details conflict.',
+    difference: {
+      heading: 'Amount difference in this document',
+      supplier: 'Supplier',
+      ledger: 'Your ledger',
+      amount: 'Difference',
+      supplierHigher: 'The supplier balance is higher by this difference.',
+      ledgerHigher: 'Your ledger balance is higher by this difference.',
+      accept: 'Accept with the difference',
+      leave: 'Leave it open',
+      withdraw: 'Withdraw the acceptance',
+      yours:
+        'The decision is yours, by the supplier and your company’s policy. A reason is optional.',
+      acceptedNote: 'The accountant accepted the difference as shown.',
+      leftNote: 'The accountant left the difference open.',
+      withdrawnNote: 'The accountant withdrew the acceptance.',
+    },
     noteLabel: 'Reason for the decision',
     notePlaceholder:
       'Record the evidence for the link, or the reason for the review or unlink',
@@ -952,7 +970,7 @@ export const en: Messages = {
     // What the decisions wait for once the reason is written (UX-3).
     hint: {
       link: (review: string, link: string) =>
-        `“${review}” is open; “${link}” waits for a counterpart transaction with the same amount.`,
+        `“${review}” is open; “${link}” waits for a counterpart transaction.`,
       both: (link: string, review: string) =>
         `“${link}” and “${review}” are open.`,
     },
@@ -1672,6 +1690,7 @@ export const en: Messages = {
       status: {
         auto: 'Automatic match',
         manual: 'Manual confirmation',
+        acceptedDifference: 'Accepted with a difference',
         amountVariance: 'Amount difference',
         paymentCandidate: 'Suggested group for matching',
         rejected: 'Rejected suggestion',
@@ -1680,6 +1699,15 @@ export const en: Messages = {
       },
       caseDetails: 'Case details',
       reviewedStillOpen: 'Reviewed, still unmatched',
+      leftOpen: 'Left open by the accountant',
+      differences: {
+        heading: 'Differences you accepted',
+        count: (n: number) => `Documents: ${n}`,
+        supplierHigher: 'Raises the supplier balance over your ledger',
+        ledgerHigher: 'Raises your ledger balance over the supplier',
+        net: 'Net (supplier minus your ledger)',
+        note: 'These amounts are still in the difference between the balances. Accepting them is your decision and does not prove what caused them.',
+      },
       empty: 'There are no transactions in this list.',
       cases: (cases: number) => `Cases: ${cases}`,
       prepareWorkpaper: 'Prepare the workpaper',

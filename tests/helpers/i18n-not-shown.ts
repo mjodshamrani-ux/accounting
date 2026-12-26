@@ -42,6 +42,9 @@ export const NOT_SHOWN: Record<string, string[]> = {
   // Headings the engine looks for when it reads a statement. They describe the
   // source file, not the interface, and must match Arabic documents.
   sourceVocabulary: [
+    // What was charged and what was paid, as columns of a statement.
+    '^(?:amount|invoice amount|amount invoiced|amount charged|invoices?|invoiced|charges?|billed|المبلغ|مبلغ الفاتورة|الفواتير|فواتير|المطالبات|المستحق|مستحق له)${…}$',
+    '^(?:payments?|paid|paid amount|payment amount|amount paid|amount received|payments? received|payments?/credits?|receipts?|received|المدفوع|المدفوعات|مدفوعات|المسدد|المبلغ المسدد|المبلغ المدفوع|السداد|سداد|السدادات|الدفعات|دفعات|المقبوضات|مسدد له)${…}$',
     'المورد',
     'اسم المورد',
     'العميل',

@@ -5,6 +5,8 @@ import {
   parseMoney,
   structuralSummaryLabel,
 } from './core.ts';
+import { withConfirmedDays } from './confirmed-readings.ts';
+import { chargeColumns } from './charge-columns.ts';
 import { amountMarks, applyAmountSide, splitAmountCell } from './amount-marks.ts';
 import { provenNonMovements } from './non-movement.ts';
 import { MAX_ROWS } from './types.ts';
@@ -32,7 +34,7 @@ const closingLabel =
  * not change the mapping, approve the PDF extraction, or exclude source rows.
  */
 export function inferStatementDirection(
-  file: SourceFile,
+  source: SourceFile,
   mapping: Mapping,
   decimals = 2,
 ): StatementDirection | undefined {
@@ -43,6 +45,7 @@ export function inferStatementDirection(
     !['ymd', 'dmy', 'mdy'].includes(mapping.dateFormat)
   )
     return;
+  const file = withConfirmedDays(source, mapping, decimals);
   const sheet = file.sheets[mapping.sheet];
   if (
     !sheet ||
@@ -59,6 +62,27 @@ export function inferStatementDirection(
       ? [mapping.debit, mapping.credit]
       : [mapping.amount, ...(marks.column < 0 ? [] : [marks.column])];
   const headers = headerLabels(sheet, mapping.header);
+  // What was charged raises what is owed and what was paid lowers it: the names
+  // say so, and the printed balance moves that way on every line.
+  const pair =
+    mapping.mode === 'split'
+      ? chargeColumns(sheet, mapping.header, headers)
+      : undefined;
+  if (
+    pair?.proven &&
+    pair.charges[0] === mapping.debit &&
+    pair.payments[0] === mapping.credit &&
+    !sheet.hiddenRows.includes(mapping.header + 1) &&
+    ![mapping.debit, mapping.credit, pair.proven.balance].some(
+      (column) => headerCellIssues(sheet, mapping.header, column).length,
+    )
+  )
+    return {
+      multiplier: 1,
+      balanceColumn: pair.proven.balance,
+      checkedRows: pair.proven.steps,
+      reason: `اتجاه المبالغ متحقق من العناوين ومن الرصيد (${pair.proven.steps} حركة): عمود «${headers[mapping.debit].trim()}» يزيد الرصيد، وعمود «${headers[mapping.credit].trim()}» ينقصه.`,
+    };
   const candidates = headers.flatMap((header, column) =>
     headerMatches(balanceHeader, header) ? [column] : [],
   );

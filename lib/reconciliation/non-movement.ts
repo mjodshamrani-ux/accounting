@@ -5,7 +5,7 @@ import {
   splitAmountCurrency,
   splitAmountSide,
 } from './amount-marks.ts';
-import { balanceColumns } from './balance-column.ts';
+import { balanceColumns, balanceSides } from './balance-column.ts';
 import {
   latinDigits,
   parseDate,
@@ -33,7 +33,7 @@ const ledgerName = (value: string): string =>
 /** The words of a balance brought forward, alone or with the period they name:
  * «رصيد مرحّل من مارس», "Balance Before : 01-10-2026". */
 const openingWords =
-  /^\**(?:(?:opening|beginning|previous) balance|balance (?:b\/f|brought forward|forward|before|carry ?forward)|(?:ال)?رصيد (?:ال)?(?:افتتاحي|سابق|مرحل|منقول|مدور|اول المد[ةه]|ما قبله))(?=$|[\s:：*(])/i;
+  /^\**(?:(?:opening|beginning|starting|previous) bal(?:ance)?|balance (?:b\/f|brought forward|forward|before|carry ?forward)|brought forward|(?:ال)?رصيد (?:ال)?(?:افتتاحي|سابق|مرحل|منقول|مدور|ما قبله|(?:في )?(?:اول|بداي[ةه]) (?:المد[ةه]|الفتر[ةه]|السن[ةه]|العام|الشهر)))(?=$|[\s:：*(.])/i;
 export const saysOpening = (value: string): boolean =>
   openingWords.test(ledgerName(value));
 export const saysClosing = (value: string): boolean =>
@@ -41,10 +41,35 @@ export const saysClosing = (value: string): boolean =>
 /** What a program writes where the opening balance has no document. */
 const openingNumber =
   /^(?:[-–—*.\s]*|0+|(?:op(?:e?n|b|ening)?|ob|b\/?f|افتتاحي)(?:[-/ .#]?\d{1,8})?)$/i;
+/** The same said by the document number alone. */
+const openingCode =
+  /^(?:op(?:e?n|b|ening)?|ob|b\/?f|افتتاحي)(?:[-/ .#]?(\d{1,8}))?$/i;
+/** With a number it may be one of a series of documents. */
+export const openingSeries = (value = ''): boolean =>
+  !!openingCode.exec(plainArabic(value))?.[1];
+/** Whether a line says that it is the balance brought forward. */
+export const opensLine = (cells: readonly string[], mapping: Mapping) =>
+  cells.some(saysOpening) ||
+  (openingCode.test(plainArabic(cells[mapping.reference] ?? '')) &&
+    !openingSeries(cells[mapping.reference]));
 /** What a program prints between two pages of one account. A name is not among
  * them: it may begin another party's lines. */
 const pageWords =
   /^(?:balance (?:as (?:on|of|at)|before|b\/f|c\/f|brought forward|carried forward)|(?:ال)?رصيد (?:ال)?(?:افتتاحي|سابق|مرحل|منقول|مدور|ختامي|في|حتي|حتى|كما في)|(?:amount|total) in words|المبلغ (?:كتابة|بالحروف)|فقط |(?:from|to|print|printed|statement) (?:date|on)|(?:من|الى|إلى) تاريخ|page |صفحة )|\band \p{Nd}{1,3}\/100\b|\bonly\.?$|لا غير\.?$/iu;
+const rateName =
+  /سعر|صرف|معدل|مبلغ|قيمة|ضريب|\b(?:rate|amount|amt|value|vat|tax|fc|usd|eur)\b/i;
+/** The name of an age: "31-60", "+90 يوم", "Over 120 days". */
+const ageBand =
+  /^(?:(?:over|above|more than|(?:[اأ]كثر|[اأ]كبر) من|فوق|من)\s+|[<>+]\s*)?\d{1,3}(?:\s*(?:[-–]|to|[اإ]لى|حتى)\s*\d{1,3})?\s*\+?(?:\s*(?:days?|يوم(?:[اًا]*)?|[أا]يام))?$/i;
+const saysAge = (value: string) => {
+  const text = latinDigits(value).trim();
+  return ageBand.test(text) && !/^\d+$/.test(text);
+};
+/** A remark that calls itself one is no party's name. */
+const noteWords =
+  /^(?:(?:(?:ال)?ملاحظ(?:[ةه]|ات)|تنبيه|تنويه|(?:ال)?مرفق(?:ات)?|notes?|remarks?|n\.?b\.?|attach(?:ed|ments?)|enclosed)(?=\s*(?:[:：-]|$))|مرفق طي[ةه]|يرجى |الرجاء |please )/i;
+/** A branch of the same party. The balance says whether it is. */
+const branchWords = /^(?:(?:ال)?فرع|branch)(?=$|[\s:：#-])/i;
 /** Words that state an amount: with its fraction, its thousands apart, or
  * beside a currency. A day is not one. */
 const statesSum = (value: string) =>
@@ -53,6 +78,10 @@ const statesSum = (value: string) =>
   );
 export const totalWords =
   /^(?:total|sub ?total|grand total|sum|الإجمالي|الاجمالي|إجمالي|اجمالي|المجموع|مجموع)(?=$|[\s:：-])/i;
+
+/** The proof of a balance brought forward that is printed like a line. */
+export const broughtForward =
+  'رصيد افتتاحي مثبت حسابيًا: هو الرصيد المكتوب بجانبه، ومنه تبدأ أول حركة.';
 
 /** Rows proven not to be movements, with the proof shown for each. */
 export function provenNonMovements(
@@ -135,13 +164,25 @@ export function provenNonMovements(
   const size = (value: bigint) => (value < 0n ? -value : value);
   const net = (values: bigint[]) =>
     values.length > 1 ? values[0] - values[1] : values[0];
-  const balances = balanceColumns(headers, columns);
+  const single = balanceColumns(headers, columns);
+  const sides = single.length === 1 ? [] : balanceSides(headers);
+  const balances = sides.length ? sides : single;
+  /** Two balances that are not two sides of one: which of them runs is unknown. */
+  const known = balances.length === 1 || sides.length > 0;
+  /** Where the balance stands on a line: one of its two sides is blank. */
+  const standing = (row: string[]): number => {
+    if (!known) return -1;
+    if (!sides.length) return balances[0];
+    const filled = sides.filter((column) =>
+      /[1-9]/.test(latinDigits(cell(row, column))),
+    );
+    return filled.length > 1 ? -1 : (filled[0] ?? sides[0]);
+  };
   /** Whether a figure stands in the balance column; a sentence across merged
    * cells reaches it too. */
   const beside = ({ row }: Line) =>
-    balances.length === 1 &&
-    digits.test(cell(row, balances[0])) &&
-    !/\p{L}{3}/u.test(splitAmountSide(cell(row, balances[0])).text);
+    digits.test(cell(row, standing(row))) &&
+    !/\p{L}{3}/u.test(splitAmountSide(cell(row, standing(row))).text);
   /** The one running balance beside a line, without its sign: a program may
    * print it as "677.82-", "(677.82)" or "677.82 Cr". It is only ever compared
    * with the amounts, and a wrong one agrees with none of them; so a formula
@@ -149,8 +190,9 @@ export function provenNonMovements(
   const balanceOf = (line: Line): bigint | undefined => {
     if (!beside(line)) return;
     const { row, rn } = line;
-    const text = cell(row, balances[0]);
-    const native = sheet.numericCells?.[`${rn}:${balances[0] + 1}`]?.value;
+    const at = standing(row);
+    const text = cell(row, at);
+    const native = sheet.numericCells?.[`${rn}:${at + 1}`]?.value;
     if (typeof native === 'number') {
       const units = native * 10 ** decimals;
       const whole = Math.round(units);
@@ -159,7 +201,7 @@ export function provenNonMovements(
         : undefined;
     }
     try {
-      return size(BigInt(read(rn, balances[0], splitAmountSide(text).text)));
+      return size(BigInt(read(rn, at, splitAmountSide(text).text)));
     } catch {
       return;
     }
@@ -204,7 +246,7 @@ export function provenNonMovements(
   let opened = zero;
   const lead = lines.findIndex((line) => line.amounts || beside(line));
   const tail = lines.findLastIndex(
-    (line) => (line.amounts || beside(line)) && line.row.some(saysOpening),
+    (line) => (line.amounts || beside(line)) && opensLine(line.row, mapping),
   );
   const moves = (line: Line) =>
     line.movement && line.amounts!.some((value) => value !== 0n);
@@ -213,11 +255,13 @@ export function provenNonMovements(
   const newer = lines.slice(tail + 1).some(moves)
     ? []
     : lines.slice(0, Math.max(tail, 0)).filter(moves);
-  const downward =
-    newer.length > 1 &&
-    newer.slice(1).every((line, i) => {
-      const from = balanceOf(line);
-      return from !== undefined && follows(from, newer[i]);
+  // Some programs print it above them all the same.
+  const under = lines.slice(lead + 1).filter(moves);
+  const downward = (from: readonly Line[]) =>
+    from.length > 1 &&
+    from.slice(1).every((line, i) => {
+      const balance = balanceOf(line);
+      return balance !== undefined && follows(balance, from[i]);
     });
   /** Whether the first balance printed from that line on is the one brought
    * forward, moved by all the lines up to it: some print one for each day. */
@@ -232,18 +276,21 @@ export function provenNonMovements(
     return size(from + moved) === to || size(from - moved) === to;
   };
   const openings: [Line | undefined, Line | undefined][] = [
-    [lines[lead], lines.slice(lead + 1).find(moves)],
-    [downward ? lines[tail] : undefined, newer.at(-1)],
+    [lines[lead], under[0]],
+    [downward(newer) ? lines[tail] : undefined, newer.at(-1)],
+    [downward(under) ? lines[lead] : undefined, under.at(-1)],
   ];
   for (const [start, next] of openings) {
     if (!start || proven.size || !clean(start)) continue;
     const brought = balanceOf(start);
-    const named = start.row.findIndex(
+    const words = start.row.findIndex(
       (value, column) =>
         !columns.includes(column) &&
         !balances.includes(column) &&
         saysOpening(value),
     );
+    const named =
+      words < 0 && opensLine(start.row, mapping) ? mapping.reference : words;
     // Without a figure of its own, a remark beside it changes nothing.
     const still = !start.amounts || net(start.amounts) === 0n;
     const plain = start.row.every((value, column) => {
@@ -257,7 +304,11 @@ export function provenNonMovements(
         saysOpening(text) ||
         openingNumber.test(text) ||
         (column !== mapping.reference &&
-          ((still && /\p{L}/u.test(text)) ||
+          ((still &&
+            (/\p{L}/u.test(text) ||
+              // The rate, or the balance in another currency.
+              (/^\d[\d,]*(?:\.\d+)?$/.test(text) &&
+                rateName.test(plainArabic(headers[column] ?? ''))))) ||
             /^(?:\d{1,3}|0+[.,]0+)$/.test(text) ||
             /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(text)))
       );
@@ -276,10 +327,7 @@ export function provenNonMovements(
     ) {
       start.movement = false;
       if (start.amounts) opened = start.amounts;
-      proven.set(
-        start.rn,
-        'رصيد افتتاحي مثبت حسابيًا: هو الرصيد المكتوب بجانبه، ومنه تبدأ أول حركة.',
-      );
+      proven.set(start.rn, broughtForward);
     }
   }
   // Tally prints the opening and the closing balance as lines of the ledger, on
@@ -324,8 +372,8 @@ export function provenNonMovements(
       (line) =>
         !line.amounts ||
         !clean(line) ||
-        balances.length !== 1 ||
-        !!cell(line.row, balances[0]) ||
+        !known ||
+        balances.some((column) => !!cell(line.row, column)) ||
         !['', number].includes(cell(line.row, mapping.reference)) ||
         !['', day].includes(cell(line.row, mapping.date)),
     );
@@ -353,7 +401,7 @@ export function provenNonMovements(
   /** A line that carries no day, no document and no figure: words alone, once
    * or across merged cells. "Balance As On 31-10-2026", the amount in words,
    * the page heading printed again. The balance beside it is told apart. */
-  const wordsOnly = ({ row, rn }: Line): boolean => {
+  const wordsOnly = ({ row, rn }: Line, zeros = false): boolean => {
     if (
       hidden.has(rn) ||
       !whole(rn) ||
@@ -370,11 +418,23 @@ export function provenNonMovements(
       !digits.test(text(column)) ||
       spread(column) ||
       /^[\p{L} ./]*:/u.test(text(column));
-    if (columns.some((column) => digits.test(text(column)) && !spread(column)))
+    const nothing = (column: number) =>
+      zeros && columns.includes(column) && /^[0.,]+$/.test(text(column));
+    if (
+      columns.some(
+        (column) =>
+          digits.test(text(column)) && !nothing(column) && !spread(column),
+      )
+    )
       return false;
     if (mapping.reference >= 0 && !says(mapping.reference)) return false;
     return row.every((value, column) => {
-      if (!value.trim() || balances.includes(column) || !digits.test(value))
+      if (
+        !value.trim() ||
+        balances.includes(column) ||
+        !digits.test(value) ||
+        nothing(column)
+      )
         return true;
       if (column === mapping.date)
         try {
@@ -391,7 +451,16 @@ export function provenNonMovements(
   const totals = new Set<number>();
   lines.forEach((line, at) => {
     const prior = lines.slice(0, at).findLast(({ movement }) => movement);
-    if (!line.movement || !prior || !clean(line)) return;
+    const numberless = openingNumber.test(cell(line.row, mapping.reference));
+    const named = totalWords.test(
+      normalizeHeaderLabel(cell(line.row, mapping.reference)),
+    );
+    const undated =
+      !!line.amounts &&
+      !cell(line.row, mapping.date) &&
+      (numberless ||
+        (named && !digits.test(cell(line.row, mapping.reference))));
+    if ((!line.movement && !undated) || !prior || !clean(line)) return;
     const words = line.row.filter(
       (value, column) =>
         column !== mapping.date && totalWords.test(normalizeHeaderLabel(value)),
@@ -407,7 +476,6 @@ export function provenNonMovements(
     const summed =
       run.length > 1 &&
       (same(line.amounts!, sum) || same(line.amounts!, add(sum, opened)));
-    const numberless = openingNumber.test(cell(line.row, mapping.reference));
     const stays = balanceOf(line);
     // With a document number of its own, a balance that stands still is not
     // enough: the accountant may have left it uncounted.
@@ -500,12 +568,30 @@ export function provenNonMovements(
   const headingAgain = ({ row }: Line) =>
     !digits.test(row.join(' ')) &&
     namesField('date', cell(row, mapping.date)) &&
-    columns.every((column, i) =>
-      namesField(
-        columns.length < 2 ? 'amount' : i ? 'credit' : 'debit',
-        cell(row, column),
-      ),
+    columns.every(
+      (column, i) =>
+        namesField(
+          columns.length < 2 ? 'amount' : i ? 'credit' : 'debit',
+          cell(row, column),
+        ) ||
+        (!!cell(row, column) &&
+          normalizeHeaderLabel(cell(row, column)) ===
+            normalizeHeaderLabel(headers[column])),
     );
+  /** Nothing begins at a line where the balance goes on, to the halala, from
+   * the movement before it to the one after it. */
+  const goesOn = (line: Line, at: number): boolean => {
+    const from = lines.slice(0, at).findLast(({ movement }) => movement);
+    const next = lines.slice(at + 1).find(({ movement }) => movement);
+    const balance = from && balanceOf(from);
+    return !!balance && !!next && follows(balance, next);
+  };
+  /** A branch of the same party. Any other name may be another party's, even
+   * where one balance runs over both. */
+  const within = (line: Line, at: number) =>
+    heading(line) &&
+    branchWords.test(plainArabic(once(line.row))) &&
+    goesOn(line, at);
   const ofThePage = (line: Line) =>
     !/\p{L}/u.test(once(line.row)) ||
     headingAgain(line) ||
@@ -520,7 +606,8 @@ export function provenNonMovements(
       .slice(at + 1, at + 8)
       .some(({ row }) => repeatsHeaderRow(row, headers));
   const headings = lines.filter(
-    (line, at) => at < last && heading(line) && !reprinted(line, at),
+    (line, at) =>
+      at < last && heading(line) && !reprinted(line, at) && !within(line, at),
   );
 
   // One heading may name the party. A second one, before or among the
@@ -534,6 +621,70 @@ export function provenNonMovements(
     ...headings.filter((line) => line.rn > lines[first].rn),
   ];
   const movements = lines.filter((line) => line.movement).length;
+  /** The one amount column added up as printed, whatever way each line goes. */
+  const gross = lines.reduce(
+    (sum, line) => sum + (line.movement ? size(line.amounts![0]) : 0n),
+    0n,
+  );
+  // Under the table many programs part what is owed by its age, in one line or
+  // under a line of ages. The figures prove it: they add up to the last balance.
+  const aged = 'أعمار المستحق مثبتة حسابيًا: مجموعها يساوي آخر رصيد.';
+  const owed = balanceOf(lines[last]) ?? size(net(add(all, opened)));
+  lines.forEach((line, at) => {
+    if (at <= last || proven.has(line.rn)) return;
+    const ages = ({ row }: Line) => row.filter(saysAge).length;
+    // One text for them all: "0-30 days: 500.00 | over 30 days: 0.00".
+    const text = latinDigits(once(line.row));
+    const inText = [...text.matchAll(/\d[\d,]*\.\d{2}(?!\d)/g)].map(
+      ([value]) => BigInt(value.replace(/\D/g, '')) * 10n ** BigInt(decimals),
+    );
+    if (
+      owed &&
+      new Set(line.row.filter((value) => value.trim())).size === 1 &&
+      !hidden.has(line.rn) &&
+      whole(line.rn) &&
+      inText.length > 1 &&
+      (text.match(/\d{1,3}\s*\+?\s*(?:days?|يوم)/gi) ?? []).length > 1 &&
+      inText.reduce((so, value) => so + value, 0n) === owed * 100n
+    ) {
+      proven.set(line.rn, aged);
+      return;
+    }
+    const rest = lines.slice(at);
+    const single = rest.findIndex((each) => ages(each) !== 1);
+    const list = single < 0 ? rest : rest.slice(0, single);
+    const next = lines[at + 1];
+    if (ages(line) < 2 && list.length < 2) return;
+    const stated = ({ row, rn }: Line): bigint[] =>
+      row.flatMap((value, column) => {
+        if (!digits.test(value) || saysAge(value)) return [];
+        try {
+          return [BigInt(read(rn, column, value.trim()))];
+        } catch {
+          return [];
+        }
+      });
+    const own = list.length > 1 ? list.flatMap(stated) : stated(line);
+    const used =
+      list.length > 1 ? list : own.length || !next ? [line] : [line, next];
+    const parts = own.length || !next ? own : stated(next);
+    const sum = parts.reduce((so, value) => so + value, 0n);
+    if (
+      owed &&
+      parts.length > 1 &&
+      used.every(({ rn }) => !hidden.has(rn) && whole(rn)) &&
+      (sum === owed || (sum === 2n * owed && parts.includes(owed)))
+    )
+      // Their own heading stands above them: "Ages | Period | Amount".
+      for (const each of [
+        ...lines
+          .slice(last + 1, at)
+          .slice(-1)
+          .filter(({ row, rn }) => !digits.test(row.join(' ')) && whole(rn)),
+        ...used,
+      ])
+        proven.set(each.rn, aged);
+  });
   let before = zero;
   let count = 0;
   // Since the last total: a report can total each branch by itself.
@@ -559,9 +710,22 @@ export function provenNonMovements(
       !whole(rn)
     )
       return;
+    if (
+      noteWords.test(plainArabic(once(row))) &&
+      wordsOnly(line) &&
+      !beside(line)
+    ) {
+      proven.set(rn, `ملاحظة بلا تاريخ ولا مرجع ولا مبلغ: «${once(row)}».`);
+      return;
+    }
     // Nothing was lost at a line without a figure when the balance beside the
     // movement after it follows, to the halala, from the one before it.
-    if (at < last && ofThePage(line) && wordsOnly(line)) {
+    if (
+      at < last &&
+      (ofThePage(line) || within(line, at)) &&
+      // Beside the balance itself, amounts of zero say that nothing moved.
+      wordsOnly(line, beside(line))
+    ) {
       const prior = lines.slice(0, at).findLast(({ movement }) => movement);
       const next = lines.slice(at + 1).find(({ movement }) => movement)!;
       const from = prior && balanceOf(prior);
@@ -624,7 +788,12 @@ export function provenNonMovements(
         proven.set(rn, 'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.');
       return;
     }
-    if (digits.test(cell(row, mapping.date)) || cell(row, mapping.reference))
+    // The name of a total may stand where a document number belongs.
+    if (
+      digits.test(cell(row, mapping.date)) ||
+      (named &&
+        (digits.test(named) || !totalWords.test(normalizeHeaderLabel(named))))
+    )
       return;
     if (at > last && !digits.test(row.join(' '))) {
       proven.set(rn, 'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.');
@@ -653,6 +822,19 @@ export function provenNonMovements(
       proven.set(rn, 'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.');
       part = zero;
       parts = 0;
+      return;
+    }
+    // The accountant subtracted the payments; the file added every figure up.
+    if (
+      marks.ways &&
+      several(movements) &&
+      labels.some((label) => totalWords.test(label)) &&
+      line.amounts?.[0] === gross
+    ) {
+      proven.set(
+        rn,
+        'مجموع مثبت حسابيًا: يساوي مجموع المبالغ كما كُتبت، قبل طرح السداد.',
+      );
       return;
     }
     if (at < last) return;

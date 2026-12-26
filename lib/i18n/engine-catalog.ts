@@ -343,6 +343,10 @@ export const engineCatalog: Record<string, string> = {
     'Counterpart identified by reference {0} and date; amount difference {1} {2}. The difference must be explained, with supporting documents attached. No match was approved.',
   'رقم المستند ${…} مكتوب في الطرفين بصيغتين مختلفتين: ${…} / ${…}. لا يحمله صف آخر مقروء في أي طرف. فرق التاريخ ${…} يوم. لم تُعتمد المطابقة؛ أكّد أنهما المستند نفسه.':
     'Both sides carry document number {0}, written differently: {1} / {2}. No other row that was read carries it on either side. The date difference in days is {3}. The match was not approved; confirm that they are the same document.',
+  'رقم المستند ${…} وارد مرة واحدة في كل طرف، وفرق التاريخ ${…} يوم. لم تُعتمد المطابقة؛ أكّد أنهما مستند واحد قبل اعتماد الربط.':
+    'Document number {0} appears once on each side, and the date difference in days is {1}. The match was not approved; confirm that they are one document before approving the link.',
+  'يوجد صف مستبعد يحمل الرقم نفسه؛ راجعه قبل اعتماد الربط.':
+    'An excluded row carries the same number; review it before approving the link.',
   'فرق المبلغ ${…} ${…}. يلزم تفسيره قبل اعتماد الربط.':
     'Amount difference {0} {1}. It must be explained before the link is approved.',
   'اقتراح ربط دفعة: المبلغ بإشارته ${…} ${…} فريد بين الحركات في كل طرف، ونوع المستند دفعة (Payment) في الطرفين، وفارق التاريخ ${…} يوم.':
@@ -478,6 +482,8 @@ export const engineCatalog: Record<string, string> = {
     'Items of the document in row {0}: they add up to its amount, and the running balance does not move with them.',
   'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.':
     'Total proven by arithmetic: it equals the sum of the movements read.',
+  'مجموع مثبت حسابيًا: يساوي مجموع المبالغ كما كُتبت، قبل طرح السداد.':
+    'Total proven by arithmetic: it equals the sum of the amounts as printed, before payments are subtracted.',
   'سطر موازنة مثبت حسابيًا: جانباه يساويان الجانب الأكبر من الحركات.':
     'Balancing line proven by arithmetic: both sides equal the larger side of the movements.',
   'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.':
@@ -498,8 +504,12 @@ export const engineCatalog: Record<string, string> = {
     'The balance written beside rows {0} does not move by their amount, as it does with the other rows. The amount may not be counted in the balance, a line may be missing before it, or the file may hold a mistake. Check them.',
   'الصفوف ${…} مكتوبة بعد آخر رصيد في الكشف، ولها مبلغ بلا رصيد بجانبها، وقُرئت كحركات. إن كانت ملاحظة أو لم تُقيّد بعد فاستبعدها.':
     'Rows {0} are written after the last balance of the statement, with an amount and no balance beside them, and were read as movements. If they are a note or not posted yet, exclude them.',
+  'الصفوف ${…} قُرئ مبلغها صفرًا، وبجانبها أرقام في العمود «${…}» لم تُقرأ. راجع اختيار أعمدة المبالغ.':
+    'Rows {0} were read with an amount of zero, and the column “{1}” beside them holds figures that were not read. Check the choice of the amount columns.',
   'الصفوف ${…} مكتوبة تحت سطر المجموع، وقُرئت كحركات. إن كانت ملاحظة أو لم تُقيّد بعد فاستبعدها.':
     'Rows {0} are written below the total line, and were read as movements. If they are a note or not posted yet, exclude them.',
+  'رقم المستند «${…}» في الصف ${…} يشبه رمز رصيد افتتاحي، وقُرئ الصف حركة. إن كان رصيدًا فاستبعده.':
+    'The document number “{0}” in row {1} looks like the code of an opening balance, and the row was read as a movement. If it is a balance, exclude it.',
   'الصفوف ${…} مكتوب فيها رصيد ختامي أو مستحق، وقُرئت كحركات لأن الحساب لم يثبت غير ذلك. إن كانت أرصدة فاستبعدها.':
     'Rows {0} say closing balance or balance due, and were read as movements because the arithmetic did not prove otherwise. If they are balances, exclude them.',
   'رصيد مثبت حسابيًا: الافتتاحي والختامي مكتوبان كسطرين، وبهما يتساوى مجموع المدين ومجموع الدائن.':
@@ -510,6 +520,30 @@ export const engineCatalog: Record<string, string> = {
     'A line with no date and no amount, and the running balance is unbroken from before it to after it.',
   'مجموع مثبت حسابيًا: له مبلغ ولا يتحرك معه الرصيد الجاري.':
     'Total proven by arithmetic: it has an amount, and the running balance does not move with it.',
+  'ملاحظة بلا تاريخ ولا مرجع ولا مبلغ: «${…}».':
+    'A note without a date, a reference or an amount: "{0}".',
+  'الصفوف ${…} فوق صف العناوين ولها تاريخ ومبلغ، فلم تُقرأ. إن كانت حركات فاختر صف العناوين الذي فوقها.':
+    'Rows {0} are above the heading row and have a date and an amount, so they were not read. If they are movements, choose the heading row above them.',
+  'أعمدة المبالغ «${…}» عُرفت من حركة الرصيد، لا من عناوينها. تأكد أنها هي.':
+    'The amount columns "{0}" were recognised from the movement of the balance, not from their headings. Check that they are the right ones.',
+  'بجانب عمود المبلغ المختار «${…}» عمود آخر «${…}» بأرقام مختلفة، ولا يبيّن الملف أيهما الذي يُحسب في الرصيد. تأكد من اختيارك.':
+    'Beside the chosen amount column "{0}" there is another, "{1}", with different figures, and the file does not say which of them counts in the balance. Check your choice.',
+  'الرصيد يتحرك أيضًا بالعمود «${…}» في الصفوف ${…}، ولم يُقرأ مع مبالغها. إن كان خصمًا أو ضريبة مستقطعة من الحساب فأضفه إلى المبلغ في الملف ثم أعد رفعه.':
+    'The balance also moves by the column "{0}" in rows {1}, which was not read with their amounts. If it is a discount or a tax withheld from the account, add it to the amount in the file and upload it again.',
+  'في العمود «${…}» أرقام بجانب الصفوف ${…}، ولا يبيّن الملف هل هي محسوبة في مبالغها. إن كانت تنقص الحساب فوق المبلغ فأضفها إليه في الملف ثم أعد رفعه.':
+    'The column "{0}" has figures beside rows {1}, and the file does not say whether their amounts count them. If they lower the account on top of the amount, add them to it in the file and upload it again.',
+  'الرصيد ينقص بمبالغ الصفوف ${…} وهي مكتوبة موجبة، ولا يبيّن الملف هل الصف ${…} يزيده أو ينقصه. إن كان يزيده فضع سالبًا أمام المبالغ التي تنقصه ثم أعد رفع الملف.':
+    'The balance goes down by the amounts in rows {0}, which are written as positive, and the file does not say whether row {1} raises it or lowers it. If it raises it, put a minus before the amounts that lower it, then upload the file again.',
+  'المجموع المكتوب في الصف ${…} لا يساوي مجموع ما قُرئ في العمود «${…}». قد يكون في الكشف سطر ناقص أو مبلغ مكتوب خطأ، فراجعه.':
+    'The total written in row {0} is not the sum of what was read in the column "{1}". A line may be missing from the statement or an amount typed wrongly, so check it.',
+  'عمود الرصيد «${…}» لا يتحرك بمقدار المبالغ المقروءة، فلا يثبتها. راجع اختيار أعمدة المبالغ، وهل السداد مكتوب بالسالب.':
+    'The balance column "{0}" does not move by the amounts read, so it does not prove them. Check the choice of amount columns, and whether payments are written with a minus.',
+  'الصفوف ${…} قد تكون سدادًا أو إشعارات، من وصفها أو رقمها، ومبالغها موجبة مثل الفواتير، فقُرئت كأنها تزيد المستحق. إن كانت تنقصه فضع سالبًا أمامها في الملف ثم أعد رفعه.':
+    'Rows {0} may be payments or credit notes, by their description or number. Their amounts are positive like the invoices, so they were read as raising what is owed. If they lower it, put a minus before them in the file and upload it again.',
+  'أعمار المستحق مثبتة حسابيًا: مجموعها يساوي آخر رصيد.':
+    'Ages of what is owed, proven by arithmetic: they add up to the last balance.',
+  'بجانب عمود المبلغ المختار عمودان «${…}» و«${…}» يفصلان بين ما يزيد الرصيد وما ينقصه، والصفوف ${…} قُرئت بعكس ما فيهما. راجع اختيار أعمدة المبالغ.':
+    'Beside the chosen amount column, "{0}" and "{1}" separate what raises the balance from what lowers it, and rows {2} were read the opposite way. Check the choice of amount columns.',
   'رصيد ختامي مثبت حسابيًا: يساوي الرصيد الجاري بعد آخر حركة.':
     'Closing balance proven by arithmetic: it equals the running balance after the last movement.',
   'أكثر من عمود يحدد المدين والدائن: «${…}» و«${…}». أبقِ العمود الذي يخص المبلغ وحده.':
@@ -563,6 +597,10 @@ export const engineCatalog: Record<string, string> = {
     'The manual match could not be approved. The amounts must be equal and the transactions unused, and a reason for the decision must be written.',
   'تعارض صريح في أدلة المستند يمنع اعتماد هذا الربط يدويًا. صحح المصدر أو تفسيره وأعد القراءة قبل اتخاذ القرار.':
     'An explicit conflict in the document evidence prevents approving this link manually. Correct the source or its interpretation and read it again before deciding.',
+  'لا ينطبق قبول الفرق على هذين المبلغين. إما أن أحدهما تغيّر بعد القبول، أو أنهما متساويان أو متعاكسا الإشارة. راجع المستند ثم قرر من جديد.':
+    'The accepted difference does not apply to these two amounts. Either one of them changed after it was accepted, or they are equal or have opposite signs. Review the document, then decide again.',
+  'قبل المحاسب هذا المستند مع فرق ${…} ${…}: المورد ${…} والدفتر ${…}. يبقى الفرق ضمن فرق الرصيدين، وقبوله لا يثبت سببه.':
+    'The accountant accepted this document with a difference of {0} {1}: supplier {2}, ledger {3}. The difference stays in the difference between the balances, and accepting it does not prove its cause.',
   'أكد المحاسب هذا الربط. تأكيده لا يثبت صحة المستند أو سبب الفرق.':
     'The accountant confirmed this link. The confirmation does not prove the document is valid or explain the difference.',
   'المرجع الأصلي مطابق بكل رموزه، وغير مكرر في أي طرف. المبلغ وإشارته متطابقان، وفرق التاريخ ${…} يوم.':
@@ -852,6 +890,18 @@ export const engineCatalog: Record<string, string> = {
   // statement-direction.ts
   'اتجاه المدين والدائن متحقق حسابيًا من الرصيد الافتتاحي وجميع الحركات (${…} حركة، منها ${…} غير صفرية) مقابل عمود «${…}»: فرق الرصيد = ${…}.':
     'The debit and credit direction is arithmetically verified from the opening balance and all transactions (transactions: {0}; non-zero: {1}) against the “{2}” column: balance change = {e3}.',
+  'اتجاه المبالغ متحقق من العناوين ومن الرصيد (${…} حركة): عمود «${…}» يزيد الرصيد، وعمود «${…}» ينقصه.':
+    'The direction of the amounts is verified from the headings and the balance (transactions: {0}): the “{1}” column raises the balance and the “{2}” column lowers it.',
+  'تأكيدك السابق عن صفوف هذا الملف لا يوافق قراءته الآن. راجع السؤال في بطاقة الملف وأجب من جديد.':
+    'Your earlier confirmation about rows of this file no longer agrees with how it is read. Review the question on the file card and answer again.',
+  'في الورقة جدولان متجاوران، والأعمدة المختارة من الاثنين معًا. اختر أعمدة جدول واحد.':
+    'The sheet has two tables beside each other, and the chosen columns come from both. Choose the columns of one table.',
+  'في الورقة جدولان متجاوران، وقُرئ الجدول المختار وحده. تأكد أن الآخر لا يخص هذه المطابقة.':
+    'The sheet has two tables beside each other, and only the chosen one was read. Make sure the other is not part of this reconciliation.',
+  'الصفوف ${…} مكتوبة بلا تاريخ، فأخذت التاريخ المكتوب فوقها بتأكيدك.':
+    'Rows {0} have no date of their own and took the date printed above them, as you confirmed.',
+  'الصفوف ${…} سداد أو إشعارات مكتوبة دون سالب، فطُرحت بتأكيدك.':
+    'Rows {0} are payments or credit notes printed without a minus and were subtracted, as you confirmed.',
   'المدين − الدائن': 'debit − credit',
   'الدائن − المدين': 'credit − debit',
   // statement-metadata.ts
@@ -859,6 +909,8 @@ export const engineCatalog: Record<string, string> = {
   'BALANCE_CURRENCY_MISMATCH: ${…}، صف ${…}: ${…} / ${…}':
     'BALANCE_CURRENCY_MISMATCH: {0}, row {1}: {2} / {3}',
   'عملة الرصيد لا تطابق النطاق': 'The balance currency does not match the scope',
+  'الرصيد الافتتاحي المكتوب في الصف ${…} لم يثبت من الحركات بعده، فتُرك فارغًا في ملخص الأرصدة. راجعه في الملف.':
+    'The opening balance printed in row {0} is not proven by the lines after it, so it is left blank in the summary of balances. Check it in the file.',
   'BALANCE_VALUE_UNVERIFIED: ${…}، صف ${…}: ${…}':
     'BALANCE_VALUE_UNVERIFIED: {0}, row {1}: {t2}',
   'تعذر التحقق': 'Could not be verified',

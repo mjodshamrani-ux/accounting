@@ -308,15 +308,31 @@ void test('Details stays a description when the headings or any one number diffe
   }
 });
 
-void test('a payment printed in its own column is reported, never dropped in silence', async () => {
-  const paid = [
+void test('a payment printed in its own column is read with its own sign, or asked about', async () => {
+  const paid = (balance: string) => [
     ...statementRows.slice(0, 4),
-    ['20/08/2026', 'Payment Made', 'SYN-PAY-3', '', '500.00', '10,850.00'],
+    ['20/08/2026', 'Payment Made', 'SYN-PAY-3', '', '500.00', balance],
   ];
-  const file = await workbookFile([['Statement', paid]]);
+  const file = await workbookFile([['Statement', paid('10,850.00')]]);
   const { mapping } = selectImportMapping(file, 'supplier');
   assert.equal(mapping.reference, 2);
-  const read = normalizeSource(file, mapping, scope, 'supplier');
-  assert.ok(read.errors.some((error) => error.row === 5));
-  assert.ok(read.transactions.every((entry) => entry.row !== 5));
+  const read = normalizeSource(
+    file,
+    { ...mapping, dateFormat: 'dmy' },
+    scope,
+    'supplier',
+  );
+  assert.deepEqual(read.errors, []);
+  assert.deepEqual(
+    read.transactions.map((entry) => [entry.row, entry.amountMinor]),
+    [
+      [3, 1150000],
+      [4, -15000],
+      [5, -50000],
+    ],
+  );
+  // Where the balance does not move by it, neither column alone is taken.
+  const doubted = await workbookFile([['Statement', paid('11,850.00')]]);
+  const asked = selectImportMapping(doubted, 'supplier').mapping;
+  assert.deepEqual([asked.amount, asked.debit, asked.credit], [-1, -1, -1]);
 });

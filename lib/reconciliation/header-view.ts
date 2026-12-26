@@ -37,10 +37,25 @@ const coordinate = (row: number, column: number) => {
 const range = (m: Merge) =>
   `${coordinate(m.top, m.left)}:${coordinate(m.bottom, m.right)}`;
 
+const filledFrom = new WeakMap<SheetData, SheetData>();
+/** A copy whose lines carry what the accountant confirmed. Its headings stay
+ * those of the sheet itself, with the same evidence. */
+export function filledCopy(
+  sheet: SheetData,
+  rows: string[][],
+  cellIssues: SheetData['cellIssues'],
+): SheetData {
+  const copy = { ...sheet, rows, cellIssues };
+  filledFrom.set(copy, sheet);
+  return copy;
+}
+
 /** Shape checking does NOT register authority. Only the native reader and its
  * validated worker read reply call registerNativeHeaderSource. Restored claims
  * are re-read from original bytes instead. */
 export function validHeaderGeometry(sheet: SheetData): boolean {
+  const own = filledFrom.get(sheet);
+  if (own) return validHeaderGeometry(own);
   const g = sheet.xlsxHeaders;
   if (!g) return true;
   // Already validated and frozen by the native read boundary. Consumers reuse
@@ -121,9 +136,13 @@ const currencies = (label: string) =>
   [...normalizeHeaderLabel(label).matchAll(/\(([A-Z]{3})\)/gi)].map((m) =>
     m[1].toUpperCase(),
   );
-const parentPattern = /^(?:Movement|الحركة)(?:\s*\([a-z]{3}\))?$/i;
-const debitPattern = /^(?:Debit|Dr\.?|مدين)(?:\s*\([a-z]{3}\))?$/i;
-const creditPattern = /^(?:Credit|Cr\.?|دائن)(?:\s*\([a-z]{3}\))?$/i;
+const parentPattern =
+  /^(?:Movements?|Transactions?|Transaction Amount|Amounts?|Values?|(?:ال)?حرك(?:ة|ات)|(?:ال)?مبلغ|(?:ال)?مبالغ|(?:ال)?قيمة|(?:مبلغ|قيمة|مبالغ) الحركة)(?:\s*\([a-z]{3}\))?$/i;
+// The balance too may be printed on two sides. It never holds the movement.
+const balanceParent =
+  /^(?:(?:Running )?Balance|(?:ال)?رصيد(?: الجاري)?)(?:\s*\([a-z]{3}\))?$/i;
+const debitPattern = /^(?:Debit|Dr\.?|(?:ال)?مدين)(?:\s*\([a-z]{3}\))?$/i;
+const creditPattern = /^(?:Credit|Cr\.?|(?:ال)?دائن)(?:\s*\([a-z]{3}\))?$/i;
 const amountPattern =
   /^(?:amount|signed amount|outstanding|remaining|value|net|net amount|charge|المبلغ|القيمة|المتبقي|الرصيد المتبقي|الصافي|صافي المبلغ|المبلغ الصافي)(?:\s*\([a-z]{3}\))?$/i;
 function rawIssues(
@@ -171,14 +190,18 @@ function derive(
   )
     return;
   const parents = touching.filter((m) => m.bottom === top && m.right > m.left);
-  if (parents.length !== 1 || !headerMatches(parentPattern, parents[0].text))
-    return;
-  const parent = parents[0];
+  const beside = parents.filter((m) => headerMatches(balanceParent, m.text));
+  const own = parents.filter((m) => headerMatches(parentPattern, m.text));
   if (
-    sheet.rows[top - 1]?.[parent.left - 1] !== parent.text ||
-    sheet.rows[top - 1]?.[parent.right - 1] !== parent.text
+    own.length !== 1 ||
+    beside.length > 1 ||
+    own.length + beside.length !== parents.length ||
+    parents.some((m) =>
+      [m.left, m.right].some((c) => sheet.rows[top - 1]?.[c - 1] !== m.text),
+    )
   )
     return;
+  const parent = own[0];
   const labels = [...sheet.rows[header]];
   const origins: HeaderOrigin[] = [];
   for (let c = 1; c <= labels.length; c++) {
@@ -202,14 +225,22 @@ function derive(
         range: range(vertical),
       });
     } else {
-      if (c !== parent.left && c !== parent.right && upper.trim()) return;
+      const over = parents.find((m) => c === m.left || c === m.right);
+      if (!over && upper.trim()) return;
       if (
         rawIssues(sheet, bottom, c, false).length ||
-        ((c === parent.left || c === parent.right) &&
-          rawIssues(sheet, top, c, true).length)
+        (over && rawIssues(sheet, top, c, true).length)
       )
         return;
       origins.push({ column: c, row: bottom, label: labels[c - 1] });
+      if (over && over !== parent) {
+        if (
+          !headerMatches(debitPattern, labels[c - 1]) &&
+          !headerMatches(creditPattern, labels[c - 1])
+        )
+          return;
+        labels[c - 1] = `${over.text.trim()} ${labels[c - 1].trim()}`;
+      }
     }
   }
   if (
@@ -263,6 +294,8 @@ export function layeredHeaderView(
   sheet: SheetData,
   header: number,
 ): HeaderView | undefined {
+  const own = filledFrom.get(sheet);
+  if (own) return layeredHeaderView(own, header);
   const record = registry.get(sheet);
   if (
     !record ||

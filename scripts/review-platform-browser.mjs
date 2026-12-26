@@ -1,7 +1,8 @@
 // The decision platform (UX-3) in the reviews that have no browser check of
 // their own: a transaction's review on the supplier page, the PDF review's
 // page buttons, jump and boundaries, and the image reader's value, range,
-// effort and transfer steps. Every closed button says what opens it; after
+// effort and transfer steps. A pair with a difference waits for the
+// accountant's decision. Every closed button says what opens it; after
 // a decision the focus is on what it changed, in view; closing a
 // transaction's review returns the focus to the button that opened it.
 // Synthetic sources only; no financial truth is asserted here.
@@ -157,6 +158,106 @@ try {
     assert.ok(focus.item, 'the review line states the review');
     assert.equal(focus.text, 'تمت مراجعته وما زال غير مطابق');
     assert.ok(focus.inView, 'and it is in view');
+    await context.close();
+  }
+  if (want('difference')) {
+    // One document with two amounts: the accountant takes it with its
+    // difference or leaves it open. Nothing is taken before that, what was
+    // taken is said in total, and the focus returns to the case each time.
+    const { context, page } = await scenario('difference');
+    await page.goto(url);
+    await ready(page);
+    const book = (rows) =>
+      Buffer.from(
+        ['Date,Reference,Amount (SAR)', ...rows.map((r) => r.join(','))].join(
+          '\n',
+        ),
+      );
+    const books = [
+      [
+        ['2031-05-14', 'INV-4100', '900.00'],
+        ['2031-05-16', 'INV-4107', '1000.00'],
+        ['2031-05-21', 'INV-4112', '640.00'],
+      ],
+      [
+        ['2031-05-14', 'INV-4100', '900.00'],
+        ['2031-05-16', 'INV-4107', '997.36'],
+        ['2031-05-21', 'INV-4112', '610.00'],
+      ],
+    ];
+    for (const [side, label] of [
+      'كشف المورد',
+      'تقرير الحسابات الدائنة',
+    ].entries()) {
+      const name = `synthetic-difference-${side}.csv`;
+      await page.getByLabel(label, { exact: true }).setInputFiles({
+        name,
+        mimeType: 'text/csv',
+        buffer: book(books[side]),
+      });
+      await page
+        .locator('.dropzone')
+        .filter({ hasText: label })
+        .getByText(name, { exact: true })
+        .waitFor();
+      await page.waitForFunction(
+        () => !document.querySelector('.notice.loading'),
+      );
+    }
+    await page
+      .getByRole('button', { name: 'أكّد البيانات', exact: true })
+      .click();
+    await page
+      .getByRole('button', { name: 'قارن السجلين', exact: true })
+      .click();
+    await page
+      .getByRole('heading', { name: 'مساحة المراجعة' })
+      .waitFor({ timeout: 30000 });
+    const totals = page.locator('[data-accepted-differences]');
+    assert.equal(await totals.count(), 0, 'nothing is taken by itself');
+    // No transaction is without a counterpart, so the list opens on the pairs
+    // that wait for a decision, each with its difference.
+    assert.equal(
+      await page
+        .getByRole('tab', { name: /^يحتاج مراجعة/ })
+        .getAttribute('aria-selected'),
+      'true',
+    );
+    const differences = page.locator('[data-case-difference]');
+    assert.equal(await differences.count(), 2);
+    assert.match(await differences.first().innerText(), /2\.64/);
+    const details = page.getByRole('button', {
+      name: 'تفاصيل الحالة',
+      exact: true,
+    });
+    const choice = page.locator('[data-difference-choice]');
+    await details.nth(1).click();
+    assert.match(
+      await choice.locator('[data-difference]').innerText(),
+      /30\.00 SAR/,
+    );
+    const left = await details.nth(1).getAttribute('id');
+    await choice.getByRole('button', { name: 'اتركها معلّقة' }).click();
+    await pause(page);
+    let focus = await focused(page);
+    assert.equal(focus.id, left, 'leaving it open returns to the case');
+    assert.ok(focus.inView, 'and it is in view');
+    assert.equal(await totals.count(), 0, 'a case left open is not taken');
+    assert.equal(
+      await page.getByText('تركه المحاسب معلّقًا', { exact: true }).count(),
+      1,
+      'the list says who left it open',
+    );
+    await details.first().click();
+    await choice.getByRole('button', { name: 'اقبلها مع الفرق' }).click();
+    await totals.waitFor();
+    assert.match(await totals.innerText(), /عدد المستندات: 1/);
+    assert.match(await totals.innerText(), /2\.64 SAR/);
+    assert.doesNotMatch(await totals.innerText(), /32\.64/);
+    await pause(page);
+    focus = await focused(page);
+    assert.equal(focus.text, 'مساحة المراجعة', 'the case left this list');
+    assert.ok(focus.inView, 'and the heading is in view');
     await context.close();
   }
   if (want('pdf')) {
