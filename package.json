@@ -1,6 +1,6 @@
 {
   "name": "mizan-reconciliation",
-  "version": "0.4.70",
+  "version": "0.4.72",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -42,6 +42,7 @@
     "test:qci:hosted": "node --test qci/hosted/hosted.test.mjs",
     "test:browser:qci:hosted": "node qci/hosted/browser.mjs",
     "test:browser:qci:safari": "node qci/ui/safari.mjs",
+    "release:safari-on-mac": "node scripts/record-safari-on-mac.mjs",
     "test:browser:qci:gateway": "node qci/isolation.mjs && node qci/ui/browser.mjs",
     "test:qci": "node --experimental-strip-types --test tests/qci-core.test.ts",
     "test:browser:offline": "node --experimental-strip-types scripts/offline-browser.mjs",
@@ -188,8 +189,8 @@
     "test:bank-cycle:browser": "node --experimental-strip-types scripts/bank-cycle-browser.mjs --assert=browser-run-2.json",
     "test:bank-cycle:c4-seal": "python3 -B audit/bank-cycle-holdout-c4/check_seal.py",
     "test:ai-columns:seal": "python3 -B -m unittest discover -s audit/ai-column-roles-foundation -p 'test_*.py' -v && node audit/ai-column-roles-foundation/score.mjs --self-test && node audit/ai-column-roles-foundation/judge.mjs --self-test",
-    "test:ai-columns:baseline": "node audit/ai-column-roles-foundation/correction-1/truth.mjs --self-test && node --experimental-strip-types audit/ai-column-roles-foundation/measure.mjs --assert audit/ai-column-roles-foundation/results/baseline-2.json && node --experimental-strip-types audit/ai-column-roles-foundation/correction-1/measure.mjs --assert audit/ai-column-roles-foundation/results/baseline-2c1.json",
-    "test:ai-columns:providers": "node --experimental-strip-types audit/ai-column-roles-foundation/providers.mjs --provider=abstain --assert audit/ai-column-roles-foundation/results/provider-abstain-2.json && node --experimental-strip-types audit/ai-column-roles-foundation/providers.mjs --provider=oracle --assert audit/ai-column-roles-foundation/results/provider-oracle-2.json && node --experimental-strip-types audit/ai-column-roles-foundation/providers.mjs --provider=near-miss --assert audit/ai-column-roles-foundation/results/provider-near-miss-2.json",
+    "test:ai-columns:baseline": "node audit/ai-column-roles-foundation/correction-1/truth.mjs --self-test && node --experimental-strip-types audit/ai-column-roles-foundation/measure.mjs --assert audit/ai-column-roles-foundation/results/baseline-5.json && node --experimental-strip-types audit/ai-column-roles-foundation/correction-1/measure.mjs --assert audit/ai-column-roles-foundation/results/baseline-5c1.json",
+    "test:ai-columns:providers": "node --experimental-strip-types audit/ai-column-roles-foundation/providers.mjs --provider=abstain --assert audit/ai-column-roles-foundation/results/provider-abstain-5.json && node --experimental-strip-types audit/ai-column-roles-foundation/providers.mjs --provider=oracle --assert audit/ai-column-roles-foundation/results/provider-oracle-5.json && node --experimental-strip-types audit/ai-column-roles-foundation/providers.mjs --provider=near-miss --assert audit/ai-column-roles-foundation/results/provider-near-miss-5.json",
     "test:column-role:mutations": "node scripts/test-column-role-mutations.mjs",
     "test:evidence-thread:mutations": "node scripts/test-evidence-thread-mutations.mjs",
     "test:ic-batch:oracle": "python3 -B -m unittest discover -s audit/intercompany-batch-foundation -p test_oracle.py -v",

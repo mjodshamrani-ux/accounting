@@ -1,3 +1,4 @@
+import { MAX_SHEETS } from './types.ts';
 import type { SheetData, SourceFile } from './types.ts';
 import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
 
@@ -50,7 +51,7 @@ export function validHeaderGeometry(sheet: SheetData): boolean {
     g.sheetName !== sheet.name ||
     !Number.isSafeInteger(g.sheetIndex) ||
     g.sheetIndex < 0 ||
-    g.sheetIndex >= 40 ||
+    g.sheetIndex >= MAX_SHEETS ||
     !Array.isArray(g.hiddenColumns) ||
     !Array.isArray(g.merges) ||
     g.merges.length > 20030
@@ -124,7 +125,7 @@ const parentPattern = /^(?:Movement|الحركة)(?:\s*\([a-z]{3}\))?$/i;
 const debitPattern = /^(?:Debit|Dr\.?|مدين)(?:\s*\([a-z]{3}\))?$/i;
 const creditPattern = /^(?:Credit|Cr\.?|دائن)(?:\s*\([a-z]{3}\))?$/i;
 const amountPattern =
-  /^(?:amount|signed amount|outstanding|remaining|value|net|net amount|charge|المبلغ|القيمة|المتبقي|الرصيد المتبقي|الصافي)(?:\s*\([a-z]{3}\))?$/i;
+  /^(?:amount|signed amount|outstanding|remaining|value|net|net amount|charge|المبلغ|القيمة|المتبقي|الرصيد المتبقي|الصافي|صافي المبلغ|المبلغ الصافي)(?:\s*\([a-z]{3}\))?$/i;
 function rawIssues(
   sheet: SheetData,
   row: number,

@@ -1,6 +1,9 @@
 import { inferMapping } from './core.ts';
+import { wholeWords } from './header-abbreviations.ts';
 import { headerCellIssues, headerLabels } from './header-view.ts';
-import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
+import { normalizeHeaderLabel } from './header-labels.ts';
+import { amountIssues } from './stored-number.ts';
+import { unnamedDateColumn } from './unnamed-date.ts';
 import { defaultMapping } from './types.ts';
 import { assertSourceFile } from './protocol.ts';
 import type { Mapping, SheetData, SourceFile } from './types.ts';
@@ -65,6 +68,9 @@ function hasTable(mapping: Mapping, sheet: SheetData): boolean {
   );
 }
 
+const supplierDocument =
+  /^(?:external|supplier|vendor) (?:document|invoice|bill|reference)(?: number)?$|^bill (?:number|reference)$|^(?:رقم فاتورة المورد|مرجع المورد)$/;
+
 /** In a ledger, the column that names the other party's document identifies it
  * across both books; the program's own posting number does not. */
 function preferSupplierNumber(
@@ -75,12 +81,115 @@ function preferSupplierNumber(
   if (side !== 'ledger') return mapping;
   const sheet = file.sheets[mapping.sheet];
   const columns = headerLabels(sheet, mapping.header).flatMap((name, column) =>
-    headerMatches(/^external (?:document|invoice) (?:no\.?|number)$/i, name) &&
+    supplierDocument.test(wholeWords(name)) &&
     !headerCellIssues(sheet, mapping.header, column).length
       ? [column]
       : [],
   );
   return columns.length === 1 ? { ...mapping, reference: columns[0] } : mapping;
+}
+
+const ownNumber =
+  /^(?:document|invoice|bill) number$|^رقم (?:المستند|الفاتورة)$/;
+const postingNumber =
+  /^(?:ap |gl )?voucher(?: number)?$|^رقم (?:السند|القيد)$|^سند$/;
+const otherNumber =
+  /\breference\b|\b(?:document|invoice|bill)\b.*\b(?:number|id)\b|مرجع|رقم (?:ال)?(?:مستند|فاتورة)/;
+
+/** Each book numbers its own vouchers, so a voucher number names nothing in the
+ * other book; a document number does. Beside a voucher number, the one column
+ * of document numbers is the reference when every dated row fills it and no
+ * other column could be one. */
+function preferDocumentNumber(file: SourceFile, mapping: Mapping): Mapping {
+  if (mapping.reference >= 0 || mapping.header < 0 || mapping.date < 0)
+    return mapping;
+  const sheet = file.sheets[mapping.sheet];
+  const names = headerLabels(sheet, mapping.header).map((name) =>
+    wholeWords(name),
+  );
+  const at = (pattern: RegExp) =>
+    names.flatMap((name, column) => (pattern.test(name) ? [column] : []));
+  const documents = at(ownNumber);
+  if (
+    documents.length !== 1 ||
+    !at(postingNumber).length ||
+    at(otherNumber).some((column) => column !== documents[0]) ||
+    headerCellIssues(sheet, mapping.header, documents[0]).length
+  )
+    return mapping;
+  const dated = sheet.rows
+    .slice(mapping.header + 1)
+    .filter((row) => row[mapping.date]?.trim());
+  return dated.length && dated.every((row) => row[documents[0]]?.trim())
+    ? { ...mapping, reference: documents[0] }
+    : mapping;
+}
+
+const bareNumber = /^(?:number|document|(?:ال)?رقم|(?:ال)?مستند)$/;
+const plainReference =
+  /^(?:reference|voucher(?: number)?|(?:ال)?مرجع|(?:رقم )?(?:ال)?سند)$/;
+
+/** "Reference" or "Voucher" beside a column headed only "No." or "Document"
+ * that is filled with document numbers: which of them the other party's report
+ * shows is the accountant's to say. A heading of two rows often ends that way,
+ * with "Document" above "No.". */
+function askBesideBareNumber(file: SourceFile, mapping: Mapping): Mapping {
+  if (mapping.reference < 0 || mapping.header < 0 || mapping.date < 0)
+    return mapping;
+  const sheet = file.sheets[mapping.sheet];
+  const names = headerLabels(sheet, mapping.header).map((name) =>
+    wholeWords(name),
+  );
+  if (!plainReference.test(names[mapping.reference] ?? '')) return mapping;
+  const dated = sheet.rows
+    .slice(mapping.header + 1)
+    .filter((row) => /\p{Nd}/u.test(row[mapping.date] ?? ''));
+  const rival = names.some(
+    (name, column) =>
+      column !== mapping.reference &&
+      bareNumber.test(name) &&
+      // A serial beside each row numbers nothing outside this sheet.
+      dated.filter((row) =>
+        /^(?=.*\p{Nd}{3})[\p{L}\p{N}][\p{L}\p{N}/._-]{3,}$/u.test(
+          row[column]?.trim() ?? '',
+        ),
+      ).length *
+        2 >
+        dated.length,
+  );
+  return rival ? { ...mapping, reference: -1 } : mapping;
+}
+
+const withUnnamedDate = (file: SourceFile, mapping: Mapping): Mapping =>
+  mapping.date >= 0
+    ? mapping
+    : {
+        ...mapping,
+        date: unnamedDateColumn(file.sheets[mapping.sheet], mapping),
+      };
+
+/** The reading of one sheet, the same whether the file holds one sheet or the
+ * accountant picked it among many. */
+export function readSheetMapping(
+  file: SourceFile,
+  side: 'supplier' | 'ledger',
+  sheet: number,
+  header?: number,
+): Mapping {
+  return detailsAsNumber(
+    file,
+    preferDocumentNumber(
+      file,
+      askBesideBareNumber(
+        file,
+        preferSupplierNumber(
+          file,
+          side,
+          withUnnamedDate(file, inferMapping(file, sheet, header)),
+        ),
+      ),
+    ),
+  );
 }
 
 const statementHeadings =
@@ -105,9 +214,16 @@ function detailsAsNumber(file: SourceFile, mapping: Mapping): Mapping {
     return mapping;
   const documents = sheet.rows
     .slice(mapping.header + 1)
-    .filter((row) => row[0]?.trim() && row[3]?.trim() && !/^\*+[^*]+\*+$/.test(row[1]?.trim() ?? ''));
+    .filter(
+      (row) =>
+        row[0]?.trim() &&
+        row[3]?.trim() &&
+        !/^\*+[^*]+\*+$/.test(row[1]?.trim() ?? ''),
+    );
   return documents.length &&
-    documents.every((row) => /^(?=\S*\d)[\p{L}\p{N}][\p{L}\p{N}/._-]*$/u.test(row[2]?.trim() ?? ''))
+    documents.every((row) =>
+      /^(?=\S*\d)[\p{L}\p{N}][\p{L}\p{N}/._-]*$/u.test(row[2]?.trim() ?? ''),
+    )
     ? { ...mapping, reference: 2, description: -1 }
     : mapping;
 }
@@ -130,8 +246,18 @@ export function selectImportMapping(
     const mapping = inferMapping(file, index);
     return hasTable(mapping, sheet) ? [mapping] : [];
   });
+  // A sheet in view that is too large to read may be the statement itself.
+  const large = file.sheets.filter(
+    (sheet) => sheet.unread && !sheet.unread.hidden,
+  );
+  if (large.length)
+    return {
+      mapping: { ...defaultMapping(), sheet: -1 },
+      kind: 'choose-sheet',
+      notice: `لم تُقرأ ورقة ${large.map((sheet) => sheet.name).join(' · ')} لأنها أكبر من الحد. اختر ورقة الكشف مما قُرئ. وإن كانت هي الكشف، فانسخ جدولها وحده إلى ملف جديد ثم ارفعه.`,
+    };
   if (candidates.length === 1) {
-    const mapping = detailsAsNumber(file, preferSupplierNumber(file, side, candidates[0]));
+    const mapping = readSheetMapping(file, side, candidates[0].sheet);
     return {
       mapping,
       kind: 'unique-table',
@@ -140,7 +266,7 @@ export function selectImportMapping(
   }
   if (file.sheets.length === 1) {
     return {
-      mapping: detailsAsNumber(file, preferSupplierNumber(file, side, inferMapping(file, 0))),
+      mapping: readSheetMapping(file, side, 0),
       kind: 'single-sheet',
       notice: 'قُرئ الملف. راجع صف العناوين والأعمدة في بطاقة الملف.',
     };
@@ -186,9 +312,15 @@ export function getMappedImportIssues(
     }),
     ...Object.entries(sheet.cellIssues ?? {}).flatMap(([key, messages]) => {
       const [row, column] = key.split(':').map(Number);
-      return dataRow(row) && columns.has(column)
-        ? [{ row, column, messages }]
-        : [];
+      if (!dataRow(row) || !columns.has(column)) return [];
+      const amount =
+        column !== mapping.reference + 1 &&
+        (mapping.mode === 'signed'
+          ? [mapping.amount]
+          : [mapping.debit, mapping.credit]
+        ).includes(column - 1);
+      const kept = amount ? amountIssues(sheet, row, column - 1) : messages;
+      return kept.length ? [{ row, column, messages: kept }] : [];
     }),
     ...Object.entries(sheet.referenceIssues ?? {}).flatMap(
       ([key, messages]) => {

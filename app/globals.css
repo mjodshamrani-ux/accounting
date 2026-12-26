@@ -2034,14 +2034,9 @@ td {
   }
 }
 @media (max-width: 750px) {
+  /* The action takes its own line when the title leaves it no room. */
   .in-session .page-heading {
-    display: block;
-    position: relative;
-  }
-  .in-session .page-heading > .stack {
-    position: absolute;
-    top: -8px;
-    inset-inline-end: 0;
+    flex-wrap: wrap;
   }
   .in-session .eyebrow {
     padding-inline-end: 92px;

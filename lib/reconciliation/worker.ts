@@ -256,9 +256,12 @@ self.onmessage = async (event: MessageEvent) => {
         payload.autoPdfColumns === true,
         (progress) =>
           self.postMessage({ ...reply, kind: 'progress', progress }),
+        undefined,
+        payload.setLargeSheetsAside === true,
       );
       if (
         request === latestRequest &&
+        !source.sheets.some((sheet) => sheet.unread) &&
         typeof WeakRef === 'function' &&
         /\.xlsx$/i.test(source.name) &&
         source.name.length <= 255

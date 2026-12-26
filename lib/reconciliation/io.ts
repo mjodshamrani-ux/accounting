@@ -15,6 +15,9 @@ import {
   textFormatSection,
 } from './scope-labels.ts';
 import { readPdf } from './pdf.ts';
+import { hiddenSheetIssue } from './sheet-visibility.ts';
+import { numericPrecisionIssue } from './stored-number.ts';
+export { numericPrecisionIssue };
 import {
   registerNativeHeaderSource,
   layeredHeaderView,
@@ -145,10 +148,6 @@ function rangeContains(ref: string, row: number, column: number): boolean {
     return true;
   });
 }
-/** The note recorded when a stored numeric lexeme does not survive reading
- * as a JavaScript number. Its wording is also the translation catalog key. */
-export const numericPrecisionIssue = (cell: string) =>
-  `دقة القيمة الأصلية في ${cell} تتغير عند قراءتها رقميًا. راجع المصدر وثبّت المبلغ وفق المنازل العشرية للعملة قبل اعتماده.`;
 export function validateCellText(text: string): void {
   if (
     // XML 1.0 forbids these code points; retaining the rejection is intentional.
@@ -281,7 +280,11 @@ export function parseCSV(
     );
   return candidates[0].rows;
 }
-export function checkZip(buffer: ArrayBuffer): void {
+const MAX_UNPACKED = 32 * 1024 * 1024;
+/** The names of the worksheets left packed. With `setAside`, a workbook past
+ * the size limit loses its largest sheets, one at a time and no more than it
+ * must; their bytes are never unpacked. Everything else keeps the limit. */
+export function checkZip(buffer: ArrayBuffer, setAside = false): Set<string> {
   const v = new DataView(buffer);
   if (v.byteLength < 22 || v.getUint32(0, true) !== 0x04034b50)
     throw new Error('ملف XLSX غير صالح أو مشفر');
@@ -299,6 +302,7 @@ export function checkZip(buffer: ArrayBuffer): void {
     throw new Error('ملف XLSX أكثر تعقيدًا من الحد المدعوم');
   let pos = offset,
     total = 0;
+  const worksheets: { name: string; size: number }[] = [];
   for (let i = 0; i < entries; i++) {
     if (pos + 46 > v.byteLength || v.getUint32(pos, true) !== 0x02014b50)
       throw new Error('فهرس XLSX غير صالح');
@@ -307,15 +311,27 @@ export function checkZip(buffer: ArrayBuffer): void {
       extra = v.getUint16(pos + 30, true),
       comment = v.getUint16(pos + 32, true);
     total += size;
-    if (total > 32 * 1024 * 1024 || size === 0xffffffff)
+    if ((total > MAX_UNPACKED && !setAside) || size === 0xffffffff)
       throw new Error('محتوى XLSX بعد فك الضغط يتجاوز 32 MB');
     const name = new TextDecoder().decode(
       new Uint8Array(buffer, pos + 46, nameLen),
     );
+    if (/^xl\/worksheets\/[\w-]+\.xml$/.test(name))
+      worksheets.push({ name, size });
     if (/vbaProject|externalLinks/i.test(name))
       throw new Error('وحدات الماكرو والروابط الخارجية غير مدعومة');
     pos += 46 + nameLen + extra + comment;
   }
+  const packed = new Set<string>();
+  worksheets.sort((a, b) => b.size - a.size);
+  for (const { name, size } of worksheets) {
+    if (total <= MAX_UNPACKED) break;
+    packed.add(name);
+    total -= size;
+  }
+  if (total > MAX_UNPACKED)
+    throw new Error('محتوى XLSX بعد فك الضغط يتجاوز 32 MB');
+  return packed;
 }
 export async function readFile(
   name: string,
@@ -324,6 +340,9 @@ export async function readFile(
   autoPdfColumns = false,
   onProgress?: (progress: ProcessingProgress) => void,
   cellTextLimit: 4096 | 32767 = 4096,
+  // Whether a sheet past the size of one sheet is set aside, named and unread,
+  // instead of refusing the file. Every caller that asks has to show it.
+  setLargeSheetsAside = false,
 ): Promise<SourceFile> {
   if (cellTextLimit !== 4096 && cellTextLimit !== 32767)
     throw new Error('حد الخلية غير مدعوم');
@@ -380,8 +399,8 @@ export async function readFile(
   }
   if (!/\.xlsx$/i.test(name))
     throw new Error('اختر ملف XLSX أو CSV أو TXT أو PDF نصيًا.');
-  checkZip(buffer);
-  await validateZipContents(buffer);
+  const packed = checkZip(buffer, setLargeSheetsAside);
+  await validateZipContents(buffer, packed);
   // UX-9(d): ExcelJS loads here, where a workbook is read, not with the page.
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
@@ -389,7 +408,13 @@ export async function readFile(
     string,
     import('./xlsx-namespaces.ts').NumericLexemeIssue[]
   >();
-  const compatible = await prepareXlsxForExcelJs(buffer, numericLexemeIssues);
+  const unread = new Map<string, NonNullable<SheetData['unread']>['limit']>();
+  const compatible = await prepareXlsxForExcelJs(
+    buffer,
+    numericLexemeIssues,
+    setLargeSheetsAside ? unread : undefined,
+    packed,
+  );
   // Use the same validated addresses for values and native display evidence.
   // `buffer` remains the source of the retained original and its hash.
   const display = await xlsxDisplayContext(compatible);
@@ -406,13 +431,35 @@ export async function readFile(
     );
   if (workbook.worksheets.length > MAX_SHEETS)
     throw new Error(`الحد ${MAX_SHEETS} ورقة في الملف`);
+  if (setLargeSheetsAside)
+    for (const sheet of workbook.worksheets)
+      if (sheet.rowCount * sheet.columnCount > 1000000)
+        unread.set(sheet.name, 'cells');
   if (
-    workbook.worksheets.reduce((n, s) => n + s.rowCount * s.columnCount, 0) >
-    1000000
+    workbook.worksheets.reduce(
+      (n, s) => n + (unread.has(s.name) ? 0 : s.rowCount * s.columnCount),
+      0,
+    ) > 1000000
   )
     throw new Error('إجمالي خلايا المصنف يتجاوز مليون خلية');
   const sheets: SheetData[] = workbook.worksheets.map((sheet, sheetIndex) => {
     const visibility = display.sheets.get(sheet.name);
+    const limit = unread.get(sheet.name);
+    if (limit)
+      return {
+        name: sheet.name,
+        rows: [],
+        formulaRows: [],
+        hiddenRows: [],
+        unread: { limit, hidden: !!visibility?.hidden },
+        xlsxHeaders: {
+          sourceHash: sha256,
+          sheetName: sheet.name,
+          sheetIndex,
+          hiddenColumns: [],
+          merges: [],
+        },
+      };
     // ExcelJS computes columnCount by scanning every row. Read immutable sheet
     // dimensions once; calling it for every cell makes large imports quadratic.
     const rowCount = sheet.rowCount;
@@ -444,6 +491,7 @@ export async function readFile(
     const note = (row: number, column: number, message: string) => {
       (cellNotes[`${row}:${column}`] ??= []).push(message);
     };
+    const fullSpellings = new Set<string>();
     for (const raw of numericLexemeIssues.get(sheet.name) ?? []) {
       const coordinate = /^([A-Z]+)([1-9]\d*)$/.exec(raw.cell);
       if (!coordinate)
@@ -452,6 +500,7 @@ export async function readFile(
         .split('')
         .reduce((n, char) => n * 26 + char.charCodeAt(0) - 64, 0);
       issue(Number(coordinate[2]), column, numericPrecisionIssue(raw.cell));
+      if (raw.fullSpelling) fullSpellings.add(`${coordinate[2]}:${column}`);
     }
     // ExcelJS 4.4 exposes this parsed model field but omits it from Worksheet's declarations.
     const formats = (
@@ -483,7 +532,7 @@ export async function readFile(
         hiddenRows.push(r);
       if (visibility?.hidden)
         rowIssues[String(r)] = [
-          `XLSX_NATIVE_DISPLAY: ${sheet.name}: ورقة مخفية؛ لا يمكن اعتماد عرض المصدر الأصلي.`,
+          hiddenSheetIssue(sheet.name),
         ];
       for (let c = 1; c <= columnCount; c++) {
         const cell = row.getCell(c);
@@ -623,7 +672,11 @@ export async function readFile(
             `تنسيق أرقام شرطي في ${cell.address} قد يغيّر عرض القيمة. استخدم تنسيق أرقام ثابتًا وموثوقًا لهذه الخلية.`,
           );
         if (typeof value === 'number') {
-          numericCells[`${r}:${c}`] = { value, format: cell.numFmt ?? '' };
+          numericCells[`${r}:${c}`] = {
+            value,
+            format: cell.numFmt ?? '',
+            ...(fullSpellings.has(`${r}:${c}`) ? { fullSpelling: true } : {}),
+          };
           numericDisplayFormats[`${r}:${c}`] = [
             effective.numberFormat ?? cell.numFmt ?? '',
             ...applicableFormats,
@@ -782,10 +835,31 @@ export async function readFile(
     };
   });
   if (!sheets.length) throw new Error('الملف لا يحتوي أوراقًا');
+  const large = sheets.find((sheet) => sheet.unread);
+  if (large && !sheets.some((sheet) => sheet.rows.length))
+    throw new Error(
+      `ورقة ${large.name} أكبر من الحد: ${MAX_ROWS + 30} صف و100 عمود ومليون خلية في الورقة. انسخ جدول الحركات وحده إلى ملف جديد ثم ارفعه.`,
+    );
   const file = { name, sheets, original: buffer, sha256 };
   registerNativeHeaderSource(file);
   return file;
 }
+/** The same original read the way this file was: a file taken with a sheet set
+ * aside is refused again if none of its sheets had been. */
+export const readAgain = (
+  file: SourceFile,
+  original: ArrayBuffer,
+  name = file.name,
+): Promise<SourceFile> =>
+  readFile(
+    name,
+    original,
+    file.pdf?.cuts,
+    false,
+    undefined,
+    4096,
+    file.sheets.some((sheet) => sheet.unread !== undefined),
+  );
 /** Re-derive native XLSX labels from bytes at an untrusted payload boundary.
  * A serialized merge certificate can never register itself as source proof. */
 export async function replayNativeHeaderSource(
@@ -799,7 +873,7 @@ export async function replayNativeHeaderSource(
       throw new Error('دليل عناوين Excel يحتاج الملف الأصلي لإعادة التحقق');
     return file;
   }
-  const fresh = await readFile(file.name, file.original);
+  const fresh = await readAgain(file, file.original);
   if (fresh.sha256 !== file.sha256) throw new Error('بصمة الملف لا تطابق الأصل');
   return fresh;
 }
@@ -848,7 +922,7 @@ export async function exportWorkbook(
   const verifiedFiles: SourceFile[] = [];
   for (const f of files)
     verifiedFiles.push(
-      f.original ? await readFile(f.name, f.original, f.pdf?.cuts) : f,
+      f.original ? await readAgain(f, f.original) : f,
     );
   for (let i = 0; i < files.length; i++)
     if (files[i].sha256 !== verifiedFiles[i].sha256)
@@ -1248,6 +1322,16 @@ export async function exportWorkbook(
       ['Candidate links (not approvals)', JSON.stringify(result.suggestions)],
       ['Supplier filename', files[0].name],
       ['Ledger filename', files[1].name],
+      ...verifiedFiles.flatMap((file, i) =>
+        file.sheets
+          .filter((sheet) => sheet.unread)
+          .map((sheet): [string, string] => [
+            i === 0
+              ? 'Supplier sheet not read (too large)'
+              : 'Ledger sheet not read (too large)',
+            sheet.name,
+          ]),
+      ),
       ['تحذيرات المورد', result.supplier.warnings.join(' | ')],
       ['تحذيرات الدفتر', result.ledger.warnings.join(' | ')],
       [

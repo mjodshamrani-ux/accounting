@@ -15,6 +15,7 @@ import { parseDate, parseMoney } from './core.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
 import { IMB_KINDS } from './inventory-movement-bridge.ts';
+import { isHiddenSheet } from './sheet-visibility.ts';
 import { MAX_ROWS } from './types.ts';
 import type { Mapping, SheetData, SourceFile } from './types.ts';
 
@@ -346,9 +347,9 @@ const amountNames: Record<string, RegExp> = {
   Payments:
     /^(?:payments?|paid|money out|cash out|credit(?: amount)?|مدفوعات|المدفوعات|صرف|دائن)$/i,
   'Opening debit':
-    /^(?:opening (?:debit|dr\.?)|افتتاحي مدين|رصيد افتتاحي مدين)$/i,
+    /^(?:opening (?:debit|dr\.?)|[اإأ]فتتاحي مدين|رصيد [اإأ]فتتاحي مدين)$/i,
   'Opening credit':
-    /^(?:opening (?:credit|cr\.?)|افتتاحي دائن|رصيد افتتاحي دائن)$/i,
+    /^(?:opening (?:credit|cr\.?)|[اإأ]فتتاحي دائن|رصيد [اإأ]فتتاحي دائن)$/i,
   'Period debit':
     /^(?:(?:period |movement )?(?:debit|dr\.?)(?: movement)?|حركة مدين|مدين الفترة)$/i,
   'Period credit':
@@ -427,16 +428,21 @@ export function suggestPreparation(
   let best = { sheet: sheet ?? 0, header: header ?? 0 };
   if (header === undefined) {
     let top = 0;
-    file.sheets.forEach((candidate, s) => {
-      if (sheet !== undefined && s !== sheet) return;
-      candidate.rows.slice(0, 100).forEach((row, i) => {
-        const found = score(row);
-        if (found > top) {
-          top = found;
-          best = { sheet: s, header: i };
-        }
+    const search = (hidden: boolean) =>
+      file.sheets.forEach((candidate, s) => {
+        if (sheet !== undefined ? s !== sheet : isHiddenSheet(candidate) !== hidden)
+          return;
+        candidate.rows.slice(0, 100).forEach((row, i) => {
+          const found = score(row);
+          if (found > top) {
+            top = found;
+            best = { sheet: s, header: i };
+          }
+        });
       });
-    });
+    search(false);
+    // A hidden sheet is refused row by row: only when none in view fits.
+    if (!top && sheet === undefined) search(true);
   }
   const row = file.sheets[best.sheet]?.rows[best.header] ?? [];
   return {
@@ -464,7 +470,7 @@ const total =
   /^(?:total|sub ?total|grand total|sum|الإجمالي|الاجمالي|إجمالي|اجمالي|المجموع|مجموع)(?=$|[\s:：-])/i;
 const boundaryLabel = (value: string) => {
   const text = normalizeHeaderLabel(value);
-  return /^(?:(?:opening|beginning) balance|balance (?:b\/f|brought forward)|الرصيد الافتتاحي|رصيد افتتاحي|رصيد أول المدة)$/i.test(
+  return /^(?:(?:opening|beginning) balance|balance (?:b\/f|brought forward)|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|رصيد [أا]ول المدة)$/i.test(
     text,
   )
     ? 'Opening balance'

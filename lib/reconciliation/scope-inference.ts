@@ -7,7 +7,11 @@ import {
   nonFinancialFooter,
 } from './core.ts';
 import type { Mapping, Scope, SourceFile, SheetData } from './types.ts';
-import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
+import {
+  headerMatches,
+  headingCurrency,
+  normalizeHeaderLabel,
+} from './header-labels.ts';
 
 export type ScopeSuggestionField =
   | 'supplier'
@@ -340,11 +344,16 @@ export function inferScopeSuggestions(
       const currencyLabel =
         /^(?:amount|signed amount|outstanding|remaining|debit|credit|المبلغ|المتبقي|الرصيد المتبقي|مدين|دائن)\s*\([A-Z]{3}\)$/i;
       const match = /\(([A-Z]{3})\)/i.exec(normalizeHeaderLabel(raw));
-      if (match && headerMatches(currencyLabel, raw))
+      // "Amount KWD" and "المبلغ (ر.س)" say it as plainly as "Amount (SAR)".
+      const code =
+        match && headerMatches(currencyLabel, raw)
+          ? match[1].toUpperCase()
+          : headingCurrency(raw)?.code;
+      if (code)
         result.fields.currency.evidence.push(
           evidence(
             'currency',
-            match[1].toUpperCase(),
+            code,
             raw,
             raw,
             mapping.header,

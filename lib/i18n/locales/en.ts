@@ -1337,7 +1337,7 @@ export const en: Messages = {
         {
           question: 'What we save',
           answer:
-            'We do not save reconciliation transactions automatically between sessions. If you choose to save a column template, we save the column numbers and reading preferences in your browser. A bank cashbook column map also keeps the column headings and the name you give it. You can clear them all from the privacy panel at the top of the page. Workpaper and session files you download stay on your device until you delete them, and you choose where to save them and who to share them with.',
+            'We do not save reconciliation transactions automatically between sessions. If you choose to save a column template, we save the column numbers, the reading preferences, and a short mark of the heading row in your browser, to recognise the same report later. A bank cashbook column map also keeps the column headings and the name you give it. You can clear them all from the privacy panel at the top of the page. Workpaper and session files you download stay on your device until you delete them, and you choose where to save them and who to share them with.',
         },
         {
           question: 'What happens when you report an issue',
@@ -1784,6 +1784,14 @@ export const en: Messages = {
       decimalPoint: '1,234.56 — decimal point',
       decimalComma: '1.234,56 — decimal comma',
       dateFormat: 'Text date format',
+      largeSheets: (names: string) =>
+        `Sheet ${names} was not read because it is over the size limit. It is not part of the comparison.`,
+      knownReport:
+        'This file has the same headings as a report whose columns you saved before. Check the columns and their values in the first line, then use them.',
+      useKnownReport: 'Use the saved columns',
+      keepReport:
+        'You chose the columns of this file yourself. Save them and Tarasuf will suggest them when you upload a file with the same headings.',
+      keepReportAction: 'Save the columns of this report',
       saveTemplate: 'Save as template',
       restoreTemplate: 'Restore template',
       exclude: 'Exclude a row with a reason',

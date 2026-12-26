@@ -8,7 +8,7 @@ import type {
   Decision,
   AuditEvent,
 } from './types.ts';
-import { readFile } from './io.ts';
+import { readAgain, readFile } from './io.ts';
 import { verifyDirectionEvidence } from './source-preparation.ts';
 import { reconcileSupplierStatement } from './supplier-verified.ts';
 import { InvoiceOverlapReviewLedger, type InvoiceOverlapSession } from './invoice-overlap-review.ts';
@@ -58,7 +58,7 @@ export async function saveSession(state: SessionState): Promise<ArrayBuffer> {
   for (const [side, f] of state.files.entries()) {
     const original = f.original ?? demoBytes(f);
     const name = f.original ? f.name : f.name.replace(/\.[^.]+$/, '') + '.csv';
-    const checked = await readFile(name, original, f.pdf?.cuts);
+    const checked = await readAgain(f, original, name);
     assertVisualAccountingReading(checked,state.mappings[side],state.scope,side===0?'supplier':'ledger');
     verifiedMappings[side] = verifyDirectionEvidence(
       checked,
@@ -132,7 +132,16 @@ export async function restoreSession(bytes: ArrayBuffer) {
       typeof f.sha256 !== 'string'
     )
       throw new Error('مصدر الجلسة غير صالح');
-    const read = await readFile(f.name, decode(f.data), f.pdfCuts);
+    // Only the supplier reconciliation saves these, and it shows such a sheet.
+    const read = await readFile(
+      f.name,
+      decode(f.data),
+      f.pdfCuts,
+      false,
+      undefined,
+      4096,
+      true,
+    );
     if (visual && !read.visual) throw new Error(VISUAL_SOURCE_INVALID);
     if (read.sha256 !== f.sha256)
       throw new Error('بصمة مصدر الجلسة غير مطابقة');

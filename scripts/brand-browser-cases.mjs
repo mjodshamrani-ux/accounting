@@ -1090,10 +1090,32 @@ export async function verifyNarrowLayouts(page, stage) {
         await new Promise((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(resolve)),
         );
+        const heading = document.querySelector('#reconciliation .page-heading');
+        const action = heading.querySelector('button')?.getBoundingClientRect();
+        const title = document.createTreeWalker(
+          heading.firstElementChild,
+          NodeFilter.SHOW_TEXT,
+        );
+        const words = [];
+        while (title.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(title.currentNode);
+          words.push(...range.getClientRects());
+        }
         return {
           viewport: window.innerWidth,
           document: document.documentElement.scrollWidth,
           body: document.body.scrollWidth,
+          hasAction: !!action?.width,
+          titleClear:
+            !action ||
+            words.every(
+              (word) =>
+                word.left >= action.right - 1 ||
+                word.right <= action.left + 1 ||
+                word.top >= action.bottom - 1 ||
+                word.bottom <= action.top + 1,
+            ),
           stepLabelsFit: [
             ...document.querySelectorAll('.steps .step-label'),
           ].every((label) => {
@@ -1118,6 +1140,13 @@ export async function verifyNarrowLayouts(page, stage) {
       assert.ok(
         layout.document <= width + 2 && layout.body <= width + 2,
         `${stage}: ${width}px page must not overflow horizontally (${JSON.stringify(layout)})`,
+      );
+      // The action appears once a file is chosen, so not on the landing page.
+      assert.equal(layout.hasAction, stage !== 'landing', `${stage}: ${width}px`);
+      assert.equal(
+        layout.titleClear,
+        true,
+        `${stage}: the page title and the action beside it share no spot at ${width}px`,
       );
       assert.equal(
         layout.stepLabelsFit,

@@ -11,6 +11,10 @@ import {
 } from './document-pairs.ts';
 import { paymentIdentityComponents } from './payment-components.ts';
 import { localizedReadErrors } from './localized-read-errors.ts';
+import {
+  PRINTED_DOCUMENT_RULE,
+  printedDocumentPairs,
+} from './printed-document.ts';
 import { REVIEWED_INVOICE_AGGREGATE_RULE } from './types.ts';
 import { resolveSupplierAggregateAuthority, type SupplierAggregateAuthority } from './invoice-overlap-review.ts';
 import type {
@@ -998,6 +1002,45 @@ export function buildReconciliationCases(
             : 'مجموع الطرفين مختلف. راجع حركات المجموعة ومبالغها.',
         ],
       );
+  }
+  // Both books print one full document number, written differently: shown
+  // together with what separates them, never approved. The dates may be far
+  // apart, since a buyer posts an invoice when the goods arrive.
+  for (const pair of printedDocumentPairs(
+    supplier.transactions,
+    ledger.transactions,
+  )) {
+    const s = pair.supplier,
+      l = pair.ledger;
+    if (
+      !free([s]) ||
+      !free([l]) ||
+      s.reference.trim() === l.reference.trim() ||
+      s.amount === 0 ||
+      Math.sign(s.amount) !== Math.sign(l.amount) ||
+      rejectedGroup([s], [l])
+    )
+      continue;
+    add(
+      s.amount === l.amount ? 'AMBIGUOUS_CANDIDATE' : 'AMOUNT_VARIANCE',
+      'Needs Review',
+      [s],
+      [l],
+      PRINTED_DOCUMENT_RULE,
+      [
+        `رقم المستند ${pair.number} مكتوب في الطرفين بصيغتين مختلفتين: ${s.reference} / ${l.reference}. لا يحمله صف آخر مقروء في أي طرف. فرق التاريخ ${gap(s, l)} يوم. لم تُعتمد المطابقة؛ أكّد أنهما المستند نفسه.`,
+        ...(s.amount === l.amount
+          ? []
+          : [
+              `فرق المبلغ ${money(safeSum([s.amount, -l.amount]), scope.decimals)} ${scope.currency}. يلزم تفسيره قبل اعتماد الربط.`,
+            ]),
+        ...new Set([
+          ...automaticConflicts(s, l),
+          ...(s.referenceEvidenceIssues ?? []),
+          ...(l.referenceEvidenceIssues ?? []),
+        ]),
+      ],
+    );
   }
   // A review decision rejects an edge; it does not choose a pairing among
   // overlapping edges. Only isolated eligible edges can own a rejected case.

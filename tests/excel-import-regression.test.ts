@@ -225,6 +225,6 @@ void test('multisheet workbooks are admitted through the declared sheet limit an
       'synthetic.xlsx',
       new Uint8Array(await workbook.xlsx.writeBuffer()).buffer,
     ),
-    /40 ورقة/,
+    /255 ورقة/,
   );
 });

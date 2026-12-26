@@ -16,6 +16,8 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
+import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
+import { sheetChoices } from '@/lib/reconciliation/sheet-visibility';
 import {
   prepareWorker,
   runWorkerOperation,
@@ -484,9 +486,9 @@ export function GlTbWorkspace({
                         invalidate();
                       }}
                     >
-                      {files[side]!.sheets.map((s, i) => (
-                        <option key={i} value={i}>
-                          {s.name}
+                      {sheetChoices(files[side]!.sheets, hiddenSheetLabel[lang]).map(([value, name]) => (
+                        <option key={value} value={value}>
+                          {name}
                         </option>
                       ))}
                     </select>

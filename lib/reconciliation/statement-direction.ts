@@ -8,7 +8,8 @@ import {
 import { amountMarks, applyAmountSide, splitAmountCell } from './amount-marks.ts';
 import { provenNonMovements } from './non-movement.ts';
 import { MAX_ROWS } from './types.ts';
-import { normalizeHeaderLabel } from './header-labels.ts';
+import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
+import { amountIssues } from './stored-number.ts';
 import type { Mapping, SourceFile } from './types.ts';
 
 export type StatementDirection = {
@@ -21,7 +22,7 @@ export type StatementDirection = {
 const balanceHeader =
   /^(?:running(?: ap)? balance|الرصيد الجاري|الرصيد المتحرك|الرصيد التراكمي)(?:\s*\([a-z]{3}\))?$/i;
 const openingLabel =
-  /^(?:opening balance|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
+  /^(?:opening balance|balance brought forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
 const closingLabel =
   /^(?:closing (?:ap )?balance|balance carried forward|الرصيد الختامي|رصيد ختامي)\s*[:：]?$/i;
 
@@ -59,7 +60,7 @@ export function inferStatementDirection(
       : [mapping.amount, ...(marks.column < 0 ? [] : [marks.column])];
   const headers = headerLabels(sheet, mapping.header);
   const candidates = headers.flatMap((header, column) =>
-    balanceHeader.test(normalizeHeaderLabel(header)) ? [column] : [],
+    headerMatches(balanceHeader, header) ? [column] : [],
   );
   if (candidates.length !== 1) return;
   const balanceColumn = candidates[0];
@@ -82,7 +83,9 @@ export function inferStatementDirection(
   const hidden = new Set(sheet.hiddenRows);
   const nonMovements = provenNonMovements(file, mapping, decimals);
   const cellIssue = (row: number, column: number) =>
-    Boolean(sheet.cellIssues?.[`${row}:${column + 1}`]?.length);
+    column === mapping.reference
+      ? Boolean(sheet.cellIssues?.[`${row}:${column + 1}`]?.length)
+      : amountIssues(sheet, row, column).length > 0;
   const rowIssue = (row: number) =>
     Boolean(sheet.rowIssues?.[row]?.length) ||
     (!sheet.cellIssues && formulas.has(row));

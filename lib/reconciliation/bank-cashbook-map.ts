@@ -9,7 +9,9 @@
 // nothing is read with it, nothing is moved to where a label is found, and no
 // other header row is searched. A choice by hand takes its labels from the
 // file it is made on. Nothing here decides a match or approves anything.
+import { columnLetters } from './stored-number.ts';
 import type { SourceFile } from './types.ts';
+export { columnLetters };
 
 export const BANK_CASHBOOK_MAP_FAMILY = 'bank-cashbook-map-1';
 export const CASHBOOK_MAP_FORMAT = 'tarasuf-column-map';
@@ -220,13 +222,6 @@ export function serializeCashbookMap(map: CashbookMap): string {
   return `${JSON.stringify(validateCashbookMap(map), null, 1)}\n`;
 }
 
-/** A 1-based column in A1 form. */
-export const columnLetters = (column: number) => {
-  let s = '';
-  for (let c = column; c > 0; c = Math.floor((c - 1) / 26))
-    s = String.fromCharCode(65 + ((c - 1) % 26)) + s;
-  return s;
-};
 /** The text of a cell, 1-based, of the first sheet. */
 const cellText = (file: SourceFile, row: number, column: number) =>
   file.sheets[0]?.rows[row - 1]?.[column - 1] ?? '';

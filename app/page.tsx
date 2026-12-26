@@ -71,6 +71,8 @@ import { LanguageSwitcher } from '@/components/language-switcher';
 import { ForwardArrow } from '@/components/direction';
 import { workspaceCopy } from '@/lib/i18n/workspace';
 import { useI18n } from '@/lib/i18n/context';
+import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
+import { sheetChoices } from '@/lib/reconciliation/sheet-visibility';
 import type { Messages } from '@/lib/i18n/messages';
 import {
   engineText,
@@ -160,12 +162,15 @@ import {
   MAX_PDF_PAGES,
 } from '@/lib/reconciliation/types';
 import {
-  mappingTemplate,
   readMappingTemplate,
+  recognisedTemplate,
+  sameColumns,
+  templateOf,
   templatePatch,
   migrateMappingTemplates,
   clearSavedTemplates,
   TEMPLATES_CLEARED,
+  type MappingTemplate,
 } from '@/lib/reconciliation/mapping-template';
 import { formatChoice } from '@/lib/reconciliation/input-readiness';
 import type {
@@ -191,6 +196,7 @@ import type { ScopeSuggestionField } from '@/lib/reconciliation/scope-inference'
 import {
   getMappedImportIssues,
   selectImportMapping,
+  readSheetMapping,
 } from '@/lib/reconciliation/import-selection';
 import { demoFiles, demoMappings, demoScope } from '@/lib/reconciliation/demo';
 import { AlignmentStrip } from '@/components/alignment-strip';
@@ -373,13 +379,12 @@ function Tick({
     </label>
   );
 }
-function getTemplate(side: number): Partial<Mapping> | null {
+function getTemplate(side: number): MappingTemplate | null {
   try {
     migrateMappingTemplates(localStorage);
-    const value = readMappingTemplate(
+    return readMappingTemplate(
       localStorage.getItem(`mizan.mapping.${side}.v1`),
     );
-    return value ? templatePatch(value) : null;
   } catch {
     return null;
   }
@@ -1320,7 +1325,12 @@ export default function App() {
         try {
           parsed = await workerTask<SourceFile>(
             'read',
-            { name: file.name, buffer, autoPdfColumns: true },
+            {
+              name: file.name,
+              buffer,
+              autoPdfColumns: true,
+              setLargeSheetsAside: true,
+            },
             signal,
             (progress) => {
               if (alive()) setProcessingProgress(progress);
@@ -3673,7 +3683,7 @@ function SourceConfiguration({
   balanceMode: boolean;
   directionConfirmed: boolean;
 }) {
-  const { t, say } = useI18n();
+  const { t, say, lang } = useI18n();
   const c = t.app.source;
   const sheet = file.sheets[mapping.sheet];
   const header = sheet ? headerLabels(sheet, mapping.header) : [];
@@ -3690,6 +3700,105 @@ function SourceConfiguration({
   const initialSelection = useMemo(
     () => selectImportMapping(file, side === 0 ? 'supplier' : 'ledger'),
     [file, side],
+  );
+  const readSheet = useCallback(
+    (index: number, header?: number) =>
+      readSheetMapping(file, side === 0 ? 'supplier' : 'ledger', index, header),
+    [file, side],
+  );
+  const [template, setTemplate] = useState(() => getTemplate(side));
+  useEffect(() => {
+    const cleared = () => setTemplate(null);
+    window.addEventListener(TEMPLATES_CLEARED, cleared);
+    return () => window.removeEventListener(TEMPLATES_CLEARED, cleared);
+  }, []);
+  const known = useMemo(
+    () => (file.visual ? null : recognisedTemplate(file, template)),
+    [file, template],
+  );
+  // Columns the accountant set, not the ones this file gives by itself.
+  const ownColumns = useMemo(
+    () =>
+      !file.visual &&
+      !!sheet &&
+      !sameColumns(
+        mapping,
+        initialSelection.mapping.sheet === mapping.sheet
+          ? initialSelection.mapping
+          : readSheet(mapping.sheet),
+      ),
+    [file, sheet, mapping, initialSelection, readSheet],
+  );
+  function keepTemplate() {
+    try {
+      const kept = templateOf(file, mapping);
+      localStorage.setItem(`mizan.mapping.${side}.v1`, JSON.stringify(kept));
+      setTemplate(kept);
+      onNotice(uiText((m) => m.app.notices.templateSaved));
+    } catch {
+      onError(uiText((m) => m.app.errors.templateSave));
+    }
+  }
+  function applyTemplate(patch: Partial<Mapping>) {
+    onChange(patch);
+    onNotice(uiText((m) => m.app.notices.templateRestored));
+  }
+  const largeSheets = file.sheets.filter(
+    (s) => s.unread && (sheet || s.unread.hidden),
+  );
+  const largeSheetsNote = largeSheets.length > 0 && (
+    <output style={{ display: 'block' }} className="hint warn">
+      {c.largeSheets(largeSheets.map((s) => s.name).join(' · '))}
+    </output>
+  );
+  // The first line under the saved heading, so a changed meaning is seen.
+  const knownLine =
+    known &&
+    file.sheets[known.sheet!].rows
+      .slice(known.header! + 1)
+      .find((row) => row[known.date!]?.trim());
+  const knownReport = known && !(sheet && sameColumns(known, mapping)) && (
+    <div className="panel stack" data-known-report>
+      <p className="hint">{c.knownReport}</p>
+      <p className="summary-line">
+        {(
+          [
+            ['date', c.date],
+            ['reference', c.reference],
+            ...(known.mode === 'split'
+              ? [
+                  ['debit', c.debit],
+                  ['credit', c.credit],
+                ]
+              : [['amount', c.amount]]),
+          ] as [keyof Mapping, string][]
+        )
+          .filter(([key]) => (known[key] as number) >= 0)
+          .map(([key, label], i) => (
+            <span key={key}>
+              {i > 0 && ' · '}
+              {label}{' '}
+              <strong>
+                {headerLabels(file.sheets[known.sheet!], known.header!)[
+                  known[key] as number
+                ] || c.column((known[key] as number) + 1)}
+              </strong>
+              {knownLine?.[known[key] as number]?.trim() && (
+                <> ({knownLine[known[key] as number].trim().slice(0, 40)})</>
+              )}
+            </span>
+          ))}
+      </p>
+      <div className="actions">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => applyTemplate(known)}
+        >
+          {c.useKnownReport}
+        </Button>
+      </div>
+    </div>
   );
   const importIssues = useMemo(
     () => getMappedImportIssues(file, mapping),
@@ -3792,17 +3901,17 @@ function SourceConfiguration({
         <output style={{ display: 'block' }} className="hint warn">
           {say(engineText(initialSelection.notice))}
         </output>
+        {largeSheetsNote}
+        {knownReport}
         <Choice
           label={c.sheetField}
           value="-1"
           options={[
             ['-1', c.sheetChoose],
-            ...file.sheets.map(
-              (s, i) => [String(i), s.name] as [string, string],
-            ),
+            ...sheetChoices(file.sheets, hiddenSheetLabel[lang]),
           ]}
           onChange={(v) => {
-            if (Number(v) >= 0) onChange(inferMapping(file, Number(v)));
+            if (Number(v) >= 0) onChange(readSheet(Number(v)));
           }}
         />
       </section>
@@ -3901,6 +4010,8 @@ function SourceConfiguration({
           }}
         />
       )}
+      {largeSheetsNote}
+      {!open && knownReport}
       <DocumentCodes file={file} mapping={mapping} onChange={onChange} />
       {mapping.reference < 0 && <p className="hint">{c.noReferenceColumn}</p>}
       {(missingColumns || mapping.reference < 0) && (
@@ -4017,8 +4128,8 @@ function SourceConfiguration({
               <Choice
                 label={c.sheet}
                 value={String(mapping.sheet)}
-                options={file.sheets.map((s, i) => [String(i), s.name])}
-                onChange={(v) => onChange(inferMapping(file, Number(v)))}
+                options={sheetChoices(file.sheets, hiddenSheetLabel[lang])}
+                onChange={(v) => onChange(readSheet(Number(v)))}
               />
             )}
             <Field label={c.headerRow}>
@@ -4031,7 +4142,7 @@ function SourceConfiguration({
                 onChange={(e) => {
                   const n = Number(e.target.value);
                   if (Number.isInteger(n) && n >= 1 && n <= sheet.rows.length)
-                    onChange(inferMapping(file, mapping.sheet, n - 1));
+                    onChange(readSheet(mapping.sheet, n - 1));
                 }}
               />
             </Field>
@@ -4142,17 +4253,7 @@ function SourceConfiguration({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  try {
-                    localStorage.setItem(
-                      `mizan.mapping.${side}.v1`,
-                      JSON.stringify(mappingTemplate(mapping)),
-                    );
-                    onNotice(uiText((m) => m.app.notices.templateSaved));
-                  } catch {
-                    onError(uiText((m) => m.app.errors.templateSave));
-                  }
-                }}
+                onClick={keepTemplate}
               >
                 {c.saveTemplate}
               </Button>
@@ -4160,19 +4261,20 @@ function SourceConfiguration({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  const template = getTemplate(side);
+                  const saved = getTemplate(side);
+                  // One saved with its heading fits that heading alone.
+                  const patch = saved?.heading
+                    ? recognisedTemplate(file, saved)
+                    : saved && templatePatch(saved);
                   if (
-                    !template ||
-                    template.sheet === undefined ||
-                    template.header === undefined ||
-                    !file.sheets[template.sheet] ||
-                    template.header >= file.sheets[template.sheet].rows.length
+                    !patch ||
+                    !file.sheets[patch.sheet!] ||
+                    patch.header! >= file.sheets[patch.sheet!].rows.length
                   ) {
                     onError(uiText((m) => m.app.errors.noTemplate));
                     return;
                   }
-                  onChange(template);
-                  onNotice(uiText((m) => m.app.notices.templateRestored));
+                  applyTemplate(patch);
                 }}
               >
                 {c.restoreTemplate}
@@ -4312,6 +4414,18 @@ function SourceConfiguration({
               <p className="hint">{c.manualBalances}</p>
             </div>
           )}
+        </div>
+      )}
+      {/* Below the fields: an offer that appears must not move the next one. */}
+      {open && knownReport}
+      {ownColumns && !missingColumns && !(known && sameColumns(known, mapping)) && (
+        <div className="panel stack" data-keep-report>
+          <p className="hint">{c.keepReport}</p>
+          <div className="actions">
+            <Button variant="outline" size="sm" onClick={keepTemplate}>
+              {c.keepReportAction}
+            </Button>
+          </div>
         </div>
       )}
     </section>

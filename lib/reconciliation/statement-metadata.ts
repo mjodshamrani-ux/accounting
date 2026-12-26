@@ -1,5 +1,10 @@
-import { amountMarks, applyAmountSide, splitAmountCell } from './amount-marks.ts';
+import {
+  amountMarks,
+  applyAmountSide,
+  splitAmountCell,
+} from './amount-marks.ts';
 import { currencyDisplayConflict } from './scope-labels.ts';
+import { headingCurrencies, markedCurrency } from './header-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import {
   parseDate,
@@ -54,8 +59,38 @@ const currencyNames: [RegExp, string][] = [
   [/^(?:(?:ال)?دولار (?:ال)?[أا]مريكي|us dollars?)$/i, 'USD'],
   [/^(?:(?:ال)?يورو|euros?)$/i, 'EUR'],
 ];
+// A name that several currencies share says which family, not which one.
+const currencyFamilies: [RegExp, string[]][] = [
+  [/^(?:(?:ال)?ريال(?:ات)?|riyals?|rials?)$/i, ['SAR', 'QAR', 'OMR', 'YER']],
+  [/^(?:(?:ال)?دينار|dinars?)$/i, ['KWD', 'BHD', 'JOD', 'IQD']],
+  [/^(?:(?:ال)?درهم|dirhams?)$/i, ['AED', 'MAD']],
+  [/^(?:(?:ال)?جنيه|pounds?)$/i, ['EGP', 'GBP', 'SDG', 'LBP']],
+  [/^(?:(?:ال)?دولار|dollars?|\$)$/i, ['USD', 'CAD', 'AUD']],
+];
+/** The currencies a stated value can mean. "ريال سعودي (SAR)" says one twice;
+ * parts that disagree, or that are not known, mean none. */
+function statedCurrencies(value: string): string[] {
+  const parts = value
+    .split(/[()|/]|\s[-–—]\s/)
+    .map((part) => normalizeLabel(part))
+    .filter(Boolean);
+  const read = (part: string): string[] => {
+    if (/^[a-z]{3}$/.test(part)) return [part.toUpperCase()];
+    const one =
+      currencyNames.find(([name]) => name.test(part))?.[1] ??
+      markedCurrency(part);
+    if (one) return [one];
+    return currencyFamilies.find(([name]) => name.test(part))?.[1] ?? [];
+  };
+  return parts
+    .map(read)
+    .reduce(
+      (all, next) => all.filter((code) => next.includes(code)),
+      parts[0] ? read(parts[0]) : [],
+    );
+}
 const openingLabel =
-  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
+  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
 const closingLabel =
   /^(?:closing (?:ap )?balance|balance c\/f|balance carried forward|الرصيد الختامي|رصيد ختامي)\s*[:：]?$/i;
 const balanceHeader =
@@ -115,7 +150,8 @@ const otherLabels =
   /^(?:statement no\.?|supplier vat no\.?|payment terms|prepared date|ledger|erp source)$/i;
 const formulaIssue = (message: string) => message.startsWith('صيغة Excel في ');
 const mergedIssue = (message: string) => message.startsWith('خلية مدمجة في ');
-const boundaryIssue = (message: string) => message.startsWith('نص يعبر حد عمود');
+const boundaryIssue = (message: string) =>
+  message.startsWith('نص يعبر حد عمود');
 
 /** Balance/identity evidence remains separate from transaction inclusion and user coverage approval. */
 export function extractStatementMetadata(
@@ -241,6 +277,24 @@ export function extractStatementMetadata(
       throw new Error('تاريخ فترة ملتبس أو غير صالح');
     return [...alternatives][0];
   };
+  /** One program writes both ends of a period in one order: "31/05/2031"
+   * proves the order of the "01/05/2031" before it. */
+  const readPeriod = (from: string, to: string): [string, string] => {
+    const orders = new Map<string, [string, string]>();
+    for (const format of ['ymd', 'dmy', 'mdy'] as const)
+      try {
+        const ends: [string, string] = [
+          parseDate(from, format),
+          parseDate(to, format),
+        ];
+        if (ends[0] <= ends[1]) orders.set(ends.join(), ends);
+      } catch {
+        /* Not both ends in this order. */
+      }
+    return orders.size === 1
+      ? [...orders.values()][0]
+      : [readDate(from), readDate(to)];
+  };
   const readLabel = (
     label: string,
     value: string,
@@ -259,8 +313,7 @@ export function extractStatementMetadata(
         .split(/\s+(?:to|until|through|إلى|الى|حتى|[-–—])\s+/i);
       try {
         if (pieces.length !== 2) throw new Error('فترة غير صريحة');
-        const start = readDate(pieces[0]);
-        const end = readDate(pieces[1]);
+        const [start, end] = readPeriod(pieces[0], pieces[1]);
         if (start > end) throw new Error('بداية الفترة بعد نهايتها');
         addText('periodStart', start, source);
         addText('periodEnd', end, source);
@@ -277,12 +330,12 @@ export function extractStatementMetadata(
         result.warnings.push(`PERIOD_INVALID: ${sheet.name}، صف ${source.row}`);
       }
     } else if (field === 'currency') {
-      const spelled = currencyNames.find(([name]) =>
-        name.test(normalizeLabel(value)),
-      )?.[1];
-      if (/^[A-Z]{3}$/i.test(value))
-        addText(field, value.toUpperCase(), source);
-      else if (spelled) addText(field, spelled, source);
+      const codes = statedCurrencies(value);
+      if (codes.length === 1) addText(field, codes[0], source);
+      else if (codes.includes(scope.currency.toUpperCase()))
+        result.warnings.push(
+          `العملة المكتوبة فوق الجدول في الصف ${source.row} اسم لأكثر من عملة، مثل «ريال». اعتُمدت عملة النطاق ${scope.currency}، فتأكد منها.`,
+        );
       else {
         blockedFields.add('currency');
         result.warnings.push(
@@ -393,9 +446,7 @@ export function extractStatementMetadata(
 
   const memo = new Map<string, { amount: number; references: string[] }>();
   const verifyBalanceCurrency = (row: number, column: number) => {
-    const codes = [...(headers[column] ?? '').matchAll(/\(([A-Z]{3})\)/gi)].map(
-      (match) => match[1].toUpperCase(),
-    );
+    const codes = headingCurrencies(headers[column] ?? '');
     // The balance cell's own number format, a computed one's too, counts as
     // much as its heading.
     if (currencyDisplayConflict(sheet, row + 1, column, scope.currency))
@@ -455,10 +506,10 @@ export function extractStatementMetadata(
     for (const term of terms) {
       const coordinate = /^\$?([A-Z]{1,3})\$?([1-9]\d*)$/i.exec(term[2])!;
       const col =
-        coordinate[1].toUpperCase().split('').reduce(
-          (n, char) => n * 26 + char.charCodeAt(0) - 64,
-          0,
-        ) - 1;
+        coordinate[1]
+          .toUpperCase()
+          .split('')
+          .reduce((n, char) => n * 26 + char.charCodeAt(0) - 64, 0) - 1;
       const dependency = evaluate(Number(coordinate[2]) - 1, col, nextActive);
       values.push(term[1] === '-' ? -dependency.amount : dependency.amount);
       references.add(`${Number(coordinate[2])}:${col + 1}`);

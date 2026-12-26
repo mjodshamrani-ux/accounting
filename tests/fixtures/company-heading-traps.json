@@ -1,0 +1,39 @@
+{
+  "headings": [
+    [["Value Date", "Booked On", "Description", "Amount"], "date", "Value Date"],
+    [["Issue Date", "Paid On", "Vendor", "Amount"], "date", "Issue Date"],
+    [["Entry Date", "Settled At", "Reference", "Amount"], "date", "Entry Date"],
+    [["تاريخ التسجيل", "ت/الفاتورة", "البيان", "المبلغ"], "date", "تاريخ التسجيل"],
+    [["تاريخ الترحيل", "ت/الحركة", "البيان", "المبلغ"], "date", "تاريخ الترحيل"],
+    [["Date", "Document Number", "Payment Number", "Description", "Amount"], "reference", "Document Number"],
+    [["Date", "Voucher Number", "Receipt #", "Description", "Amount"], "reference", "Voucher Number"],
+    [["Date", "Invoice Number", "Credit Note #", "Description", "Amount"], "reference", "Invoice Number"],
+    [["Date", "Voucher No", "Entry ID", "Description", "Amount"], "reference", "Voucher No"],
+    [["تاريخ", "رقم الإشعار", "رقم", "البيان", "المبلغ"], "reference", "رقم الإشعار"],
+    [["تاريخ", "مرجع", "رقم-الفاتورة", "البيان", "المبلغ"], "reference", "مرجع"],
+    [["Date", "Reference", "Notes", "Particulars", "Amount"], "description", "Notes"],
+    [["Date", "Reference", "Note", "Payment Details", "Amount"], "description", "Note"],
+    [["Date", "Text", "Line Remarks", "Debit", "Credit"], "description", "Text"],
+    [["Date", "Item Description", "Transaction Details", "Amount"], "description", "Item Description"],
+    [["تاريخ", "البند", "الغرض من السداد", "المبلغ"], "description", "البند"],
+    [["تاريخ", "البند", "الملاحظات", "مدين", "دائن"], "description", "البند"],
+    [["Date", "Description", "Currency", "Amount", "SAR"], "amount", "Amount"],
+    [["Date", "Description", "Transaction Amount", "Applied", "Balance"], "amount", "Transaction Amount"],
+    [["تاريخ", "البيان", "صافي القيمة", "المسدد", "الرصيد"], "amount", "صافي القيمة"],
+    [["Date", "Description", "Debit", "Credit", "Dr-USD", "Cr-USD"], "debit", "Debit"],
+    [["Date", "Description", "Debit", "Credit", "Cr/SAR"], "credit", "Credit"],
+    [["تاريخ", "البيان", "المدين", "منه", "الدائن"], "debit", "المدين"],
+    [["Date", "Description", "Currency", "Ccy2", "Amount"], "currencyColumn", "Currency"],
+    [["تاريخ", "البيان", "عملة", "رمز النقد", "المبلغ"], "currencyColumn", "عملة"]
+  ],
+  "headingRows": [
+    [[["Supplier Statement", "Vendor: Al-Noor Co.", "Currency: SAR", ""], ["Opening Balance", "2026-01-01", "", "15000.00"], ["Booked", "Doc Ref", "Particulars", "Net"], ["2026-01-05", "INV-101", "Supplies", "1200.00"]], 0, 2],
+    [[["Acme Trading LLC", "Accounts Payable", "Status: Posted", ""], ["Printed", "2026-08-15", "Records", "42"], ["Booked", "Doc Ref", "Particulars", "Total"], ["2026-08-01", "V-204", "Freight", "850.00"]], 0, 2],
+    [[["فرع الرياض", "حساب الموردين", "العملة: ريال", ""], ["رصيد افتتاحي", "2026-07-01", "مرحل", "5000"], ["ت. القيد", "المستند", "التفاصيل", "الصافي"], ["2026-07-03", "ق-12", "مشتريات", "750"]], 0, 2],
+    [[["Booked", "Particulars", "Gross", "Tax"], ["(DD/MM/YYYY)", "(Text)", "(SAR)", "(SAR)"], ["01/08/2026", "Office Rent", "5000", "750"]], 1, 0],
+    [[["Booked", "Ref", "Particulars", "Net"], ["----", "----", "----", "----"], ["2026-08-01", "V-12", "Fuel", "320"]], 1, 0],
+    [[["Booked", "Particulars", "2026", "2025"], ["2026-08-01", "Opening", "1000", "900"], ["", "", "", ""], ["Branch: Jeddah", "Dept: Ops", "Currency: SAR", ""], ["2026-08-02", "Utilities", "400", "350"]], 3, 0],
+    [[["Particulars", "Ref", "2026-08-01", "2026-08-31"], ["Rent", "R-1", "1200", "1200"], ["", "", "", ""], ["Section B", "Direct Costs", "Status: Active", ""], ["2026-08-05", "Maintenance", "300", "300"]], 3, 0],
+    [[["Transaction", "Document", "Vendor", "Net"], ["Booked", "Ref", "Particulars", "SAR"], ["2026-08-01", "INV-9", "Paper", "450"]], 1, 0]
+  ]
+}

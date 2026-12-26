@@ -1,6 +1,7 @@
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import { currencyPrecision } from './currency-precision.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
+import { unsignedAmounts, type Way } from './unsigned-amounts.ts';
 import type { Mapping, SheetData, SourceFile } from './types.ts';
 
 // Many programs print one unsigned amount and state its side elsewhere: in a
@@ -61,8 +62,8 @@ export const isSideCell = (header: string, value: string): boolean =>
 // The Saudi riyal is the only currency whose printed sign names one currency.
 const riyalSign = /^(?:ر\.س\.?|\u20c1)$/;
 const currencyBefore =
-  /^([-−+(]?)\s*([A-Z]{3}|ر\.س\.?|\u20c1)\s*(?=[-−+\d٠-٩۰-۹])/u;
-const currencyAfter = /(?<=[\d٠-٩۰-۹−-])\s*([A-Z]{3}|ر\.س\.?|\u20c1)$/u;
+  /^([-−+(]?)\s*([A-Z]{3}|ر\.س\.?|\u20c1)\s*(?=[-−+(\d٠-٩۰-۹])/u;
+const currencyAfter = /(?<=[\d٠-٩۰-۹−)-])\s*([A-Z]{3}|ر\.س\.?|\u20c1)$/u;
 // Three capitals are a currency only if they name one: INV-1 is a document.
 const currencyOf = (name = '') =>
   riyalSign.test(name)
@@ -96,8 +97,16 @@ export type AmountMarks = {
   applies: boolean;
   /** Why the sides cannot be trusted; the source must not be read as is. */
   problem?: string;
+  /** Which way each amount moves the running balance, where that alone says it. */
+  ways?: ReadonlyMap<number, Way>;
+  /** The rows it takes off the balance. */
+  falls?: number[];
+  /** A sign that is read as printed and may not be what it says. */
+  doubt?: string;
 };
 const none: AmountMarks = { column: -1, applies: false };
+const listedRows = (rows: readonly number[]) =>
+  rows.slice(0, 12).join(', ') + (rows.length > 12 ? ' …' : '');
 
 /** Decide, from every dated row, whether a single amount column needs a side. */
 export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
@@ -111,7 +120,7 @@ export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
   });
   const negative = ({ amount, rn }: (typeof body)[number]) =>
     (sheet.numericCells?.[`${rn}:${mapping.amount + 1}`]?.value ?? 0) < 0 ||
-    /^[-−(]|[-−]$/.test(amount.text);
+    /^[-−(]|[-−]$/.test(splitAmountCurrency(amount.text).text);
   const moving = body.filter(({ amount }) => /[1-9١-٩۱-۹]/.test(amount.text));
   const bySuffix = body.some(({ amount }) => amount.side);
 
@@ -158,7 +167,26 @@ export function amountMarks(sheet: SheetData, mapping: Mapping): AmountMarks {
         ...none,
         problem: `يبدو أن العمود «${headers[unnamed[0]].trim()}» يحدد المدين والدائن للمبلغ، وعنوانه لا يصرّح بذلك. إن كان كذلك فسمِّه «مدين/دائن»، وإلا فاحذفه من نسخة الملف.`,
       };
-    return { ...none, applies: bySuffix };
+    if (bySuffix) return { ...none, applies: true };
+    const unsigned = unsignedAmounts(sheet, mapping);
+    if (!unsigned) return none;
+    const { ways, rows } = unsigned;
+    // One such line can be a wrong label. More of them, and none with a minus,
+    // are how the program prints them all.
+    if (unsigned.problem === 'type' && rows.length === 1)
+      return {
+        ...none,
+        doubt: `الصف ${rows[0]} سداد أو إشعار ومبلغه موجب مثل الفواتير، فقُرئ كأنه يزيد المستحق مثلها. إن كان ينقصه فضع سالبًا أمامه في الملف ثم أعد رفعه.`,
+      };
+    return ways
+      ? { ...none, ways, falls: rows }
+      : {
+          ...none,
+          problem:
+            unsigned.problem === 'balance'
+              ? `الرصيد يزيد مع بعض المبالغ وينقص مع بعضها (الصفوف ${listedRows(rows)})، وإشارة المبلغ لا تبيّن ذلك. لم تُفترض إشارة. ضع سالبًا أمام ما ينقص الرصيد أو أضف عمود «مدين/دائن»، ثم أعد رفع الملف.`
+              : `المبالغ كلها موجبة، وفيها فواتير ومعها سداد أو إشعارات (الصفوف ${listedRows(rows)})، ولا يبيّن الملف أيها ينقص المستحق. لم تُفترض إشارة. ضع سالبًا أمام ما ينقصه أو أضف عمود «مدين/دائن»، ثم أعد رفع الملف.`,
+        };
   }
   const column = columns[0];
   const signed = moving.some(negative);
@@ -203,6 +231,8 @@ export function applyAmountSide(
 ): number {
   const own = splitAmountSide((row[mapping.amount] ?? '').trim());
   const value = read(own.text);
+  // A figure on a line without a day is no movement and stays as printed.
+  if (marks.ways) return value * (marks.ways.get(rn) ?? 1);
   if (!marks.applies) return value;
   const stated = marks.column < 0 ? '' : (row[marks.column] ?? '').trim();
   if (

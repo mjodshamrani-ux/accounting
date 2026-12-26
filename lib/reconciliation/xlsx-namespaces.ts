@@ -1,6 +1,7 @@
 import { SaxesParser } from 'saxes';
 import type { SaxesTagNS } from 'saxes';
 import { MAX_ROWS, MAX_SHEETS } from './types.ts';
+import type { SheetData } from './types.ts';
 
 const SPREADSHEET = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const RELATIONSHIP =
@@ -101,12 +102,31 @@ const escapeAttribute = (value: string) =>
     .replace(/\n/g, '&#10;')
     .replace(/\r/g, '&#13;');
 
+/** A worksheet past the size of one sheet. The rest of the file may be read
+ * without it only where the caller asks, and never in silence. */
+class SheetTooLarge extends Error {
+  readonly limit: 'rows' | 'columns';
+  constructor(limit: 'rows' | 'columns', message: string) {
+    super(message);
+    this.limit = limit;
+  }
+}
+const EMPTY_WORKSHEET = `<worksheet xmlns="${SPREADSHEET}"><sheetData/></worksheet>`;
+
 type Part = { root: string; namespace: string };
-export type NumericLexemeIssue = { cell: string; originalValue: string };
+export type NumericLexemeIssue = {
+  cell: string;
+  originalValue: string;
+  fullSpelling?: true;
+};
 type PartInspection = {
   numericIssues: NumericLexemeIssue[];
-  sheets: { name: string; relationship: string }[];
+  sheets: { name: string; relationship: string; hidden: boolean }[];
   relationships: { id: string; target: string }[];
+  /** Texts the shared part holds, and one past the last one a sheet asks for. */
+  texts: number;
+  textsNeeded: number;
+  tooLarge?: 'rows' | 'columns' | 'size';
 };
 
 // Compare decimal coefficients/exponents as strings. Converting both operands
@@ -126,6 +146,12 @@ function decimalIdentity(text: string): string {
   digits = trimmed;
   return `${negative ? '-' : ''}${digits}e${exponent}`;
 }
+/** Excel writes a number with the 17 digits that name it and no other, so
+ * 734125.3 is kept as 734125.30000000005. Nothing is lost in reading that
+ * spelling back; whole numbers past the safe range are never accepted. */
+const isFullSpelling = (text: string, value: number) =>
+  Math.abs(value) <= Number.MAX_SAFE_INTEGER &&
+  decimalIdentity(text) === decimalIdentity(value.toPrecision(17));
 function supportedPart(path: string): Part | undefined {
   if (path === 'xl/workbook.xml')
     return { root: 'workbook', namespace: SPREADSHEET };
@@ -245,6 +271,8 @@ function compatibleXml(
         'وسم بيانات Excel يستخدم مساحة أسماء غير صحيحة؛ لا يمكن الوثوق بقراءته',
       );
     const canonical = name(tag.local, tag.uri, false);
+    if (canonical === 'si' && stack.at(-1)?.name === 'sst' && inspection)
+      inspection.texts++;
     if (singletonParts[part.root]?.has(canonical)) {
       if (
         stack.at(-1)?.name !== part.root ||
@@ -316,6 +344,7 @@ function compatibleXml(
       inspection?.sheets.push({
         name: sheetName,
         relationship: attribute('id', RELATIONSHIP),
+        hidden: !['', 'visible'].includes(attribute('state')),
       });
     }
     if (part.root === 'Relationships' && canonical === 'Relationship') {
@@ -365,10 +394,14 @@ function compatibleXml(
       if (
         !/^\d+$/.test(rawRow) ||
         !Number.isSafeInteger(Number(rawRow)) ||
-        Number(rawRow) < 1 ||
-        Number(rawRow) > MAX_ROWS + 30
+        Number(rawRow) < 1
       )
         throw new Error('إحداثيات صف Excel غير صالحة أو تتجاوز حد الصفوف');
+      if (Number(rawRow) > MAX_ROWS + 30)
+        throw new SheetTooLarge(
+          'rows',
+          'إحداثيات صف Excel غير صالحة أو تتجاوز حد الصفوف',
+        );
       rowAddress = String(Number(rawRow));
       previousColumn = 0;
       if (rowAddress && seenRows.has(rowAddress))
@@ -410,8 +443,13 @@ function compatibleXml(
         }
         address = `${letters}${rowAddress}`;
       }
-      if (!address || previousColumn < 1 || previousColumn > 100)
+      if (!address || previousColumn < 1)
         throw new Error('موضع خلية Excel غير محدد أو يتجاوز حد الأعمدة');
+      if (previousColumn > 100)
+        throw new SheetTooLarge(
+          'columns',
+          'موضع خلية Excel غير محدد أو يتجاوز حد الأعمدة',
+        );
       if (address && seenCells.has(address))
         throw new Error(
           `خلية Excel مكررة داخل XML (${address})؛ لا يمكن اختيار إحدى القيمتين`,
@@ -548,6 +586,11 @@ function compatibleXml(
         throw new Error(
           `فهرس نص Excel غير صالح في ${cell.address}؛ لم يُقبل جزء منه كمعرف`,
         );
+      if (cell.type === 's' && cell.hasValue && inspection)
+        inspection.textsNeeded = Math.max(
+          inspection.textsNeeded,
+          Number(raw) + 1,
+        );
       if (cell.type === 'n' && cell.hasValue && raw) {
         if (
           raw.length > 4096 ||
@@ -561,6 +604,7 @@ function compatibleXml(
           inspection?.numericIssues.push({
             cell: cell.address,
             originalValue: raw,
+            ...(isFullSpelling(raw, Number(raw)) ? { fullSpelling: true } : {}),
           });
       }
       cell = undefined;
@@ -603,9 +647,39 @@ function renamedCoreProperties(xml: string): boolean {
   return known && renamed;
 }
 
+const noFindings = (): PartInspection => ({
+  numericIssues: [],
+  sheets: [],
+  relationships: [],
+  texts: 0,
+  textsNeeded: 0,
+});
+
+/** A border drawn to the end of the sheet, or one cell formatted in its last
+ * row, gives a short table a million rows. The rows after the last one that
+ * holds anything are left out, and the sheet is checked again without them: a
+ * merge down there still makes it too large. */
+function withoutEmptyTail(xml: string): string | undefined {
+  if (/<!--|<!\[CDATA\[|<!DOCTYPE/i.test(xml)) return;
+  const end = /<\/(?:[\w.-]+:)?sheetData\s*>/.exec(xml)?.index;
+  if (end === undefined) return;
+  let held = -1;
+  for (const { index } of xml
+    .slice(0, end)
+    .matchAll(/<(?:[\w.-]+:)?(?:v|f|is)[\s/>]/g))
+    held = index;
+  const rowEnd = /<\/(?:[\w.-]+:)?row\s*>/g;
+  rowEnd.lastIndex = Math.max(held, 0);
+  const row = held < 0 ? null : rowEnd.exec(xml);
+  if (!row || row.index > end) return;
+  return xml.slice(0, row.index + row[0].length) + xml.slice(end);
+}
+
 export async function prepareXlsxForExcelJs(
   original: ArrayBuffer,
   numericIssuesBySheet?: Map<string, NumericLexemeIssue[]>,
+  tooLargeSheets?: Map<string, NonNullable<SheetData['unread']>['limit']>,
+  packedParts: ReadonlySet<string> = new Set(),
 ): Promise<ArrayBuffer> {
   // UX-9(d): JSZip loads here, where an archive is opened, not with the page.
   const { default: JSZip } = await import('jszip');
@@ -620,27 +694,74 @@ export async function prepareXlsxForExcelJs(
     changed = true;
   }
   const inspections = new Map<string, PartInspection>();
+  const emptied: string[] = [];
   for (const [path, entry] of Object.entries(archive.files)) {
     const part = supportedPart(path);
     if (entry.dir || !part) continue;
+    if (packedParts.has(path)) {
+      inspections.set(path, { ...noFindings(), tooLarge: 'size' });
+      emptied.push(path);
+      archive.file(path, EMPTY_WORKSHEET);
+      changed = true;
+      continue;
+    }
     const bytes = await entry.async('uint8array');
     const xml = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    const inspection: PartInspection = {
-      numericIssues: [],
-      sheets: [],
-      relationships: [],
+    let inspection = noFindings();
+    let compatible: string | undefined;
+    const inspect = (text: string) => {
+      inspection = noFindings();
+      return compatibleXml(text, part, false, inspection);
     };
-    const compatible = compatibleXml(xml, part, false, inspection);
+    try {
+      compatible = inspect(xml);
+    } catch (error) {
+      if (!tooLargeSheets || !(error instanceof SheetTooLarge)) throw error;
+      let limit: 'rows' | 'columns' | undefined = error.limit;
+      const shorter =
+        error.limit === 'rows' ? withoutEmptyTail(xml) : undefined;
+      if (shorter !== undefined)
+        try {
+          compatible = inspect(shorter) ?? shorter;
+          limit = undefined;
+        } catch (again) {
+          if (!(again instanceof SheetTooLarge)) throw again;
+          limit = again.limit;
+        }
+      if (limit) {
+        // The library is handed an empty sheet in its place: what was not
+        // checked to the end is not read at all.
+        compatible = EMPTY_WORKSHEET;
+        inspection = { ...noFindings(), tooLarge: limit };
+        emptied.push(path);
+      }
+    }
     inspections.set(path, inspection);
     if (compatible !== undefined) {
       archive.file(path, compatible);
       changed = true;
     }
   }
+  // A text cell holds only the place of its text. Without that text the
+  // library would show the place as a number, or an empty cell.
+  const texts = inspections.get('xl/sharedStrings.xml')?.texts ?? 0;
+  for (const { textsNeeded } of inspections.values())
+    if (textsNeeded > texts)
+      throw new Error(
+        'نصوص الخلايا ناقصة في ملف Excel؛ لا يمكن قراءة الجدول دونها. احفظ الملف من جديد ثم ارفعه.',
+      );
+  for (const path of emptied)
+    archive.remove(path.replace(/^(.*)[/]([^/]+)$/, '$1/_rels/$2.rels'));
   {
     const sheets = inspections.get('xl/workbook.xml')?.sheets ?? [];
-    if (sheets.length > MAX_SHEETS)
-      throw new Error(`الحد ${MAX_SHEETS} ورقة في الملف`);
+    if (sheets.length > MAX_SHEETS) {
+      const hidden = sheets.filter((sheet) => sheet.hidden).length;
+      throw new Error(
+        hidden
+          ? `الحد ${MAX_SHEETS} ورقة في الملف، وعدد أوراق هذا الملف ${sheets.length}، منها ${hidden} مخفية. انسخ ورقة الكشف إلى ملف جديد ثم ارفعه.`
+          : `الحد ${MAX_SHEETS} ورقة في الملف`,
+      );
+    }
     const relationships =
       inspections.get('xl/_rels/workbook.xml.rels')?.relationships ?? [];
     const usedPaths = new Set<string>();
@@ -686,6 +807,8 @@ export async function prepareXlsxForExcelJs(
         throw new Error(
           'جزء ورقة Excel ناقص أو غير مدعوم؛ لا يمكن قبول مصنف جزئي',
         );
+      if (inspected.tooLarge)
+        tooLargeSheets?.set(sheet.name, inspected.tooLarge);
       if (inspected.numericIssues.length)
         numericIssuesBySheet?.set(sheet.name, inspected.numericIssues);
       let loaderPath = resolved;

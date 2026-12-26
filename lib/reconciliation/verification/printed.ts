@@ -3,6 +3,7 @@
 // cannot follow is a contradiction, never a guess.
 import type { Mapping, SheetData } from '../types.ts';
 import { headerLabels } from '../header-view.ts';
+import { balanceColumns } from '../balance-column.ts';
 import { check } from './gate.ts';
 
 const plain = (raw: string) =>
@@ -199,6 +200,65 @@ export function sidedAmount(
   const side = sides.column < 0 ? own : either(stated);
   check(side !== undefined && (own === undefined || own === side) && value >= 0);
   return side === 1 ? value : -value;
+}
+
+/** The rows whose unsigned amount the printed balance moves by, up or down, and
+ * the ones it says nothing of. `both` when two steps in a row go apart. */
+export function balanceSteps(
+  sheet: SheetData,
+  mapping: Mapping,
+  currency: string,
+): { side: Map<number, Side>; silent: number[]; both: boolean } {
+  const figure = (n: number, i: number) => {
+    const native = sheet.numericCells?.[`${i + 1}:${n + 1}`]?.value;
+    if (typeof native === 'number') return Math.round(native * 1000);
+    const { figure: raw, side } = ending((sheet.rows[i][n] ?? '').trim());
+    try {
+      const value = printedMinor(
+        withoutCurrency(raw, currency),
+        3,
+        mapping.numberFormat,
+      );
+      return side === -1 ? -value : value;
+    } catch {
+      return undefined;
+    }
+  };
+  const at = balanceColumns(headerLabels(sheet, mapping.header), [
+    mapping.amount,
+  ]);
+  const steps = sheet.rows.flatMap((row, i) => {
+    if (i <= mapping.header || at.length !== 1) return [];
+    const moves =
+      row[mapping.date]?.trim() && !mapping.excluded[String(i + 1)]?.trim();
+    const by = moves ? figure(mapping.amount, i) : undefined;
+    const to = figure(at[0], i);
+    return by === undefined && to === undefined ? [] : [{ row: i + 1, by, to }];
+  });
+  // Oldest first or newest first: the order in which more of it adds up.
+  const read = (list: typeof steps) => {
+    const side = new Map<number, Side>();
+    let both = false;
+    list.forEach(({ row, by, to }, k) => {
+      const from = list[k - 1]?.to;
+      if (!by || from === undefined || to === undefined) return;
+      if (Math.abs(to - from) !== Math.abs(by)) return;
+      side.set(row, to - from === by ? 1 : -1);
+      const last = side.get(list[k - 1].row);
+      if (from !== 0 && last !== undefined && last !== side.get(row))
+        both = true;
+    });
+    return { side, both };
+  };
+  const down = read(steps);
+  const up = read([...steps].reverse());
+  const best = up.side.size > down.side.size ? up : down;
+  return {
+    ...best,
+    silent: steps.flatMap(({ row, by }) =>
+      by && !best.side.has(row) ? [row] : [],
+    ),
+  };
 }
 
 const iso = /^\d{4}-\d{2}-\d{2}$/;

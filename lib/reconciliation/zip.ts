@@ -4,7 +4,11 @@ const crcTable = Array.from({ length: 256 }, (_, n) => {
   return n >>> 0;
 });
 /** Verify actual decompressed bytes before ExcelJS allocates the workbook tree. */
-export async function validateZipContents(buffer: ArrayBuffer): Promise<void> {
+export async function validateZipContents(
+  buffer: ArrayBuffer,
+  // Parts that stay packed: named, located and never unpacked by any reader.
+  packedParts: ReadonlySet<string> = new Set(),
+): Promise<void> {
   const bytes = new Uint8Array(buffer),
     v = new DataView(buffer);
   const fail = () => {
@@ -51,7 +55,6 @@ export async function validateZipContents(buffer: ArrayBuffer): Promise<void> {
     if (
       flags & 1 ||
       ![0, 8].includes(method) ||
-      declared > MAX_OUTPUT ||
       cursor + 46 + nl + el + cl > end ||
       local + 30 > start
     )
@@ -65,6 +68,8 @@ export async function validateZipContents(buffer: ArrayBuffer): Promise<void> {
     )
       return fail();
     names.add(name);
+    const staysPacked = packedParts.has(name);
+    if (declared > MAX_OUTPUT && !staysPacked) return fail();
     if (
       v.getUint32(local, true) !== 0x04034b50 ||
       v.getUint16(local + 6, true) !== flags ||
@@ -91,6 +96,10 @@ export async function validateZipContents(buffer: ArrayBuffer): Promise<void> {
       return fail();
     if (ranges.some(([a, b]) => local < b && data + packed > a)) return fail();
     ranges.push([local, data + packed]);
+    if (staysPacked) {
+      cursor += 46 + nl + el + cl;
+      continue;
+    }
     const content = new Blob([buffer.slice(data, data + packed)]).stream();
     const stream =
       method === 8

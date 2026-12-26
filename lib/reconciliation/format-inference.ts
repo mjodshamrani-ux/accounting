@@ -14,6 +14,7 @@ import {
   splitAmountSide,
 } from './amount-marks.ts';
 import { MAX_ROWS } from './types.ts';
+import { amountIssues } from './stored-number.ts';
 import type { Mapping, Scope, SourceFile } from './types.ts';
 
 export type FormatStatus = 'proven' | 'ambiguous' | 'invalid' | 'unavailable';
@@ -202,7 +203,9 @@ export function suggestFormats(
   };
   let precedingEmpty = true;
   const cellProblem = (row: number, column: number) =>
-    Boolean(sheet.cellIssues?.[`${row}:${column + 1}`]?.length);
+    amountColumns.includes(column) && column !== mapping.reference
+      ? amountIssues(sheet, row, column).length > 0
+      : Boolean(sheet.cellIssues?.[`${row}:${column + 1}`]?.length);
 
   for (let i = mapping.header + 1; i < sheet.rows.length; i++) {
     const row = sheet.rows[i];

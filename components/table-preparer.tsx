@@ -7,6 +7,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useI18n } from '@/lib/i18n/context';
+import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
+import { sheetChoices } from '@/lib/reconciliation/sheet-visibility';
 import { prepareTableCopy } from '@/lib/i18n/prepare-table';
 import { workerTask } from '@/lib/reconciliation/client';
 import {
@@ -211,9 +213,9 @@ export default function TablePreparer({
                     value={choice.sheet}
                     onChange={(e) => restart(Number(e.target.value))}
                   >
-                    {file.sheets.map((s, i) => (
-                      <option key={i} value={i}>
-                        {s.name}
+                    {sheetChoices(file.sheets, hiddenSheetLabel[lang]).map(([value, name]) => (
+                      <option key={value} value={value}>
+                        {name}
                       </option>
                     ))}
                   </select>

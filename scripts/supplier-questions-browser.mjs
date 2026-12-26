@@ -2,6 +2,8 @@
 // which side of a ledger raises the balance, and what a program's own document
 // codes mean. Nothing is matched before the answers; the pairs below, typed by
 // hand, are matched after them. The ledger arrives as the text file SAP saves.
+// A company's own report, whose columns the accountant picks once, is known
+// again by its headings the next month, and used only after a click.
 //   MIZAN_CHROMIUM=... node scripts/supplier-questions-browser.mjs
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -186,15 +188,151 @@ async function run(language, width, answer) {
   assert.deepEqual(errors, []);
   return seen;
 }
+// The same report for two months, under headings the reader does not know.
+const month = (m) => ({
+  statement: [
+    'Date,Document No,Amount,Currency',
+    `2026-${m}-03,SYN-${m}01,120.00,SAR`,
+    `2026-${m}-09,SYN-${m}02,75.50,SAR`,
+  ].join('\r\n'),
+  ledger: (heading) =>
+    [
+      'Synthetic Co,,,,',
+      heading,
+      `2026-${m}-03,SYN-${m}01,Invoice,,120.00`,
+      `2026-${m}-09,SYN-${m}02,Invoice,,75.50`,
+    ].join('\r\n'),
+});
+async function runOwnReport(language, width) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    serviceWorkers: 'block',
+  });
+  const c = (language === 'ar' ? ar : en).app.source;
+  const errors = [];
+  const open = async (m, heading = 'Tag,Belegnr,Buchungstext,Soll,Haben') => {
+    const page = await context.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page
+      .getByRole('button', {
+        name: language === 'ar' ? 'AR العربية' : 'EN English',
+        exact: true,
+      })
+      .click();
+    await page
+      .locator('select[data-reconciliation-type-select]:visible')
+      .selectOption('supplier');
+    const panel = page.locator('[data-domain-panel="supplier"]:visible');
+    const files = month(m);
+    for (const [i, name, text] of [
+      [0, 'statement.csv', files.statement],
+      [1, 'company.csv', files.ledger(heading)],
+    ]) {
+      const input = panel
+        .locator('input[type="file"]:not([accept=".json"])')
+        .nth(i);
+      await input.waitFor({ state: 'attached' });
+      await input.setInputFiles({
+        name,
+        mimeType: 'text/csv',
+        buffer: Buffer.from(text),
+      });
+      await panel.getByText(name).first().waitFor();
+    }
+    await panel
+      .getByRole('button', {
+        name: language === 'ar' ? 'أكّد البيانات' : 'Confirm data',
+        exact: true,
+      })
+      .click();
+    return { page, panel };
+  };
+  const first = await open('07');
+  assert.equal(await first.panel.locator('[data-known-report]').count(), 0);
+  const pick = async (label, option) => {
+    const box = first.panel.getByRole('combobox', { name: label }).last();
+    await box.scrollIntoViewIfNeeded();
+    await box.click();
+    const list = first.page.getByRole('listbox');
+    await list
+      .getByRole('option')
+      .filter({ hasText: option })
+      .first()
+      .click();
+    // The next list opens only once this one has closed.
+    await list.waitFor({ state: 'detached' });
+  };
+  const edit = first.panel.getByRole('button', { name: c.edit(1), exact: true });
+  if (!(await first.panel.getByRole('combobox', { name: c.amountMode }).count()))
+    await edit.click();
+  await pick(c.amountMode, c.split);
+  await pick(c.dateColumn, 'Tag');
+  await pick(c.referenceColumn, 'Belegnr');
+  await pick(c.debitColumn, 'Soll');
+  await pick(c.creditColumn, 'Haben');
+  const keep = first.panel.locator('[data-keep-report]');
+  await keep.getByText(c.keepReport, { exact: true }).waitFor();
+  // Above the fields it would push down the one about to be used.
+  const [offer, lastField] = await Promise.all([
+    keep.boundingBox(),
+    first.panel
+      .getByRole('combobox', { name: c.currencyColumn })
+      .last()
+      .boundingBox(),
+  ]);
+  assert.ok(
+    offer.y >= lastField.y + lastField.height,
+    'the offer appears below the fields',
+  );
+  await keep.getByRole('button', { name: c.keepReportAction }).click();
+  await keep.waitFor({ state: 'detached' });
+  const kept = await first.page.evaluate(() => JSON.stringify(localStorage));
+  for (const word of ['Tag', 'Belegnr', 'Soll', 'Haben', 'SYN-', 'Synthetic', '120'])
+    assert.ok(!kept.includes(word), `${word} is not kept in the browser`);
+
+  const next = await open('08');
+  const known = next.panel.locator('[data-known-report]');
+  await known.getByText(c.knownReport, { exact: true }).waitFor();
+  const shown = (await known.innerText()).replace(/\s+/g, ' ');
+  for (const text of ['Tag (2026-08-03)', 'Belegnr (SYN-0801)', 'Haben (120.00)'])
+    assert.ok(shown.includes(text), `${text} in: ${shown}`);
+  assert.ok(
+    await next.page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+    'nothing is wider than the screen',
+  );
+  await known.scrollIntoViewIfNeeded();
+  await next.page.screenshot({
+    path: path.join(out, `known-report-${language}-${width}.png`),
+  });
+  await known.getByRole('button', { name: c.useKnownReport }).click();
+  await known.waitFor({ state: 'detached' });
+  assert.equal(await next.panel.locator('[data-keep-report]').count(), 0);
+  // The saved columns never carry a direction: it is asked of every file.
+  await next.panel.getByText(c.directionField, { exact: true }).waitFor();
+
+  const swapped = await open('08', 'Tag,Belegnr,Buchungstext,Haben,Soll');
+  assert.equal(await swapped.panel.locator('[data-known-report]').count(), 0);
+  await context.close();
+  assert.deepEqual(errors, []);
+  return 'known';
+}
 try {
-  const matched = await Promise.all([
+  const [own, ...matched] = await Promise.all([
+    Promise.all([runOwnReport('ar', 390), runOwnReport('en', 1280)]),
     run('ar', 390, true),
     run('en', 1280, true),
     run('ar', 1280, false),
   ]);
   // Two of the three documents agree; the third differs by one halala.
   assert.deepEqual(matched, [2, 2, 0]);
-  console.log(JSON.stringify({ supplierQuestionsBrowser: 'passed', matched }));
+  assert.deepEqual(own, ['known', 'known']);
+  console.log(
+    JSON.stringify({ supplierQuestionsBrowser: 'passed', matched, own }),
+  );
 } finally {
   await browser.close();
   server.close();

@@ -38,6 +38,8 @@ import {
   useExampleSources,
 } from './workspace-chrome';
 import { useI18n } from '@/lib/i18n/context';
+import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
+import { sheetChoices } from '@/lib/reconciliation/sheet-visibility';
 import { bankStatementCopy } from '@/lib/i18n/bank-statement';
 import { bankSessionFormat } from '@/lib/reconciliation/bank-statement-view';
 import {
@@ -669,9 +671,9 @@ export function BankWorkspace({
                                 invalidate();
                               }}
                             >
-                              {files[side]!.sheets.map((sheet, index) => (
-                                <option key={index} value={index}>
-                                  {sheet.name}
+                              {sheetChoices(files[side]!.sheets, hiddenSheetLabel[lang]).map(([value, name]) => (
+                                <option key={value} value={value}>
+                                  {name}
                                 </option>
                               ))}
                             </select>

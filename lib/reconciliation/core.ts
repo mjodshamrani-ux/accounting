@@ -1,4 +1,12 @@
 import {
+  abbreviatedColumn,
+  headingAbove,
+  mayNameDay,
+  overWeakName,
+  statesDay,
+  unknownRival,
+} from './header-abbreviations.ts';
+import {
   amountMarks,
   applyAmountSide,
   isSideCell,
@@ -37,7 +45,11 @@ import {
   sourceRowsForScope,
 } from './localized-read-errors.ts';
 import { provenNonMovements } from './non-movement.ts';
+import { changedHeading, keepsHeading } from './changed-heading.ts';
+import { runsOverOthers } from './balance-column.ts';
+import { listed, readingDoubts } from './reading-doubts.ts';
 import { summaryLabel } from './row-labels.ts';
+import { amountIssues } from './stored-number.ts';
 export { summaryLabel } from './row-labels.ts';
 import {
   certifiedDocumentPairs,
@@ -49,7 +61,7 @@ import {
   identityConflicts,
 } from './cases.ts';
 import { extractStatementMetadata } from './statement-metadata.ts';
-import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
+import { headerMatches, headingCurrencies, normalizeHeaderLabel } from './header-labels.ts';
 import {
   enforceDeclaredReport,
   collectGenericAccounts,
@@ -264,7 +276,7 @@ export function inferMapping(
     description:
       /^(description|details|narration|particulars|memo|remarks|البيان|الوصف|التفاصيل|الشرح|ملاحظات)$/i,
     amount:
-      /^(amount|signed amount|outstanding|remaining|value|net|net amount|charge|المبلغ|القيمة|المتبقي|الرصيد المتبقي|الصافي)(?:\s*\([a-z]{3}\))?$/i,
+      /^(amount|signed amount|outstanding|remaining|value|net|net amount|charge|المبلغ|القيمة|المتبقي|الرصيد المتبقي|الصافي|صافي المبلغ|المبلغ الصافي)(?:\s*\([a-z]{3}\))?$/i,
     debit: /^(debit|dr\.?|مدين)(?:\s*\([a-z]{3}\))?$/i,
     credit: /^(credit|cr\.?|دائن)(?:\s*\([a-z]{3}\))?$/i,
     currencyColumn: currencyLabel,
@@ -286,17 +298,47 @@ export function inferMapping(
         ].some((pattern) => headerMatches(pattern, c)),
       ),
   );
+  // A table under the company's own names: its first row that gives a day and
+  // money, with a dated line among those below it.
+  const ownNames = (row: string[]) =>
+    mayNameDay(row) &&
+    abbreviatedColumn(row, 'date') >= 0 &&
+    (abbreviatedColumn(row, 'amount') >= 0 ||
+      (abbreviatedColumn(row, 'debit') >= 0 &&
+        abbreviatedColumn(row, 'credit') >= 0));
+  const ownTable =
+    firstTable >= 0
+      ? -1
+      : headerRows.findIndex(
+          (row, i) =>
+            ownNames(row) &&
+            rows.slice(i + 1, i + 31).some((below) => statesDay(below)),
+        );
   m.header =
     header ??
     (firstTable >= 0
       ? firstTable
-      : headerRows.reduce((best, row, i) => {
+      : ownTable >= 0
+        ? ownTable
+        : headerRows.reduce((best, row, i) => {
           const score = (r: string[]) =>
             r.filter((c) =>
               Object.values(patterns).some((p) => headerMatches(p, c)),
             ).length;
           return score(row) > score(rows[best] ?? []) ? i : best;
         }, 0));
+  // That count can settle on a line whose description is "Invoice", or on a
+  // title where no name is known at all.
+  if (header === undefined && firstTable < 0 && ownTable < 0) {
+    const above = headingAbove(rows);
+    const settled = rows[m.header] ?? [];
+    if (
+      above >= 0 &&
+      ((above < m.header && statesDay(settled)) ||
+        settled.filter((cell) => cell.trim()).length < 3)
+    )
+      m.header = above;
+  }
   // Compose only at the first plausible table, never skip an unresolved one.
   const sourceSheet = file.sheets[sheet];
   if (
@@ -321,7 +363,7 @@ export function inferMapping(
     row.join('\u0000') === (rows[m.header] ?? []).join('\u0000');
   const oneTable = !rows
     .slice(m.header + 1)
-    .some((row) => isHeader(row) && !sameNames(row));
+    .some((row) => (isHeader(row) || ownNames(row)) && !sameNames(row));
   const otherNames: Partial<Record<keyof typeof patterns, RegExp>> = {
     date: /^(?:trans(?:action)?\.? date|trx date|gl date|bill date|entry date|تاريخ الفاتورة|تاريخ العملية|تاريخ السند)$/i,
     reference:
@@ -340,17 +382,52 @@ export function inferMapping(
     const candidates =
       usual.length || !other || !oneTable ? usual : named(other);
     m[key as keyof typeof patterns] =
-      candidates.length === 1 ? candidates[0] : -1;
+      candidates.length === 1
+        ? candidates[0]
+        : candidates.length || !oneTable
+          ? -1
+          : abbreviatedColumn(derivedNames, key as keyof typeof patterns);
   }
-  // Beside a tax or gross column, "Net" is only part of the invoice. Which of
+  for (const key of ['date', 'description', 'amount'] as const)
+    m[key] = overWeakName(derivedNames, key, m[key]);
+  for (const key of ['date', 'amount'] as const)
+    if (unknownRival(derivedNames, key, m[key], rows.slice(m.header + 1)))
+      m[key] = -1;
+  // Beside a tax, discount or gross column, "Net" is only part of the invoice. Which of
   // them the other party's report shows is the accountant's to say.
   if (
     m.amount >= 0 &&
-    headerMatches(/^(?:net|net amount|الصافي)(?:\s*\([a-z]{3}\))?$/i, derivedNames[m.amount]) &&
+    headerMatches(/^(?:net|net amount|الصافي|صافي المبلغ|المبلغ الصافي)(?:\s*\([a-z]{3}\))?$/i, derivedNames[m.amount]) &&
     derivedNames.some((name) =>
-      /^(?:vat|tax|gross|total|ضريبة|الضريبة|القيمة المضافة|الإجمالي|الاجمالي)(?=$|[\s\d(%])/i.test(normalizeHeaderLabel(name)),
+      /^(?:vat|tax|discount|gross|total|ضريبة|الضريبة|القيمة المضافة|(?:قيمة )?(?:ال)?خصم|الإجمالي|الاجمالي)(?=$|[\s\d(%])/i.test(normalizeHeaderLabel(name)),
     )
   )
+    m.amount = -1;
+  // "Amount" beside the tax and the total is the invoice before tax as often as
+  // it is the movement.
+  const says = (name: RegExp) =>
+    derivedNames.some((label) => name.test(normalizeHeaderLabel(label)));
+  if (
+    m.amount >= 0 &&
+    headerMatches(/^(?:amount|value|المبلغ|القيمة)(?:\s*\([a-z]{3}\))?$/i, derivedNames[m.amount]) &&
+    says(/^(?:vat|tax|(?:قيمة )?(?:ال)?ضريبة|القيمة المضافة)(?=$|[\s\d(%_])/i) &&
+    says(/^(?:total|gross|الإجمالي|الاجمالي|المجموع)(?=$|[\s(_])/i)
+  )
+    m.amount = -1;
+  // Beside the charges and the payments, or the value of the movement itself,
+  // what remains is a balance, not a movement.
+  const named = (name: RegExp) =>
+    derivedNames.some((label) => headerMatches(name, label));
+  if (
+    m.amount >= 0 &&
+    headerMatches(/^(?:outstanding|remaining|المتبقي|الرصيد المتبقي)(?:\s*\([a-z]{3}\))?$/i, derivedNames[m.amount]) &&
+    ((named(/^(?:charges|invoiced|المطالبات|الفواتير)$/i) &&
+      named(/^(?:payments|paid|المدفوعات|المسدد)$/i)) ||
+      named(/^(?:(?:transaction|movement) (?:amount|value)|(?:قيمة|مبلغ) (?:الحركة|العملية))$/i))
+  )
+    m.amount = -1;
+  // Under any name, a column that moves by the figures of another is the balance.
+  if (m.amount >= 0 && sourceSheet && runsOverOthers(sourceSheet, m.header, m.amount))
     m.amount = -1;
   if (m.amount < 0 && m.debit >= 0 && m.credit >= 0) m.mode = 'split';
   // Meaning comes from explicit labels, never from the shape or uniqueness of
@@ -412,7 +489,7 @@ export function inlineBalanceSummary(row: string[], mapping: Mapping) {
   if (!match) return;
   const label = normalizeHeaderLabel(match[1]);
   if (
-    !/^(opening balance|closing (?:ap )?balance|الرصيد الافتتاحي|الرصيد الختامي|رصيد افتتاحي|رصيد ختامي)$/i.test(
+    !/^(opening balance|closing (?:ap )?balance|الرصيد ال[اإأ]فتتاحي|الرصيد الختامي|رصيد [اإأ]فتتاحي|رصيد ختامي)$/i.test(
       label,
     )
   )
@@ -433,7 +510,7 @@ export function inlineBalanceSummary(row: string[], mapping: Mapping) {
 // A label in a description/helper cell cannot erase a dated invoice. Only
 // an isolated structural label, or the leading B/F opening record, qualifies.
 const openingLine =
-  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)$/i;
+  /^(?:opening balance|balance b\/f|balance brought forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)$/i;
 const openingText = (value: string) =>
   normalizeHeaderLabel(value.replace(/^\*+|\*+$/g, '')).replace(/ ?[:：]$/, '');
 export function structuralSummaryLabel(
@@ -478,10 +555,10 @@ export function structuralSummaryLabel(
   const type =
     typeColumns.length === 1 ? (row[typeColumns[0]]?.trim() ?? '') : '';
   const openingType =
-    /^(opening balance|balance b\/f|balance brought forward|الرصيد الافتتاحي|رصيد افتتاحي)$/i;
+    /^(opening balance|balance b\/f|balance brought forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي)$/i;
   const closingType =
     /^(closing (?:ap )?balance|balance c\/f|balance carried forward|الرصيد الختامي|رصيد ختامي)$/i;
-  const openingReference = /^(B\/F|B-F|BF|OPENING|افتتاحي)$/i;
+  const openingReference = /^(B\/F|B-F|BF|OPENING|[اإأ]فتتاحي)$/i;
   const closingReference = /^(C\/F|C-F|CF|CLOSING|ختامي)$/i;
   const balanceIdentity =
     leading &&
@@ -508,6 +585,40 @@ export function structuralSummaryLabel(
       }
     }
     return type;
+  }
+  // Odoo prints "الرصيد الافتتاحي" where a document number belongs, with a date
+  // and an amount. It is the balance brought forward, not a document, when it
+  // opens the table and the running balance beside it is that same amount.
+  if (
+    leading &&
+    date &&
+    openingLine.test(openingText(reference)) &&
+    references.every((value) => openingLine.test(openingText(value)))
+  ) {
+    const running = headers.flatMap((header, column) =>
+      headerMatches(/^(?:(?:running )?balance|الرصيد)$/i, header)
+        ? [column]
+        : [],
+    );
+    const stated = (
+      mapping.mode === 'split'
+        ? [mapping.debit, mapping.credit]
+        : [mapping.amount]
+    )
+      .map((column) => row[column]?.trim() ?? '')
+      .filter((value) => value && !/^[-–—−]$|^0+(?:[.,]0+)?$/.test(value));
+    if (
+      running.length === 1 &&
+      stated.length === 1 &&
+      (row[running[0]]?.trim() ?? '').replace(/^[-−]/, '') ===
+        stated[0].replace(/^[-−]/, '')
+    )
+      try {
+        parseDate(date, mapping.dateFormat);
+        return openingText(reference);
+      } catch {
+        return;
+      }
   }
   // A statement may put Amount before Description. Only an explicitly mapped
   // description label can qualify in that position; arbitrary helper text cannot.
@@ -611,7 +722,7 @@ export function mayCarrySummaryLabel(row: string[]): boolean {
   });
 }
 const balanceIdentityLabel =
-  /^(opening balance|balance b\/f|balance brought forward|closing (?:ap )?balance|balance c\/f|balance carried forward|الرصيد الافتتاحي|رصيد افتتاحي|الرصيد الختامي|رصيد ختامي)$/i;
+  /^(opening balance|balance b\/f|balance brought forward|closing (?:ap )?balance|balance c\/f|balance carried forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|الرصيد الختامي|رصيد ختامي)$/i;
 export function nonFinancialFooter(row: string[]): boolean {
   const nonempty = [...new Set(row.map((v) => v.trim()).filter(Boolean))];
   if (
@@ -809,6 +920,7 @@ function enforceSourceScope(
         'عملة رصيد المصدر لا تطابق نطاق المقارنة؛ إدخال رصيد يدوي لا يلغي هذا التعارض.',
     });
 }
+const beforePeriod = 'قبل بداية الفترة المؤكدة';
 export function repeatsHeaderRow(
   row: string[],
   headerRow: readonly string[] | undefined,
@@ -1033,16 +1145,19 @@ export function normalizeSource(
   for (const column of mapping.mode === 'signed'
     ? [mapping.amount]
     : [mapping.debit, mapping.credit]) {
-    const codes = [
-      ...normalizeHeaderLabel(
-        headerLabels(sheet, mapping.header)?.[column] ?? '',
-      ).matchAll(/\(([A-Za-z]{3})\)/g),
-    ].map((match) => match[1].toUpperCase());
+    const codes = headingCurrencies(
+      headerLabels(sheet, mapping.header)?.[column] ?? '',
+    );
     if (codes.some((code) => code !== scope.currency.toUpperCase()))
       throw new Error('عملة عنوان المبلغ لا تطابق العملة المؤكدة');
   }
   const marks = amountMarks(sheet, mapping);
   if (marks.problem) result.errors.push({ row: 0, message: marks.problem });
+  if (marks.doubt) result.warnings.push(marks.doubt);
+  if (marks.falls)
+    result.warnings.push(
+      `إشارة المبالغ في الملف لا تبيّن اتجاهها، فأُخذ اتجاه كل مبلغ من الرصيد المكتوب بجانبه. الصفوف ${listed(marks.falls)} تنقص الرصيد. راجعها.`,
+    );
   const cutoff = parseDate(scope.cutoff, 'ymd');
   result.metadata = extractStatementMetadata(file, mapping, scope);
   enforceDeclaredReport(file, mapping, result);
@@ -1095,6 +1210,8 @@ export function normalizeSource(
   const hiddenRows = new Set(sheet.hiddenRows);
   const nonMovements = provenNonMovements(file, mapping, scope.decimals);
   const readReferences = createReferenceReader(sheet, mapping);
+  // The row of a second heading that puts another figure in an amount column.
+  let changed = 0;
   for (let i = 0; i < sheet.rows.length; i++) {
     const row = sheet.rows[i];
     const rn = i + 1;
@@ -1108,6 +1225,7 @@ export function normalizeSource(
       continue;
     }
     result.rowCount++;
+    changed = changedHeading(row, headerRow, mapping) ? rn : keepsHeading(row, mapping) ? 0 : changed;
     let references: ReturnType<typeof readReferences> | undefined;
     try {
       const visualRow = file.visual?.table.rows[i - 1];
@@ -1255,8 +1373,14 @@ export function normalizeSource(
       );
       if (sheet.rowIssues?.[rn]?.length)
         throw new Error(sheet.rowIssues[rn].join('؛ '));
-      const mappedIssues = selected.flatMap(
-        (column) => sheet.cellIssues?.[`${rn}:${column + 1}`] ?? [],
+      const amounts =
+        mapping.mode === 'split'
+          ? [mapping.debit, mapping.credit]
+          : [mapping.amount];
+      const mappedIssues = selected.flatMap((column) =>
+        amounts.includes(column) && column !== mapping.reference
+          ? amountIssues(sheet, rn, column)
+          : (sheet.cellIssues?.[`${rn}:${column + 1}`] ?? []),
       );
       if (mapping.reference >= 0)
         mappedIssues.push(
@@ -1281,6 +1405,14 @@ export function normalizeSource(
       }
       if (hiddenRows.has(rn))
         result.warnings.push(`الصف ${rn} مخفي في المصدر وأُدرج في المقارنة`);
+      if (changed)
+        throw new Error(
+          `عناوين الأعمدة تغيّرت في الصف ${changed}، فصار في عمود المدين أو الدائن أو المبلغ رقم آخر. لم يُقرأ ما بعده بالترتيب الأول. وحّد ترتيب الأعمدة في الملف ثم أعد رفعه.`,
+        );
+      if (!get(row, mapping.date))
+        throw new Error(
+          'خلية التاريخ فارغة في هذا السطر. إن كان تاريخه هو المكتوب في سطر فوقه فاكتبه في الملف، وإن لم يكن حركة فاستبعده مع توضيح السبب.',
+        );
       const date = parseDate(get(row, mapping.date), mapping.dateFormat);
       if (
         date > cutoff ||
@@ -1289,7 +1421,7 @@ export function normalizeSource(
         result.excluded.push({
           row: rn,
           reason:
-            date > cutoff ? 'بعد تاريخ المقارنة' : 'قبل بداية الفترة المؤكدة',
+            date > cutoff ? 'بعد تاريخ المقارنة' : beforePeriod,
           kind: 'outside-period',
           isolation: safeReferenceEnvelope(sheet, mapping, row, rn, references),
           values: row,
@@ -1427,6 +1559,27 @@ export function normalizeSource(
     }
   }
   result.total = safeSum(result.transactions.map((t) => t.amount));
+  if (!file.visual)
+    result.warnings.push(...readingDoubts(
+      sheet,
+      mapping,
+      result.transactions,
+      [
+        ...result.errors.map(({ row }) => row),
+        ...result.excluded.flatMap(({ row, kind }) => kind === 'non-movement' ? [] : [row]),
+      ],
+      scope.decimals,
+    ));
+  // A statement does not print lines from before the period it states: a year
+  // typed wrong makes one. It is left out, and the accountant is told.
+  const early = result.excluded.filter(
+    ({ kind, reason }) =>
+      kind === 'outside-period' && reason === beforePeriod,
+  );
+  if (early.length && start === result.metadata.periodStart)
+    result.warnings.push(
+      `الصفوف ${listed(early.map(({ row }) => row))} تاريخها قبل بداية الفترة المكتوبة في الكشف نفسه (${start})، فلم تدخل في المقارنة. راجع تواريخها في الملف.`,
+    );
   for (const excluded of result.excluded)
     if (
       excluded.row > mapping.header + 1 &&

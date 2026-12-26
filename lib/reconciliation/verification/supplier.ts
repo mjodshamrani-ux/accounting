@@ -10,6 +10,7 @@ import type {
 } from '../types.ts';
 import { check, guard } from './gate.ts';
 import {
+  balanceSteps,
   printedMinor as minor,
   provesDate,
   sidedAmount,
@@ -125,7 +126,19 @@ function source(
   }
   const sides = statedSides(sheet, mapping);
   // A print that supports no reading must stop the source, not pass unsigned.
-  if (sides.unclear) check(reading.errors.some((error) => error.row === 0));
+  const stopped = reading.errors.some((error) => error.row === 0);
+  if (sides.unclear) check(stopped);
+  // Amounts without a sign that the balance beside them moves both ways are read
+  // by the balance, or not at all. One row may have no balance before it.
+  const steps =
+    mapping.mode === 'signed' &&
+    !sides.applies &&
+    sides.column < 0 &&
+    !sides.unclear
+      ? balanceSteps(sheet, mapping, scope.currency)
+      : undefined;
+  const moved = steps?.both && !stopped ? steps : undefined;
+  if (moved) check(moved.silent.length <= 1);
   let total = 0;
   for (const t of reading.transactions) {
     const row = claim(t.row);
@@ -166,11 +179,20 @@ function source(
         t.originalAmount ===
           [text(mapping.amount), stated].filter(Boolean).join(' '),
       );
-      check(
-        t.amount ===
-          sidedAmount(text(mapping.amount), stated, sides, amount(mapping.amount)) *
-            mapping.multiplier,
+      const printed = sidedAmount(
+        text(mapping.amount),
+        stated,
+        sides,
+        amount(mapping.amount),
       );
+      if (moved) {
+        const side = moved.side.get(t.row);
+        check(
+          side
+            ? t.amount === printed * side * mapping.multiplier
+            : Math.abs(t.amount) === Math.abs(printed),
+        );
+      } else check(t.amount === printed * mapping.multiplier);
     } else {
       check(
         t.originalAmount === text(mapping.debit) + ' | ' + text(mapping.credit),

@@ -1,7 +1,9 @@
 export const ENGINE_VERSION = '0.3.26-experimental';
 export const REVIEWED_INVOICE_AGGREGATE_RULE = 'REVIEWED_INVOICE_AGGREGATE_V1';
 export const MAX_ROWS = 20000;
-export const MAX_SHEETS = 40;
+// Counts every sheet, hidden ones included. The cost of a workbook is its cells,
+// which have their own limit; 255 light sheets add about half a second.
+export const MAX_SHEETS = 255;
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;
 // Native-text PDF capacity, independent of row/text/byte and OCR limits.
 export const MAX_PDF_PAGES = 100;
@@ -10,6 +12,9 @@ export type SheetData = {
   rows: string[][];
   formulaRows: number[];
   hiddenRows: number[];
+  // Larger than one sheet may be, so none of it was read and it has no rows.
+  // Only the supplier reconciliation takes such a file, and says so beside it.
+  unread?: { limit: 'rows' | 'columns' | 'cells' | 'size'; hidden: boolean };
   // Native XLSX geometry, not an inferred role or an accounting approval.
   xlsxHeaders?: {
     sourceHash: string;
@@ -24,7 +29,15 @@ export type SheetData = {
       text: string;
     }[];
   };
-  numericCells?: Record<string, { value: number; format: string }>;
+  numericCells?: Record<
+    string,
+    {
+      value: number;
+      format: string;
+      // The file spells this very number with Excel's 17 digits.
+      fullSpelling?: true;
+    }
+  >;
   // Effective and potentially applicable number formats from original XLSX
   // bytes, retained for families that require literal displayed precision.
   numericDisplayFormats?: Record<string, string[]>;

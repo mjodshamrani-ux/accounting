@@ -341,6 +341,10 @@ export const engineCatalog: Record<string, string> = {
     'The reference matches, but the document evidence conflicts. The match was not approved.',
   'مقابل محدد بالمرجع ${…} والتاريخ؛ فرق المبلغ ${…} ${…}. يلزم تفسير الفرق وإرفاق ما يدعمه من مستندات. لم تُعتمد مطابقة.':
     'Counterpart identified by reference {0} and date; amount difference {1} {2}. The difference must be explained, with supporting documents attached. No match was approved.',
+  'رقم المستند ${…} مكتوب في الطرفين بصيغتين مختلفتين: ${…} / ${…}. لا يحمله صف آخر مقروء في أي طرف. فرق التاريخ ${…} يوم. لم تُعتمد المطابقة؛ أكّد أنهما المستند نفسه.':
+    'Both sides carry document number {0}, written differently: {1} / {2}. No other row that was read carries it on either side. The date difference in days is {3}. The match was not approved; confirm that they are the same document.',
+  'فرق المبلغ ${…} ${…}. يلزم تفسيره قبل اعتماد الربط.':
+    'Amount difference {0} {1}. It must be explained before the link is approved.',
   'اقتراح ربط دفعة: المبلغ بإشارته ${…} ${…} فريد بين الحركات في كل طرف، ونوع المستند دفعة (Payment) في الطرفين، وفارق التاريخ ${…} يوم.':
     'Payment link suggestion: the signed amount {0} {1} is unique among the transactions on each side, the document type is a payment on both sides, and the date difference in days is {2}.',
   'يشير الوصف في الطرفين إلى تحويل بنكي، لكن المراجع مختلفة ولا يوجد مرجع مشترك. تساوي المبلغ لا يثبت صحة الربط، ويلزم اعتماد المراجع.':
@@ -376,6 +380,20 @@ export const engineCatalog: Record<string, string> = {
   'مبلغ يتجاوز الحد الآمن': 'The amount exceeds the safe limit',
   'قيمة غير صحيحة في الإجمالي': 'Invalid value in the total',
   'الإجمالي يتجاوز الحد الآمن': 'The total exceeds the safe limit',
+  'الرصيد يزيد مع بعض المبالغ وينقص مع بعضها (الصفوف ${…})، وإشارة المبلغ لا تبيّن ذلك. لم تُفترض إشارة. ضع سالبًا أمام ما ينقص الرصيد أو أضف عمود «مدين/دائن»، ثم أعد رفع الملف.':
+    'The balance rises with some amounts and falls with others (rows {0}), and the sign of the amount does not say so. No sign was assumed. Put a minus before what lowers the balance, or add a "Debit/Credit" column, and upload the file again.',
+  'المبالغ كلها موجبة، وفيها فواتير ومعها سداد أو إشعارات (الصفوف ${…})، ولا يبيّن الملف أيها ينقص المستحق. لم تُفترض إشارة. ضع سالبًا أمام ما ينقصه أو أضف عمود «مدين/دائن»، ثم أعد رفع الملف.':
+    'All amounts are positive, among them invoices with payments or credit notes (rows {0}), and the file does not say which of them lower what is due. No sign was assumed. Put a minus before those that do, or add a "Debit/Credit" column, and upload the file again.',
+  'الصف ${…} سداد أو إشعار ومبلغه موجب مثل الفواتير، فقُرئ كأنه يزيد المستحق مثلها. إن كان ينقصه فضع سالبًا أمامه في الملف ثم أعد رفعه.':
+    'Row {0} is a payment or a credit note with a positive amount like the invoices, so it was read as raising what is due, as they do. If it lowers it, put a minus before it in the file and upload it again.',
+  'إشارة المبالغ في الملف لا تبيّن اتجاهها، فأُخذ اتجاه كل مبلغ من الرصيد المكتوب بجانبه. الصفوف ${…} تنقص الرصيد. راجعها.':
+    'The sign of the amounts in the file does not say which way they go, so the way of each was taken from the balance printed beside it. Rows {0} lower the balance. Check them.',
+  'عناوين الأعمدة تغيّرت في الصف ${…}، فصار في عمود المدين أو الدائن أو المبلغ رقم آخر. لم يُقرأ ما بعده بالترتيب الأول. وحّد ترتيب الأعمدة في الملف ثم أعد رفعه.':
+    'The column headings change at row {0}, so another figure stands in the debit, credit or amount column. What follows was not read by the first order. Put the columns in one order in the file and upload it again.',
+  'خلية التاريخ فارغة في هذا السطر. إن كان تاريخه هو المكتوب في سطر فوقه فاكتبه في الملف، وإن لم يكن حركة فاستبعده مع توضيح السبب.':
+    'The date cell of this line is empty. If its date is the one written on a line above it, write it in the file; if the line is not a movement, exclude it and say why.',
+  'الصفوف ${…} تاريخها قبل بداية الفترة المكتوبة في الكشف نفسه (${…})، فلم تدخل في المقارنة. راجع تواريخها في الملف.':
+    'Rows {0} are dated before the start of the period the statement itself states ({1}), so they were left out of the comparison. Check their dates in the file.',
   'التاريخ غير صالح. حدد ترتيب اليوم والشهر والسنة.':
     'The date is invalid. Specify the order of day, month, and year.',
   'تاريخ خارج النطاق أو صيغة غير صحيحة':
@@ -456,12 +474,44 @@ export const engineCatalog: Record<string, string> = {
     'The only heading before the first movement, with no date, reference or amount: "{0}". Make sure it names this supplier.',
   'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.':
     'A text line after the last movement, with no date, reference or amount.',
+  'تفصيل للمستند في الصف ${…}: مجموع سطور التفصيل يساوي مبلغه، والرصيد الجاري لا يتحرك معها.':
+    'Items of the document in row {0}: they add up to its amount, and the running balance does not move with them.',
   'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.':
     'Total proven by arithmetic: it equals the sum of the movements read.',
   'سطر موازنة مثبت حسابيًا: جانباه يساويان الجانب الأكبر من الحركات.':
     'Balancing line proven by arithmetic: both sides equal the larger side of the movements.',
   'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.':
     'Closing balance proven by arithmetic: it equals the net of the movements read.',
+  'ترتيب اليوم والشهر في الصفوف ${…} يخالف تسلسل بقية الكشف، ويوافقه لو عُكس. راجع تواريخها في الملف.':
+    'The day and month in rows {0} step out of the order of the rest of the statement, and would keep it the other way round. Check their dates in the file.',
+  'تاريخ الصفوف ${…} قديم جدًا (${…}). غالبًا خطأ كتابة، فراجعه في الملف.':
+    'The date in rows {0} is very old ({1}). It is most likely a typing error, so check it in the file.',
+  'عمود التاريخ بلا عنوان في الملف، ولا يوجد عمود آخر لتاريخ المستند. تأكد أنه هو.':
+    'The date column has no heading in the file, and no other column holds the document date. Check that this is it.',
+  'الصفوف ${…} مكتوب فيها مجموع، ومبلغها يساوي مجموع ما قبلها أو لا يتحرك معه الرصيد الجاري، وقُرئت كحركات. إن كانت مجاميع فاستبعدها.':
+    'Rows {0} say total, and their amount equals the sum of the rows before them or the running balance does not move with it. They were read as movements. If they are totals, exclude them.',
+  'الصفوف ${…} لها مبلغ ولا رصيد بجانبها، والرصيد الجاري متصل من دونها، وقُرئت كحركات. إن كانت تفصيلًا لمستند قبلها فاستبعدها.':
+    'Rows {0} have an amount and no balance beside them, and the running balance goes on without them, but they were read as movements. If they are items of a document before them, exclude them.',
+  'الصفوف ${…} مكتوب فيها رصيد افتتاحي أو سابق، وقُرئت كحركات لأن الحساب لم يثبت غير ذلك. إن كانت أرصدة فاستبعدها.':
+    'Rows {0} say opening or previous balance, and were read as movements because the arithmetic did not prove otherwise. If they are balances, exclude them.',
+  'الرصيد المكتوب بجانب الصفوف ${…} لا يتحرك بمقدار مبلغها كما يتحرك مع بقية الصفوف. قد يكون المبلغ غير محسوب في الرصيد، أو سقط قبله سطر، أو في الملف خطأ. راجعها.':
+    'The balance written beside rows {0} does not move by their amount, as it does with the other rows. The amount may not be counted in the balance, a line may be missing before it, or the file may hold a mistake. Check them.',
+  'الصفوف ${…} مكتوبة بعد آخر رصيد في الكشف، ولها مبلغ بلا رصيد بجانبها، وقُرئت كحركات. إن كانت ملاحظة أو لم تُقيّد بعد فاستبعدها.':
+    'Rows {0} are written after the last balance of the statement, with an amount and no balance beside them, and were read as movements. If they are a note or not posted yet, exclude them.',
+  'الصفوف ${…} مكتوبة تحت سطر المجموع، وقُرئت كحركات. إن كانت ملاحظة أو لم تُقيّد بعد فاستبعدها.':
+    'Rows {0} are written below the total line, and were read as movements. If they are a note or not posted yet, exclude them.',
+  'الصفوف ${…} مكتوب فيها رصيد ختامي أو مستحق، وقُرئت كحركات لأن الحساب لم يثبت غير ذلك. إن كانت أرصدة فاستبعدها.':
+    'Rows {0} say closing balance or balance due, and were read as movements because the arithmetic did not prove otherwise. If they are balances, exclude them.',
+  'رصيد مثبت حسابيًا: الافتتاحي والختامي مكتوبان كسطرين، وبهما يتساوى مجموع المدين ومجموع الدائن.':
+    'Balance proven by arithmetic: the opening and the closing balance are written as two lines, and with them the total of debits equals the total of credits.',
+  'رصيد افتتاحي مثبت حسابيًا: هو الرصيد المكتوب بجانبه، ومنه تبدأ أول حركة.':
+    'Opening balance proven by arithmetic: it is the balance written beside it, and the first movement starts from it.',
+  'سطر بلا تاريخ ولا مبلغ، والرصيد الجاري متصل حسابيًا قبله وبعده.':
+    'A line with no date and no amount, and the running balance is unbroken from before it to after it.',
+  'مجموع مثبت حسابيًا: له مبلغ ولا يتحرك معه الرصيد الجاري.':
+    'Total proven by arithmetic: it has an amount, and the running balance does not move with it.',
+  'رصيد ختامي مثبت حسابيًا: يساوي الرصيد الجاري بعد آخر حركة.':
+    'Closing balance proven by arithmetic: it equals the running balance after the last movement.',
   'أكثر من عمود يحدد المدين والدائن: «${…}» و«${…}». أبقِ العمود الذي يخص المبلغ وحده.':
     'More than one column states debit or credit: "{0}" and "{1}". Keep only the one that belongs to the amount.',
   'يبدو أن العمود «${…}» يحدد المدين والدائن للمبلغ، وعنوانه لا يصرّح بذلك. إن كان كذلك فسمِّه «مدين/دائن»، وإلا فاحذفه من نسخة الملف.':
@@ -636,6 +686,12 @@ export const engineCatalog: Record<string, string> = {
   'اختر ملف XLSX أو CSV أو TXT أو PDF نصيًا.':
     'Choose an XLSX, CSV, TXT, or text-based PDF file.',
   'الحد ${…} ورقة في الملف': 'The limit is {0} sheets per file',
+  'الحد ${…} ورقة في الملف، وعدد أوراق هذا الملف ${…}، منها ${…} مخفية. انسخ ورقة الكشف إلى ملف جديد ثم ارفعه.':
+    'The limit is {0} sheets per file. This file has {1}, of which {2} are hidden. Copy the statement sheet to a new file and upload that.',
+  'ورقة ${…} أكبر من الحد: ${…} صف و100 عمود ومليون خلية في الورقة. انسخ جدول الحركات وحده إلى ملف جديد ثم ارفعه.':
+    'Sheet {0} is over the limit of {1} rows, 100 columns, and one million cells per sheet. Copy just the transactions table to a new file and upload that.',
+  'لم تُقرأ ورقة ${…} لأنها أكبر من الحد. اختر ورقة الكشف مما قُرئ. وإن كانت هي الكشف، فانسخ جدولها وحده إلى ملف جديد ثم ارفعه.':
+    'Sheet {0} was not read because it is over the size limit. Choose the statement sheet from the ones that were read. If it is the statement, copy just its table to a new file and upload that.',
   'إجمالي خلايا المصنف يتجاوز مليون خلية':
     'The workbook has more than one million cells in total',
   'إحداثيات القيمة الرقمية الأصلية غير مدعومة':
@@ -811,6 +867,8 @@ export const engineCatalog: Record<string, string> = {
   'بداية الفترة بعد نهايتها': 'The period start is after its end',
   'PERIOD_INVALID: ${…}، صف ${…}': 'PERIOD_INVALID: {0}, row {1}',
   'CURRENCY_INVALID: ${…}، صف ${…}': 'CURRENCY_INVALID: {0}, row {1}',
+  'العملة المكتوبة فوق الجدول في الصف ${…} اسم لأكثر من عملة، مثل «ريال». اعتُمدت عملة النطاق ${…}، فتأكد منها.':
+    'The currency written above the table in row {0} is a name that several currencies share, such as “riyal”. The scope currency {1} was used, so check it.',
   'BALANCE_CURRENCY_MISMATCH: ${…}، صف ${…}، عمود ${…}: ${…} / ${…}':
     'BALANCE_CURRENCY_MISMATCH: {0}, row {1}, column {2}: {3} / {4}',
   'عملة عمود الرصيد لا تطابق العملة المؤكدة':
@@ -994,6 +1052,8 @@ export const engineCatalog: Record<string, string> = {
     'An Excel data tag uses an incorrect namespace; its reading cannot be trusted',
   'بنية Excel متعارضة أو مكررة؛ لا يمكن إسقاط ورقة أو تغيير تفسير قيمة':
     'The Excel structure conflicts or is duplicated; a sheet cannot be dropped or a value’s interpretation changed',
+  'نصوص الخلايا ناقصة في ملف Excel؛ لا يمكن قراءة الجدول دونها. احفظ الملف من جديد ثم ارفعه.':
+    'The Excel file is missing the text of its cells, so the table cannot be read without it. Save the file again, then upload it.',
   'بنية جدول Excel غير صالحة؛ لا يمكن إسقاط بيانات خارج موضعها':
     'Invalid Excel table structure; data cannot be dropped outside its position',
   'جدول sheetData مكرر في ورقة Excel؛ لا يمكن اختيار جدول وإسقاط الآخر':

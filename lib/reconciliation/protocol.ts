@@ -210,6 +210,13 @@ export function assertSourceFile(value: unknown): asserts value is SourceFile {
         ) ||
         !Array.isArray(sheet.formulaRows) ||
         !Array.isArray(sheet.hiddenRows) ||
+        (sheet.unread !== undefined &&
+          (sheet.rows.length > 0 ||
+            !isRecord(sheet.unread) ||
+            !['rows', 'columns', 'cells', 'size'].includes(
+              sheet.unread.limit as string,
+            ) ||
+            typeof sheet.unread.hidden !== 'boolean')) ||
         !validHeaderGeometry(sheet as SourceFile['sheets'][number]),
     )
   )

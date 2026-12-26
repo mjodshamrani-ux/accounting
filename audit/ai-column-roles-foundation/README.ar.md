@@ -152,7 +152,13 @@
 | [`oracle`](results/provider-oracle.json)، يعرف الحقيقة | **44** | 7 | 0 | 0 | كلها، **وG1 على الحد** |
 | [`near-miss`](results/provider-near-miss.json)، العمود المجاور | 146 | 31 | 58 | 19 | G1 وG2 وG3 لا |
 
-**إعادة القياس مع 0.4.67 (2026-12-23):** صار المحرك وحده يعرف عناوين أكثر، فنزل عبؤه من 88 إلى **77** على الكشوف نفسها وبالحقيقة المختومة نفسها، بلا دور خاطئ جديد. النتائج في `baseline-2` و`baseline-2c1` و`provider-*-2`، وهي ما يفحصه CI الآن؛ ونتائج القياس الأول أعلاه محفوظة كما هي. `oracle` ينزل إلى 43، وهو أكثر من نصف 77، فلم يعد حتى المزود الكامل يجتاز G1: كلما تحسن المحرك وحده ضاق ما يضيفه المقترح.
+**إعادة القياس مع 0.4.67 (2026-12-23):** صار المحرك وحده يعرف عناوين أكثر، فنزل عبؤه من 88 إلى **77** على الكشوف نفسها وبالحقيقة المختومة نفسها، بلا دور خاطئ جديد. النتائج في `baseline-2` و`baseline-2c1` و`provider-*-2`، وهي ما فحصه CI حتى 0.4.70؛ ونتائج القياس الأول أعلاه محفوظة كما هي. `oracle` ينزل إلى 43، وهو أكثر من نصف 77، فلم يعد حتى المزود الكامل يجتاز G1: كلما تحسن المحرك وحده ضاق ما يضيفه المقترح.
+
+**إعادة القياس مع 0.4.72 (2026-12-25):** صار المحرك يقرأ عناوين مختصرة وغير معتادة أكثر، فنزل عبؤه وحده من 77 إلى **51** على الكشوف نفسها وبالحقيقة المختومة نفسها، بلا دور خاطئ جديد ولا سؤال على كشف ضابط. النتائج في `baseline-3` و`baseline-3c1` و`provider-*-3`. `oracle` ينزل إلى 35، وهو أكثر من نصف 51، فلا يزال لا مزود يجتاز G1.
+
+ثم أضيفت في الإصدار نفسه أسماء أخرى لعمود المبلغ، فنزل العبء إلى **50**: صار الكشف A04 يُقرأ وحده بعمود مبلغه الصحيح، ولم يتغير كشف غيره. النتائج في `baseline-4` و`baseline-4c1` و`provider-*-4`، و`oracle` فيها 34.
+
+ثم صار العمود الذي يتحرك بمقدار أعمدة أخرى يُعرف أنه رصيد، فنزل العبء إلى **49**: كان المحرك يقترح عمود الرصيد في الكشف X05 عمودًا للمبلغ، وصار يتركه سؤالًا، ولم يتغير كشف غيره. النتائج في `baseline-5` و`baseline-5c1` و`provider-*-5`، وهي ما يفحصه CI الآن، و`oracle` فيها 33. والنتائج السابقة كلها محفوظة كما هي.
 
 - **الصواب الكامل يصل حد G1 نفسه:** 26 فعلًا لا يحركها مقترح، وتطبيق الاقتراح فعل في كل كشف.
 - **فلا يجتاز G1 مزود يخطئ أو يمتنع في دور واحد** من الأدوار القابلة للحسم الاثنين والستين.
@@ -178,7 +184,7 @@ PYTHONPATH=<pymupdf, fontTools> python3 -B ../bank-statement-eligibility/eligibi
 python3 -B seal.py
 python3 -B -m unittest discover -s . -p 'test_*.py' -v
 node score.mjs --self-test
-node --experimental-strip-types measure.mjs --assert results/baseline-2.json
-node --experimental-strip-types correction-1/measure.mjs --assert results/baseline-2c1.json
-node --experimental-strip-types providers.mjs --provider=oracle --assert results/provider-oracle-2.json
+node --experimental-strip-types measure.mjs --assert results/baseline-5.json
+node --experimental-strip-types correction-1/measure.mjs --assert results/baseline-5c1.json
+node --experimental-strip-types providers.mjs --provider=oracle --assert results/provider-oracle-5.json
 ```
