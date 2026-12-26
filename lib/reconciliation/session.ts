@@ -184,6 +184,8 @@ export async function restoreSession(bytes: ArrayBuffer) {
         'accept-difference',
         'withdraw-difference',
         'leave-open',
+        'object',
+        'withdraw-objection',
       ].includes(e.action) ||
       typeof e.time !== 'string' ||
       !Number.isFinite(Date.parse(e.time)) ||

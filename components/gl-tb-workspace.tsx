@@ -1,6 +1,8 @@
 import { DomainEvidenceAssistant } from '@/components/domain-evidence-assistant';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useResultFocus } from '@/components/result-focus';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -233,8 +235,12 @@ export function GlTbWorkspace({
     try {
       await prepareWorker();
       if (!control.signal.aborted) await work(control.signal);
-    } catch {
-      if (id === serial.current && !control.signal.aborted) setFailed(true);
+    } catch (error) {
+      if (
+        id === serial.current &&
+        !control.signal.aborted &&
+        !gaveUp(error)
+      ) setFailed(true);
     } finally {
       if (id === serial.current) {
         setBusy(false);
@@ -392,12 +398,16 @@ export function GlTbWorkspace({
                   event.target.value = '';
                   if (file)
                     void perform(async (signal) => {
-                      if (file.size > 32 * 1024 * 1024)
-                        throw Error('GL_TB_SESSION');
                       shown(
                         await workerTask(
                           'gl-tb-restore',
-                          { buffer: await file.arrayBuffer() },
+                          {
+                            buffer: await openedSession(
+                              file,
+                              32 * 1024 * 1024,
+                              'GL_TB_SESSION',
+                            ),
+                          },
                           signal,
                         ),
                       );
@@ -771,20 +781,26 @@ export function GlTbWorkspace({
             </EvidenceDrawer>
           )}
           <ResultOutputs anchor={resultParts.anchor('outputs')}>
-            <Button
+            <SessionSave
+              label={t.save}
               disabled={busy}
-              onClick={() =>
-                perform(async (signal) =>
+              onSave={(password) =>
+                void perform(async (signal) =>
                   download(
-                    await workerTask('gl-tb-save', input(), signal),
-                    'tarasuf-gl-tb-session.json',
+                    await lockedWith(
+                      await workerTask<ArrayBuffer>(
+                        'gl-tb-save',
+                        input(),
+                        signal,
+                      ),
+                      password,
+                    ),
+                    lockedName('tarasuf-gl-tb-session.json', password),
                     'application/json',
                   ),
                 )
               }
-            >
-              {t.save}
-            </Button>
+            />
             <Button
               disabled={busy}
               onClick={() =>

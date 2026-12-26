@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { buildQciDiagnosticReport } from '../../lib/qci/schema.ts';
+import { openDurable } from '../hosted/durable.mjs';
 import { openStore, StoreError } from './index.mjs';
 import { atLeast } from './policy.mjs';
 
@@ -408,7 +409,7 @@ await test('migration is private and idempotent, missing, mismatched or future l
   for (const name of [filename, ledger]) {
     assert.equal(statSync(name).mode & 0o777, 0o600);
     inspect(name, db => {
-      assert.equal(db.prepare('PRAGMA user_version').get().user_version, name === filename ? 2 : 1);
+      assert.equal(db.prepare('PRAGMA user_version').get().user_version, name === filename ? 3 : 1);
       assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'delete');
     });
   }
@@ -523,6 +524,7 @@ await test('migration from v1 retains historical receipt and deadlines, rejects 
   store.close();
   // Restore the exact v1 schema, leaving report, capability and separate ledger intact.
   inspect(filename, db => db.exec('DROP TRIGGER check_release_insert; DROP TRIGGER check_release_update;' +
+    'ALTER TABLE reports DROP COLUMN result_kind;' +
     "DROP TABLE report_releases_v1; PRAGMA user_version=1; UPDATE reports SET app_version='9.9.9'"));
   assert.throws(() => openStore(options), error('invalid'));
   inspect(filename, db => {
@@ -577,14 +579,14 @@ await test('dashboard counts current records across pages, dates and filters ind
   advanceTime(20 * DAY);
   const first = add();
   add();
-  const totals = { openP0: 1, newIssues: 56, recurring: 1, today: 2 };
+  const totals = { openP0: 1, newIssues: 56, recurring: 1, overdue: 56, today: 2 };
   for (const filters of [{ workspace: 'app' }, { days: 90, offset: 100 }, { scope: 'openP0' }]) {
     const view = store.dashboard(filters);
     assert.deepEqual({ ...view.summary }, totals);
     assert.equal(view.urgent, true);
     assert.deepEqual(view.issues, []);
   }
-  for (const scope of ['openP0', 'recurring', 'today', 'newIssues']) {
+  for (const scope of ['openP0', 'recurring', 'today', 'newIssues', 'overdue']) {
     const rows = [0, 50].flatMap(offset => store.dashboard({ scope, days: 90, offset }).issues);
     const count = scope === 'today' ? rows.reduce((sum, row) => sum + row.count, 0) : rows.length;
     assert.equal(count, totals[scope]);
@@ -596,9 +598,129 @@ await test('dashboard counts current records across pages, dates and filters ind
   assert(store.remove(handle.id, handle.secret));
   const after = store.dashboard();
   assert.equal(after.budget.used, 2);
-  assert.deepEqual({ ...after.summary }, { ...totals, openP0: 0, recurring: 0, today: 1 });
+  assert.deepEqual({ ...after.summary }, { ...totals, openP0: 0, recurring: 0, overdue: 55, today: 1 });
   advanceTime(DAY);
   assert.equal(store.dashboard().summary.today, 0);
   advanceTime(90 * DAY);
-  assert.deepEqual({ ...store.dashboard().summary }, { openP0: 0, newIssues: 0, recurring: 0, today: 0 });
+  assert.deepEqual({ ...store.dashboard().summary }, { openP0: 0, newIssues: 0, recurring: 0, overdue: 0, today: 0 });
+});
+
+const objected = { workspace: 'supplier', category_code: 'wrong_match', status: 'completed', code: 'NONE',
+  operation: 'compare', phase: 'review', subfamily: 'default' };
+
+await test('a report may name the kind of result objected to, one fixed word that no other field explains', t => {
+  const { store, add, all } = setup(t);
+  for (const attack of [
+    { workspace: 'bank', result_kind: 'engine_match' }, { result_kind: 'INV-1001' }, { result_kind: ['engine_match'] },
+    { result_kind: null }, { result_kind: undefined }, { result_kind: 'engine_match ' },
+  ]) assert.throws(() => add({ ...objected, ...attack }), error('invalid'));
+  assert.deepEqual(all(), []);
+  const receipt = syntheticReceipt(START);
+  const report = { ...diagnostic, ...objected, result_kind: 'engine_match' };
+  assert.deepEqual(store.submit(report, receipt.key, receipt.verifier), { created: true });
+  assert.deepEqual(store.submit(report, receipt.key, receipt.verifier), { created: false });
+  // The same receipt cannot vouch for a report that says something else.
+  const { result_kind: _, ...silent } = report;
+  assert.throws(() => store.submit(silent, receipt.key, receipt.verifier), error('conflict'));
+  assert.equal(all()[0].result_kind, 'engine_match');
+  add(objected);
+  assert.deepEqual(all().map(issue => issue.result_kind).toSorted(), ['engine_match', null]);
+});
+
+await test('reports of different kinds of result are not taken for one issue', t => {
+  const { add, all } = setup(t);
+  const fault = { ...objected, status: 'timeout', code: 'WORKER_TIMEOUT' };
+  for (const result_kind of ['engine_match', 'no_counterpart', 'engine_match']) add({ ...fault, result_kind });
+  add(fault);
+  assert.deepEqual(new Map(all().map(issue => [issue.result_kind, issue.count])),
+    new Map([['engine_match', 2], ['no_counterpart', 1], [null, 1]]));
+  assert.equal(all().length, 3);
+});
+
+await test('a store kept by the previous release takes the kind of result and keeps its reports', t => {
+  const filename = file(t);
+  const options = { filename, now: () => START };
+  const store = openStore(options);
+  const kept = participant(store, diagnostic, START);
+  store.close();
+  const previous = 'ALTER TABLE reports DROP COLUMN result_kind; PRAGMA user_version=2;';
+  inspect(filename, db => db.exec(previous));
+  const upgraded = openStore(options);
+  t.after(upgraded.close);
+  assert.equal(upgraded.track(kept.id, kept.secret).status, 'new');
+  assert.equal(upgraded.list()[0].result_kind, null);
+  participant(upgraded, { ...diagnostic, ...objected, result_kind: 'rejected' }, START);
+  assert.deepEqual(upgraded.list().map(issue => issue.result_kind).toSorted(), [null, 'rejected']);
+  // A database that says it is upgraded and is not, is refused.
+  const broken = file(t);
+  openStore({ filename: broken }).close();
+  inspect(broken, db => db.exec('ALTER TABLE reports DROP COLUMN result_kind'));
+  assert.throws(() => openStore({ filename: broken }), error('invalid'));
+});
+
+// The hosted service's storage, on the same engine.
+function hostedStorage(db) {
+  const kv = new Map();
+  return {
+    kv: { get: key => kv.get(key), put: (key, value) => kv.set(key, value) },
+    transactionSync(work) {
+      db.exec('BEGIN');
+      try { const result = work(); db.exec('COMMIT'); return result; } catch (failure) { db.exec('ROLLBACK'); throw failure; }
+    },
+    sql: { exec(sql, ...params) {
+      if (!params.length && /;\s*\S/.test(sql)) { db.exec(sql); return null; }
+      const rows = db.prepare(sql).all(...params.map(value => value instanceof ArrayBuffer ? new Uint8Array(value) : value));
+      return { toArray: () => rows, one: () => rows[0] };
+    } },
+  };
+}
+await test('the hosted store takes the kind of result once, beside the reports it already holds', t => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const storage = hostedStorage(db);
+  const options = { now: () => START };
+  const kept = participant(openDurable(storage, options), diagnostic, START);
+  db.exec('ALTER TABLE reports DROP COLUMN result_kind');
+  for (let i = 0; i < 2; i++) {
+    const store = openDurable(storage, options);
+    assert.equal(store.track(kept.id, kept.secret).status, 'new');
+    participant(store, { ...diagnostic, ...objected, result_kind: 'engine_match' }, START);
+  }
+  const store = openDurable(storage, options);
+  assert.deepEqual(store.list().map(issue => issue.result_kind).toSorted(), ['engine_match', 'engine_match', null]);
+});
+
+await test('the dashboard says how long reports waited and what they turned out to be', t => {
+  const { store, add, all, change, advanceTime } = setup(t);
+  const nothing = { answered: 0, answerDays: null, fixed: 0, fixDays: null, decided: 0, errors: 0 };
+  assert.deepEqual(store.dashboard().outcomes, nothing);
+  const find = workspace => all().find(issue => issue.workspace === workspace);
+  const as = classification => ({ ...classify, classification });
+  for (const workspace of ['bank', 'ar', 'stock', 'payroll']) add({ workspace });
+  assert.deepEqual(store.dashboard().outcomes, nothing);
+  // Two days are not late yet; three are.
+  advanceTime(2 * DAY);
+  assert.equal(store.dashboard().summary.overdue, 0);
+  change(advance('triage'), find('bank'));
+  advanceTime(DAY);
+  assert.equal(store.dashboard().summary.overdue, 3);
+  // Naming the cause is an answer too, whatever the cause is.
+  change(as('unsupported'), find('ar'));
+  assert.equal(store.dashboard().summary.overdue, 2);
+  assert.deepEqual(store.list({ scope: 'overdue' }).map(issue => issue.workspace).toSorted(), ['payroll', 'stock']);
+  assert.deepEqual(store.dashboard().outcomes,
+    { ...nothing, answered: 2, answerDays: 2.5, decided: 1 });
+  change(as('duplicate'), find('stock'));
+  assert.equal(store.dashboard().outcomes.decided, 1);
+  for (const step of repair.slice(1)) change(step, find('bank'));
+  assert.deepEqual(store.dashboard().outcomes,
+    { answered: 3, answerDays: 3, fixed: 1, fixDays: 3, decided: 2, errors: 1 });
+  // An issue that comes back waits for an answer again, from that day.
+  advanceTime(4 * DAY);
+  add({ workspace: 'bank' });
+  assert.equal(find('bank').status, 'reopened');
+  assert.deepEqual(store.list({ scope: 'overdue' }).map(issue => issue.workspace), ['payroll']);
+  advanceTime(3 * DAY);
+  assert.deepEqual(store.list({ scope: 'overdue' }).map(issue => issue.workspace).toSorted(), ['bank', 'payroll']);
+  assert.equal(store.dashboard().outcomes.fixDays, 3);
 });

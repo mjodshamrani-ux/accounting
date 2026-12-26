@@ -109,6 +109,7 @@ const verifiedWorkspaces = [];
 const REPORTING = 'https://reports.tarasuf.app';
 const opened = [];
 let rowReports = 0;
+let objections = 0;
 
 try {
   // 1. Verify all 12 workspaces in Arabic (default) and pilot workspaces in English + mobile 390px
@@ -325,10 +326,47 @@ try {
       rowReports++;
     }
 
+    // A result the accountant objects to: marked on the page, and reported by
+    // its kind alone. The document, its amount and its row stay here.
+    if (domain === 'supplier') {
+      const list = page.locator('.results-frame');
+      for (const [tab, kind, reason] of [
+        [0, 'no_counterpart', 'missed_match'],
+        [1, 'engine_match', 'wrong_match'],
+      ]) {
+        await page.locator('.results-frame').waitFor();
+        await page.getByRole('tab', { name: ['دون مقابل', 'المطابقات'][tab] }).click();
+        const row = list.locator('tbody tr').first();
+        const said = await row.innerText();
+        await row.getByRole('button', { name: 'تفاصيل الحالة' }).click();
+        const box = page.locator('[data-objection]');
+        assert.equal(await box.locator('[data-qci-report]').count(), 0, 'no report before an objection');
+        await box.getByRole('button', { name: 'اعترض على هذه النتيجة' }).click();
+        assert.equal(await box.getAttribute('data-objection'), 'stated');
+        assert.equal(await list.locator('[data-objected]').count(), 1);
+        await box.locator('[data-qci-report-trigger]').click();
+        const told = (await box.locator('[data-qci-report-json]').textContent()).trim();
+        const checked = parseAndValidateQciReportJson(told);
+        assert.equal(checked.ok, true);
+        assert.equal(checked.value.result_kind, kind);
+        assert.equal(checked.value.category_code, reason);
+        const own = said.match(/[A-Z]+-?\d+|\d[\d,]*\.\d\d|\d{4}-\d\d-\d\d/gu) ?? [];
+        assert(own.length >= 2, `the row shows a document and an amount: ${said}`);
+        for (const value of own) assert(!told.includes(value), `${value} must stay on the page`);
+        await page.keyboard.press('Escape');
+        await box.getByRole('button', { name: 'اسحب الاعتراض' }).click();
+        assert.equal(await box.getAttribute('data-objection'), 'open');
+        assert.equal(await list.locator('[data-objected]').count(), 0);
+        await page.getByRole('button', { name: 'أغلق المراجعة' }).click();
+        objections++;
+      }
+    }
+
     verifiedWorkspaces.push(domain);
   }
 
   assert.equal(rowReports, 10);
+  assert.equal(objections, 2);
 
   // 2. Verify successful Save does NOT overwrite Bank visible result attribution (operation remains 'compare'),
   //    then verify privacy canary error path in Bank workspace (unsupported canary filename).

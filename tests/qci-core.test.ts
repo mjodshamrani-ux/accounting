@@ -7,6 +7,7 @@ import {
   APP_VERSION,
 } from '../lib/brand.ts';
 import { ENGINE_VERSION } from '../lib/reconciliation/types.ts';
+import { RESULT_KINDS } from '../lib/reconciliation/objection.ts';
 import { WORKER_CHANNEL } from '../lib/reconciliation/protocol.ts';
 import {
   createWorkerClient,
@@ -21,6 +22,7 @@ import {
   QCI_PHASES,
   QCI_REPORT_CATEGORIES,
   QCI_REPORT_RELEASES_V1,
+  QCI_RESULT_KINDS,
   QCI_ROW_BUCKETS,
   QCI_SCHEMA_VERSION,
   QCI_SIZE_BUCKETS,
@@ -97,6 +99,58 @@ function makeMockPort(
   };
   return port;
 }
+
+void test('a report names the kind of result objected to by one fixed word, only for a supplier result', () => {
+  assert.deepEqual([...QCI_RESULT_KINDS], [...RESULT_KINDS]);
+  for (const kind of QCI_RESULT_KINDS) {
+    const checked = validateQciDiagnosticReport(validReport({ result_kind: kind }));
+    assert.ok(checked.ok);
+    assert.equal(checked.value.result_kind, kind);
+    const json = serializeQciDiagnosticReport(checked.value);
+    assert.deepEqual(JSON.parse(json), validReport({ result_kind: kind }));
+  }
+  // Without it a report is what it was: no empty field says something was held back.
+  const plain = validateQciDiagnosticReport(validReport());
+  assert.ok(plain.ok);
+  assert.equal(Object.hasOwn(plain.value, 'result_kind'), false);
+  for (const value of ['INV-1001', '1500.00', '', 'Engine_match', 'other', null, undefined, 3, ['rejected']])
+    assert.equal(
+      validateQciDiagnosticReport(validReport({ result_kind: value })).ok,
+      false,
+      String(value),
+    );
+  assert.equal(
+    validateQciDiagnosticReport(
+      validReport({ workspace: 'bank', result_kind: 'engine_match' }),
+    ).ok,
+    false,
+  );
+  // It stands for no other field: one missing beside it is still missing.
+  const { phase: _, ...missing } = validReport({ result_kind: 'engine_match' });
+  assert.equal(validateQciDiagnosticReport(missing).ok, false);
+  const build = (input: object) =>
+    buildQciDiagnosticReport({
+      workspace: 'supplier',
+      category_code: 'wrong_match',
+      ...input,
+    } as Parameters<typeof buildQciDiagnosticReport>[0]);
+  assert.equal(build({ result_kind: 'rejected' }).result_kind, 'rejected');
+  for (const input of [
+    {},
+    { result_kind: undefined },
+    { result_kind: 'INV-1001' },
+    { workspace: 'bank', result_kind: 'rejected' },
+  ])
+    assert.equal(Object.hasOwn(build(input), 'result_kind'), false);
+  assert.equal(
+    createQciLifecycleStore().buildReportForWorkspace({
+      workspace: 'supplier',
+      category_code: 'wrong_match',
+      result_kind: 'no_counterpart',
+    }).result_kind,
+    'no_counterpart',
+  );
+});
 
 void test('QCI report validator rejects unknown keys, prototype/accessor properties, nested values, duplicate JSON keys, and oversized payloads', () => {
   const ok = validateQciDiagnosticReport(validReport());

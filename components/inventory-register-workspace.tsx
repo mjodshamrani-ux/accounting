@@ -43,6 +43,8 @@ import {
   RecordTable,
   identityFields,
 } from '@/components/record-table';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -433,8 +435,11 @@ export function StockWorkspace({
           signal,
         );
   async function restoreSession(f: File, signal: AbortSignal) {
-    if (f.size > 64 * 1024 * 1024) throw Error('STOCK_SESSION');
-    const buffer = await f.arrayBuffer();
+    const buffer = await openedSession(
+      f,
+      64 * 1024 * 1024,
+      'STOCK_SESSION',
+    );
     const format = JSON.parse(
       new TextDecoder('utf-8', { fatal: true }).decode(buffer),
     ).format;
@@ -519,7 +524,11 @@ export function StockWorkspace({
         return value;
       }
     } catch (e) {
-      if (id === runtime.current.serial && !control.signal.aborted)
+      if (
+        id === runtime.current.serial &&
+        !control.signal.aborted &&
+        !gaveUp(e)
+      )
         setError(e instanceof Error ? e.message : '');
     } finally {
       if (id === runtime.current.serial) {
@@ -1376,28 +1385,29 @@ export function StockWorkspace({
               )}
             </fieldset>
             <ResultOutputs anchor={resultParts.anchor('outputs')}>
-              <Button
-                variant="outline"
+              <SessionSave
+                label={copy.save}
                 disabled={busy || !result}
-                onClick={() =>
+                onSave={(password) =>
                   void perform(
-                    (signal) =>
-                      workerTask<ArrayBuffer>(
-                        pdf ? 'stock-pdf-save' : 'stock-save',
-                        pdf ? pdfState() : state(),
-                        signal,
+                    async (signal) =>
+                      lockedWith(
+                        await workerTask<ArrayBuffer>(
+                          pdf ? 'stock-pdf-save' : 'stock-save',
+                          pdf ? pdfState() : state(),
+                          signal,
+                        ),
+                        password,
                       ),
                     (b) =>
                       download(
                         b,
-                        'tarasuf-inventory-session.json',
+                        lockedName('tarasuf-inventory-session.json', password),
                         'application/json',
                       ),
                   )
                 }
-              >
-                {copy.save}
-              </Button>
+              />
               <Button
                 variant="outline"
                 disabled={busy || !result}

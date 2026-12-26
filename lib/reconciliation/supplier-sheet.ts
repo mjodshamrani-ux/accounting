@@ -116,6 +116,8 @@ export function supplierSheet(
     'accept-difference': t.status.acceptedDifference,
     'withdraw-difference': t.difference.withdrawn,
     'leave-open': t.difference.leftOpen,
+    object: t.objection.stated,
+    'withdraw-objection': t.objection.withdrawn,
   } as const;
   const accepted = acceptedDifferences(result.cases);
   return composeSheet(language, {

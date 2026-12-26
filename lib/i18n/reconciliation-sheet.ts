@@ -195,6 +195,8 @@ export type ReconciliationSheetCopy = {
       | 'leftOpen',
       string
     >;
+    /** A result the accountant doubts; the comparison does not change. */
+    objection: Record<'stated' | 'withdrawn', string>;
     unmatched: string;
     noReference: string;
     reference: string;
@@ -722,6 +724,10 @@ export const reconciliationSheetCopy: Record<
         net: 'الصافي (المورد ناقص الدفتر)',
         withdrawn: 'تراجع عن قبول الفرق',
         leftOpen: 'تُرك معلّقًا',
+      },
+      objection: {
+        stated: 'اعترض المحاسب على النتيجة',
+        withdrawn: 'سُحب الاعتراض',
       },
       unmatched: 'دون مقابل',
       noReference: 'بلا مرجع',
@@ -1402,6 +1408,10 @@ export const reconciliationSheetCopy: Record<
         net: 'Net (supplier minus ledger)',
         withdrawn: 'Difference acceptance withdrawn',
         leftOpen: 'Left open',
+      },
+      objection: {
+        stated: 'The accountant objects to this result',
+        withdrawn: 'Objection withdrawn',
       },
       unmatched: 'Unmatched',
       noReference: 'No reference',

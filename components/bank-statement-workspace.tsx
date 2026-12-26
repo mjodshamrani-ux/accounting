@@ -7,6 +7,8 @@ import {
 } from 'react';
 import { usePendingResultFocus } from '@/components/result-focus';
 import { RecordRows } from '@/components/record-table';
+import { readSessionFile, SessionSave } from '@/components/session-lock';
+import { lockedName, lockedSize, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceFileInput,
@@ -118,8 +120,10 @@ function toleranceFormOf(
   };
 }
 
-async function sourceOf(file: File): Promise<StatementSource> {
-  const original = await file.arrayBuffer();
+async function sourceOf(
+  file: File,
+  original: ArrayBuffer,
+): Promise<StatementSource> {
   const digest = await crypto.subtle.digest('SHA-256', original);
   return {
     name: file.name,
@@ -352,7 +356,10 @@ export function useBankStatement() {
       setBusy(false);
       invalidate();
       if (role === 'cashbook') setLayout(null);
-      if (file.size > limit || !formats.test(file.name)) {
+      if (
+        file.size > (role === 'previous' ? lockedSize(limit) : limit) ||
+        !formats.test(file.name)
+      ) {
         recordQciPreReadRejection({
           workspace: 'bank',
           subfamily: 'bank-statement-pdf',
@@ -362,7 +369,18 @@ export function useBankStatement() {
         setFailure({ kind: 'other', detail: file.name });
         return;
       }
-      const chosen = await sourceOf(file);
+      // A previous session saved with a password is opened first, and kept open:
+      // the session it is carried into has its own lock.
+      const original =
+        role === 'previous'
+          ? await readSessionFile(file)
+          : await file.arrayBuffer();
+      if (!original || id !== serial.current) return;
+      if (original.byteLength > limit) {
+        setFailure({ kind: 'other', detail: file.name });
+        return;
+      }
+      const chosen = await sourceOf(file, original);
       if (id !== serial.current) return;
       if (role === 'statement') setStatement(chosen);
       else if (role === 'cashbook') setCashbook(chosen);
@@ -494,16 +512,19 @@ export function useBankStatement() {
           ),
         );
       }),
-    save: () =>
+    save: (password?: string) =>
       perform(async (signal) => {
         if (!result) return;
         download(
-          await workerTask<ArrayBuffer>(
-            'bank-statement-save',
-            state(result.decisions),
-            signal,
+          await lockedWith(
+            await workerTask<ArrayBuffer>(
+              'bank-statement-save',
+              state(result.decisions),
+              signal,
+            ),
+            password,
           ),
-          'tarasuf-bank-statement-session.json',
+          lockedName('tarasuf-bank-statement-session.json', password),
           'application/json',
         );
       }),
@@ -1063,7 +1084,11 @@ function Result({
       {r.reading.format === 'pdf' && <Sheet r={r} s={s} locked={locked} />}
       <fieldset disabled={locked}>
         <div className="gl-tb-actions">
-          <Button onClick={() => void s.save()}>{c.save}</Button>
+          <SessionSave
+            label={c.save}
+            disabled={false}
+            onSave={(password) => void s.save(password)}
+          />
           <Button onClick={() => void s.exportBook()}>{c.export}</Button>
         </div>
         <p className="bank-source-basis">{c.exportNote}</p>

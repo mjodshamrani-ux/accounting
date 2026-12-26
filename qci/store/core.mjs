@@ -1,10 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { validateQciDiagnosticReport } from '../../lib/qci/schema.ts';
 import { fields } from './schema.mjs';
-import { group, list, summary, token, update } from './issues.mjs';
+import { group, list, outcomes, summary, token, update } from './issues.mjs';
 import { isId, requireValue, retention } from './policy.mjs';
 
 const DAY = 86400000;
+const columns = [...fields, 'result_kind'];
 const digest = (...parts) => createHash('sha256').update(parts.join('\0')).digest();
 
 function maintain(db, day, now, restore) {
@@ -47,7 +48,7 @@ function submit(db, report, key, verifier, day, now, limit) {
     const existing = db.prepare(`SELECT f.digest,r.* FROM followup_secrets f
       JOIN reports r ON f.ref=r.ref WHERE f.lookup=?`).get(lookup);
     requireValue(existing && timingSafeEqual(proof, existing.digest) &&
-      Object.keys(data).every(field => data[field] === existing[field]), 'conflict');
+      columns.every(field => (data[field] ?? null) === existing[field]), 'conflict');
     return { created: false };
   }
   // A fresh admission must belong to today's UTC window. A committed one
@@ -58,9 +59,9 @@ function submit(db, report, key, verifier, day, now, limit) {
   requireValue(charge.changes === 1, 'limited');
   const issue = group(db, data, day);
   const ref = token();
-  db.prepare(`INSERT INTO reports(ref,erasure,issue,createdDay,v,purpose,consent,${fields.join(',')})
-              VALUES(?,?,?,?,1,'report','report-v1',${fields.map(() => '?').join(',')})`)
-    .run(ref, randomBytes(32), issue, day, ...fields.map(field => data[field]));
+  db.prepare(`INSERT INTO reports(ref,erasure,issue,createdDay,v,purpose,consent,${columns.join(',')})
+              VALUES(?,?,?,?,1,'report','report-v1',${columns.map(() => '?').join(',')})`)
+    .run(ref, randomBytes(32), issue, day, ...columns.map(field => data[field] ?? null));
   db.prepare('INSERT INTO followup_secrets(lookup,digest,ref) VALUES(?,?,?)')
     .run(lookup, proof, ref);
   return { created: true };
@@ -125,7 +126,9 @@ export function storeOn(db, atomic, { now = Date.now, dailyLimit = 500 } = {}) {
     dashboard: (filters = {}) => execute(day => {
       const issues = list(db, filters, day);
       const totals = summary(db, day);
-      return { issues, summary: totals, urgent: totals.openP0 > 0, budget: budget(day) };
+      return {
+        issues, summary: totals, outcomes: outcomes(db), urgent: totals.openP0 > 0, budget: budget(day),
+      };
     }),
     purge,
     close: () => db.close(),

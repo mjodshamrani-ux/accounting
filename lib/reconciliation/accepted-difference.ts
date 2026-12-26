@@ -32,13 +32,20 @@ export const acceptedAsShown = (
   accepted.ledger === ledger.amount &&
   mayAcceptDifference(supplier, ledger);
 
+/** What is noted beside a pair without deciding it. */
+const asides = new Set<AuditEvent['action']>([
+  'review',
+  'object',
+  'withdraw-objection',
+]);
+
 /** The rows whose last recorded decision left the difference open. */
 export function leftOpenRows(events: readonly AuditEvent[]): Set<string> {
   const open = new Set<string>();
   for (const event of events)
     for (const id of event.ids)
       if (event.action === 'leave-open') open.add(id);
-      else if (event.action !== 'review') open.delete(id);
+      else if (!asides.has(event.action)) open.delete(id);
   return open;
 }
 

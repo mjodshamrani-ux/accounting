@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -38,14 +38,19 @@ export function TransactionReview({
   onReview,
   onLeave,
   onGroupReview,
+  onObject,
+  onWithdrawObjection,
+  report,
   reviewed = false,
   leftOpen = false,
+  objected = false,
 }: {
   result: Comparison;
   id: string;
   busy: boolean;
   reviewed?: boolean;
   leftOpen?: boolean;
+  objected?: boolean;
   onClose: () => void;
   onLink: (d: Decision) => void;
   onUnlink: (supplierId: string, ledgerId: string, note: string) => void;
@@ -53,6 +58,11 @@ export function TransactionReview({
   /** The accountant leaves the pair's difference open: nothing is matched. */
   onLeave: (ids: [string, string], note: string) => void;
   onGroupReview?: () => void;
+  /** The accountant doubts this result: it is noted, and nothing changes. */
+  onObject: (ids: string[], note: string) => void;
+  onWithdrawObjection: (note: string) => void;
+  /** The report about this result, offered once it is objected to. */
+  report?: ReactNode;
 }) {
   const { t: m, engineText, lang } = useI18n();
   const [query, setQuery] = useState(''),
@@ -61,7 +71,8 @@ export function TransactionReview({
   // The sentence under the decisions says which are open and what the
   // others wait for; a recorded review is shown, and takes the focus (UX-3).
   const hint = useId(),
-    reviewLine = useId();
+    reviewLine = useId(),
+    objectionLine = useId();
   const settle = useDecisionFocus();
   const all = [...result.supplier.transactions, ...result.ledger.transactions];
   const tx = all.find((t) => t.id === id);
@@ -122,6 +133,7 @@ export function TransactionReview({
   // the question does not change the answer.
   const explanation = explainResult(result, m.assistant.presets.explain, id);
   const r = m.transactionReview;
+  const o = m.transactionReview.objection;
   const linkReady = equal || takes;
   const hintKey = !note.trim() && !match?.accepted
     ? 'reason'
@@ -325,6 +337,36 @@ export function TransactionReview({
         <p id={hint} className="decision-hint" data-decision-hint={hintKey}>
           {hintText}
         </p>
+      )}
+      {found && (
+        <section
+          className="difference-choice"
+          aria-label={o.heading}
+          data-objection={objected ? 'stated' : 'open'}
+        >
+          <h3>{o.heading}</h3>
+          <p id={objectionLine} tabIndex={-1}>
+            {objected ? o.stated : o.explain}
+          </p>
+          <div className="actions">
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                if (objected) onWithdrawObjection(o.withdrawnNote);
+                else
+                  onObject(
+                    found.sourceTrace.map((trace) => trace.sourceRowId),
+                    note.trim() || o.statedNote,
+                  );
+                settle(objectionLine);
+              }}
+            >
+              {objected ? o.withdraw : o.object}
+            </Button>
+          </div>
+          {objected && report}
+        </section>
       )}
     </section>
   );

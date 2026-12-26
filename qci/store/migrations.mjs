@@ -3,12 +3,16 @@ import { closeSync, lstatSync, openSync } from 'node:fs';
 import { dirname, isAbsolute } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { requireValue } from './policy.mjs';
-import { ledgerTables, mainTables, registerReleases, releaseTables } from './schema.mjs';
+import {
+  hasResultKind, ledgerTables, mainTables, registerReleases, releaseTables, resultKindColumn,
+} from './schema.mjs';
 
-// Main v2 is backward-compatible with the existing, independently retained
+// Main v2 and v3 are backward-compatible with the existing, independently retained
 // ledger v1. A recovered v1 primary must pass the concrete release matrix too.
 function migrateReleases(db, version) {
-  if (version === 1) db.exec(releaseTables + 'PRAGMA main.user_version=2;');
+  if (version === 1) db.exec(releaseTables);
+  requireValue(hasResultKind(db) === (version === 3));
+  if (version < 3) db.exec(resultKindColumn + 'PRAGMA main.user_version=3;');
   registerReleases(db);
 }
 
@@ -63,7 +67,7 @@ export function connect(filename) {
         db.prepare('INSERT INTO store_identity VALUES(1,?)').run(epoch);
         db.prepare('INSERT INTO ledger.identity VALUES(1,?,0)').run(epoch);
       } else {
-        requireValue([1, 2].includes(mainVersion) && sideVersion === 1);
+        requireValue([1, 2, 3].includes(mainVersion) && sideVersion === 1);
       }
       const primary = db.prepare('SELECT epoch FROM store_identity WHERE singleton=1').get();
       const recovery = db.prepare('SELECT epoch FROM ledger.identity WHERE singleton=1').get();

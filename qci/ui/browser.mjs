@@ -239,20 +239,24 @@ try {
   assert.equal(await founder.locator('tbody tr').count(), 5);
   assert.equal(await founder.locator('tbody .warn').count(), 1);
   const totals = async () => founder.locator('.overview strong').allTextContents();
-  assert.deepEqual(await totals(), ['1', '2', '1', '14']);
+  assert.deepEqual(await totals(), ['1', '2', '0', '1', '14']);
   assert.match(await founder.textContent('.health'), /15 \/ 500/);
+  // Each figure stands beside the number of issues it rests on.
+  const figures = await founder.locator('[data-outcomes] dd').allInnerTexts();
+  assert.equal(figures.length, 3);
+  for (const figure of figures) assert.match(figure, /^(لا يوجد بعد|\d+(\.5)?\s*القضايا المحسوبة: [1-9]\d*)$/u);
   await sizes(founder, 'priorities');
   await layout(founder, 'dashboard');
   await founder.setViewportSize({ width: 390, height: 844 });
   await layout(founder, 'dashboard-mobile');
-  for (const [scope, rows] of [['openP0', 1], ['newIssues', 2], ['recurring', 1], ['today', 5]]) {
+  for (const [scope, rows] of [['openP0', 1], ['newIssues', 2], ['overdue', 0], ['recurring', 1], ['today', 5]]) {
     const selector = '[data-scope=' + scope + ']';
     await post(founder, 'issues', () => founder.click(selector));
     assert.equal(await founder.getAttribute(selector, 'aria-pressed'), 'true');
     assert.equal(await founder.locator('tbody tr').count(), rows);
-    assert.deepEqual(await totals(), ['1', '2', '1', '14']);
+    assert.deepEqual(await totals(), ['1', '2', '0', '1', '14']);
     assert.equal(await founder.locator('.alert').count(), 1);
-    assert(await founder.locator('tbody tr').first().evaluate(row => row.offsetHeight < 260));
+    if (rows) assert(await founder.locator('tbody tr').first().evaluate(row => row.offsetHeight < 260));
     assert(!await founder.locator('.compactFilters').evaluate(node => node.open));
   }
   await founder.setViewportSize({ width: 320, height: 740 });

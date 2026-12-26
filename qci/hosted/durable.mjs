@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { QCI_REPORT_RELEASES_V1 } from '../../lib/qci/schema.ts';
 import { storeOn } from '../store/core.mjs';
 import { requireValue } from '../store/policy.mjs';
-import { ledgerTables, mainTables, registerReleases, releaseTables } from '../store/schema.mjs';
+import {
+  hasResultKind, ledgerTables, mainTables, registerReleases, releaseTables, resultKindColumn,
+} from '../store/schema.mjs';
 
 const bind = value => value instanceof Uint8Array
   ? value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength) : value;
@@ -40,6 +42,7 @@ export function openDurable(storage, options) {
       db.prepare('INSERT INTO store_identity VALUES(1,?)').run(epoch);
       db.prepare('INSERT INTO ledger.identity VALUES(1,?,0)').run(epoch);
     }
+    if (!hasResultKind(db)) sql.exec(resultKindColumn);
     // Registering scans every retained report, so repeat it only for a new list.
     if (storage.kv.get('releases') !== releases) {
       registerReleases(db);

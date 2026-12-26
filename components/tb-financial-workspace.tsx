@@ -15,6 +15,8 @@ import {
   RecordTable,
 } from '@/components/record-table';
 import { pageOfRow, recordPage } from '@/lib/record-page';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -272,7 +274,11 @@ export function FinancialWorkspace({
       if (id === runtime.current.serial && !control.signal.aborted)
         apply(value);
     } catch (e) {
-      if (id === runtime.current.serial && !control.signal.aborted)
+      if (
+        id === runtime.current.serial &&
+        !control.signal.aborted &&
+        !gaveUp(e)
+      )
         setError(e instanceof Error ? e.message : '');
     } finally {
       if (id === runtime.current.serial) {
@@ -385,11 +391,10 @@ export function FinancialWorkspace({
               },
               events: [],
             };
-            return workerTask<{ state: FinancialInput; result: FinancialResult }>(
-              'tb-financial-reconcile',
-              s,
-              signal,
-            );
+            return workerTask<{
+              state: FinancialInput;
+              result: FinancialResult;
+            }>('tb-financial-reconcile', s, signal);
           },
         ),
       showExample,
@@ -502,7 +507,13 @@ export function FinancialWorkspace({
                           result: FinancialResult;
                         }>(
                           'tb-financial-restore',
-                          { buffer: await f.arrayBuffer() },
+                          {
+                            buffer: await openedSession(
+                              f,
+                              64 * 1024 * 1024,
+                              'TB_FIN_SESSION',
+                            ),
+                          },
                           signal,
                         ),
                       shown,
@@ -947,28 +958,29 @@ export function FinancialWorkspace({
               </EvidenceDrawer>
             )}
             <ResultOutputs anchor={resultParts.anchor('outputs')}>
-              <Button
-                variant="outline"
+              <SessionSave
+                label={t.financial.saveSession}
                 disabled={busy || !result}
-                onClick={() =>
+                onSave={(password) =>
                   void perform(
-                    (signal) =>
-                      workerTask<ArrayBuffer>(
-                        'tb-financial-save',
-                        state(),
-                        signal,
+                    async (signal) =>
+                      lockedWith(
+                        await workerTask<ArrayBuffer>(
+                          'tb-financial-save',
+                          state(),
+                          signal,
+                        ),
+                        password,
                       ),
                     (b) =>
                       download(
                         b,
-                        'tarasuf-financial-session.json',
+                        lockedName('tarasuf-financial-session.json', password),
                         'application/json',
                       ),
                   )
                 }
-              >
-                {t.financial.saveSession}
-              </Button>
+              />
               <Button
                 variant="outline"
                 disabled={busy || !result}

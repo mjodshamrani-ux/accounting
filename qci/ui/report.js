@@ -238,7 +238,7 @@ function review() {
 
 function reportDetails() {
   return el('div', { class: 'reportDetails' },
-    el('dl', { class: 'facts' }, ...['category_code', 'workspace', 'phase', 'app_version'].map(key =>
+    el('dl', { class: 'facts' }, ...['category_code', 'result_kind', 'workspace', 'phase', 'app_version'].filter(key => draft[key]).map(key =>
       el('div', {}, el('dt', {}, t(key)), el('dd', {}, isolate(t(draft[key])))))),
     el('details', {}, el('summary', {}, t('allDetails')),
       el('pre', { dir: 'ltr' }, JSON.stringify(draft, null, 2))));

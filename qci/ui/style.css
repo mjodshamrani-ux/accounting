@@ -207,7 +207,7 @@ li { padding-block: 16px; border-block-start: 1px solid var(--border); }
 .stepFields:has(input, #fixedVersion) { display: grid; gap: 10px; }
 .overview {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
   margin-block-start: 4px;
 }
@@ -225,6 +225,7 @@ li { padding-block: 16px; border-block-start: 1px solid var(--border); }
 .progress strong, .progress span { border-radius: 8px; padding: 4px 10px; }
 .progress strong { color: white; background: var(--primary); }
 .progress span { background: var(--quiet); }
+.facts[data-outcomes] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .detail { grid-template-columns: 6fr 5fr; align-items: start; }
 .detail > :only-child { grid-column: 1 / -1; }
 .detail h3 { margin: 0; font-size: 1rem; }

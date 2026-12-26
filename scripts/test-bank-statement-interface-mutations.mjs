@@ -94,8 +94,8 @@ const mutations = [
   [
     'save-without-decisions',
     CMP,
-    "'bank-statement-save',\n            state(result.decisions),",
-    "'bank-statement-save',\n            state([]),",
+    "'bank-statement-save',\n              state(result.decisions),",
+    "'bank-statement-save',\n              state([]),",
   ],
   [
     'export-without-decisions',

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import {
   QCI_REPORT_RELEASES_V1, supportsQciReportRelease, QCI_EXAMPLE_STATES, QCI_FORMATS, QCI_PHASES, QCI_SUBFAMILIES, QCI_WORKSPACES,
 } from '../../lib/qci/schema.ts';
-import { atLeast, canGroup, command, nextSteps, record, requireValue, retention, risk } from './policy.mjs';
+import { answerWithin, atLeast, canGroup, command, nextSteps, record, requireValue, retention, risk } from './policy.mjs';
 
 export const token = (size = 16) => randomBytes(size).toString('base64url');
 const auditColumns = 'status,owner,classification,severity,confidence,impact,testRef,fixCommit,verificationRef,fixedVersion';
@@ -32,9 +32,11 @@ export function group(db, report, day) {
   const matches = db.prepare(`SELECT DISTINCT i.id,i.status,i.fixedVersion FROM reports r
     JOIN issues i ON r.issue=i.id WHERE i.manual=0 AND
     r.workspace=? AND r.subfamily=? AND r.phase=? AND r.code=? AND r.category_code=?
-    AND r.operation=? AND r.status=? AND r.contract_version=? AND r.example_state=? LIMIT 2`)
+    AND r.operation=? AND r.status=? AND r.contract_version=? AND r.example_state=?
+    AND r.result_kind IS ? LIMIT 2`)
     .all(report.workspace, report.subfamily, report.phase, report.code, report.category_code,
-      report.operation, report.status, report.contract_version, report.example_state);
+      report.operation, report.status, report.contract_version, report.example_state,
+      report.result_kind ?? null);
   if (matches.length !== 1) return create(db, report);
   const issue = matches[0];
   if (['monitoring', 'closed'].includes(issue.status)) {
@@ -157,14 +159,50 @@ const scopes = {
   openP0: "severity='P0' AND status<>'closed'",
   newIssues: "status='new'",
   recurring: 'recurrences>0',
+  // Nobody has answered since the first report, or since the issue came back.
+  overdue: `(status='new' AND classification='unknown' AND
+      (SELECT min(createdDay) FROM reports WHERE issue=issues.id)<=:waited)
+    OR (status='reopened' AND
+      (SELECT max(day) FROM admin_audit WHERE issue=issues.id AND status='reopened')<=:waited)`,
 };
+const scoped = (name, day) => scopes[name].replaceAll(':waited', String(day - answerWithin));
 export function summary(db, day) {
   return db.prepare(`SELECT
     count(*) FILTER (WHERE ${scopes.openP0}) AS openP0,
     count(*) FILTER (WHERE ${scopes.newIssues}) AS newIssues,
     count(*) FILTER (WHERE ${scopes.recurring}) AS recurring,
+    count(*) FILTER (WHERE ${scoped('overdue', day)}) AS overdue,
     (SELECT count(*) FROM reports WHERE createdDay=?) AS today
     FROM issues`).get(day);
+}
+
+const middle = days => {
+  const sorted = days.toSorted((a, b) => a - b);
+  const half = sorted.length >> 1;
+  return !sorted.length ? null
+    : sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+};
+// What became of the reports still kept. Days are whole UTC days: no time of
+// day is stored. A closed report leaves after 30 days, so this is a recent
+// picture and never a history. An issue counts as an error only once the
+// founder has named its cause; a repeated allegation is not a proof.
+export function outcomes(db) {
+  const rows = db.prepare(`SELECT i.classification,
+    (SELECT min(createdDay) FROM reports WHERE issue=i.id) AS first,
+    (SELECT min(day) FROM admin_audit WHERE issue=i.id AND action IN ('advance','classify')) AS answered,
+    (SELECT min(day) FROM admin_audit WHERE issue=i.id AND action='advance' AND status='monitoring') AS fixed
+    FROM issues i`).all();
+  const since = key => rows.flatMap(row =>
+    row[key] !== null && row[key] >= row.first ? [row[key] - row.first] : []);
+  const answers = since('answered');
+  const fixes = since('fixed');
+  const decided = rows.filter(row => !['unknown', 'duplicate'].includes(row.classification));
+  return {
+    answered: answers.length, answerDays: middle(answers),
+    fixed: fixes.length, fixDays: middle(fixes),
+    decided: decided.length,
+    errors: decided.filter(row => ['reader', 'engine', 'ux', 'privacy'].includes(row.classification)).length,
+  };
 }
 export function list(db, data, day) {
   const { days = 30, offset = 0, scope, ...selection } = record(data);
@@ -176,7 +214,7 @@ export function list(db, data, day) {
     params.push(day);
   } else if (scope !== undefined) {
     requireValue(typeof scope === 'string' && Object.hasOwn(scopes, scope));
-    terms.push(`issue IN (SELECT id FROM issues WHERE ${scopes[scope]})`);
+    terms.push(`issue IN (SELECT id FROM issues WHERE ${scoped(scope, day)})`);
   }
   for (const [key, value] of Object.entries(selection)) {
     requireValue(Object.hasOwn(filters, key) && typeof value === 'string');
@@ -195,7 +233,7 @@ export function list(db, data, day) {
     SELECT issue,count(*) AS count,min(createdDay) AS firstDay,max(createdDay) AS lastDay,
            max(rowid) AS latest FROM reports WHERE ${where} GROUP BY issue
   ) SELECT i.*,f.count,f.firstDay,f.lastDay,r.workspace,r.subfamily,r.phase,r.operation,r.code,
-           r.category_code,r.contract_version,r.app_version,r.engine_version,r.format,r.example_state,
+           r.category_code,r.result_kind,r.contract_version,r.app_version,r.engine_version,r.format,r.example_state,
            r.v,r.purpose,r.status AS report_status,r.size_bucket,r.row_bucket,r.duration_bucket
     FROM filtered f JOIN issues i ON i.id=f.issue JOIN reports r ON r.rowid=f.latest
     ORDER BY i.status='closed', i.severity, i.status='reopened' DESC, i.impact='financial' DESC,

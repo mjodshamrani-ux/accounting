@@ -29,6 +29,8 @@ import {
   RecordTable,
   identityFields,
 } from '@/components/record-table';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -294,7 +296,11 @@ export function AssetWorkspace({
         return value;
       }
     } catch (e) {
-      if (id === runtime.current.serial && !control.signal.aborted)
+      if (
+        id === runtime.current.serial &&
+        !control.signal.aborted &&
+        !gaveUp(e)
+      )
         setError(e instanceof Error ? e.message : '');
     } finally {
       if (id === runtime.current.serial) {
@@ -535,14 +541,18 @@ export function AssetWorkspace({
                   e.target.value = '';
                   if (f)
                     void perform(async (signal) => {
-                      if (f.size > 64 * 1024 * 1024)
-                        throw Error('ASSET_SESSION');
                       return workerTask<{
                         state: AssetInput;
                         result: AssetResult;
                       }>(
                         'asset-restore',
-                        { buffer: await f.arrayBuffer() },
+                        {
+                          buffer: await openedSession(
+                            f,
+                            64 * 1024 * 1024,
+                            'ASSET_SESSION',
+                          ),
+                        },
                         signal,
                       );
                     }, shown);
@@ -926,24 +936,29 @@ export function AssetWorkspace({
               )}
             </fieldset>
             <ResultOutputs anchor={resultParts.anchor('outputs')}>
-              <Button
-                variant="outline"
+              <SessionSave
+                label={copy.save}
                 disabled={busy || !result}
-                onClick={() =>
+                onSave={(password) =>
                   void perform(
-                    (signal) =>
-                      workerTask<ArrayBuffer>('asset-save', state(), signal),
+                    async (signal) =>
+                      lockedWith(
+                        await workerTask<ArrayBuffer>(
+                          'asset-save',
+                          state(),
+                          signal,
+                        ),
+                        password,
+                      ),
                     (b) =>
                       download(
                         b,
-                        'tarasuf-assets-session.json',
+                        lockedName('tarasuf-assets-session.json', password),
                         'application/json',
                       ),
                   )
                 }
-              >
-                {copy.save}
-              </Button>
+              />
               <Button
                 variant="outline"
                 disabled={busy || !result}

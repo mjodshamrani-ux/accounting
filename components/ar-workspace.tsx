@@ -21,6 +21,8 @@ import {
   WorkspaceExampleResult,
   useExampleSources,
 } from './workspace-chrome';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
@@ -324,8 +326,12 @@ export function ArWorkspace({
       await prepareWorker();
       if (control.signal.aborted) return;
       await work(control.signal);
-    } catch {
-      if (id === serial.current && !control.signal.aborted) setError(true);
+    } catch (error) {
+      if (
+        id === serial.current &&
+        !control.signal.aborted &&
+        !gaveUp(error)
+      ) setError(true);
     } finally {
       if (id === serial.current) {
         setBusy(false);
@@ -570,15 +576,17 @@ export function ArWorkspace({
                   const file = event.target.files?.[0];
                   event.target.value = '';
                   if (file) {
-                    if (file.size > 32 * 1024 * 1024) {
-                      setError(true);
-                      return;
-                    }
                     void perform(async (signal) =>
                       shown(
                         await workerTask(
                           'ar-restore',
-                          { buffer: await file.arrayBuffer() },
+                          {
+                            buffer: await openedSession(
+                              file,
+                              32 * 1024 * 1024,
+                              'AR_SESSION',
+                            ),
+                          },
                           signal,
                         ),
                       ),
@@ -1242,20 +1250,22 @@ export function ArWorkspace({
             </EvidenceDrawer>
           )}
           <ResultOutputs anchor={resultParts.anchor('outputs')}>
-            <Button
+            <SessionSave
+              label={t.save}
               disabled={busy}
-              onClick={() =>
-                perform(async (signal) =>
+              onSave={(password) =>
+                void perform(async (signal) =>
                   download(
-                    await workerTask('ar-save', input(), signal),
-                    'tarasuf-ar-session.json',
+                    await lockedWith(
+                      await workerTask<ArrayBuffer>('ar-save', input(), signal),
+                      password,
+                    ),
+                    lockedName('tarasuf-ar-session.json', password),
                     'application/json',
                   ),
                 )
               }
-            >
-              {t.save}
-            </Button>
+            />
             <Button
               disabled={busy}
               onClick={() =>

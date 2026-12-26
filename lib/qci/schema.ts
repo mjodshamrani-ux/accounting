@@ -147,6 +147,19 @@ export const QCI_REPORT_CATEGORIES = [
 ] as const;
 export type QciReportCategory = (typeof QCI_REPORT_CATEGORIES)[number];
 
+// The kind of result a report is about, when it starts from a result the
+// accountant objects to. One of these words, and nothing of the rows.
+export const QCI_RESULT_KINDS = [
+  'engine_match',
+  'accountant_match',
+  'accepted_difference',
+  'amount_difference',
+  'needs_review',
+  'no_counterpart',
+  'rejected',
+] as const;
+export type QciResultKind = (typeof QCI_RESULT_KINDS)[number];
+
 export const QCI_FORMATS = [
   'csv',
   'xlsx',
@@ -196,6 +209,7 @@ export type QciExampleState = (typeof QCI_EXAMPLE_STATES)[number];
 // evidence. Never infer support from semver ranges or the running app's version.
 // Newest first: the dashboard lists them so, and its samples use the first two.
 export const QCI_REPORT_RELEASES_V1 = Object.freeze([
+  Object.freeze({ app: '0.4.74', engine: '0.3.26-experimental' } as const),
   Object.freeze({ app: '0.4.73', engine: '0.3.26-experimental' } as const),
   Object.freeze({ app: '0.4.72', engine: '0.3.26-experimental' } as const),
   Object.freeze({ app: '0.4.71', engine: '0.3.26-experimental' } as const),
@@ -250,6 +264,8 @@ export type QciDiagnosticReport = Readonly<{
   phase: QciPhase;
   subfamily: QciSubfamily;
   category_code: QciReportCategory;
+  /** Only in a report started from a supplier result the accountant objects to. */
+  result_kind?: QciResultKind;
   status: QciStatus;
   code: QciErrorCode;
   format: QciFormat;
@@ -304,6 +320,9 @@ const REPORT_FIELDS = [
   'example_state',
 ] as const;
 
+// Reports of earlier releases never carry it, and most later ones do not.
+const REPORT_OPTIONAL_FIELDS = ['result_kind'] as const;
+
 const WORKSPACE_SET = new Set<string>(QCI_WORKSPACES);
 const OPERATION_SET = new Set<string>(QCI_OPERATIONS);
 const PHASE_SET = new Set<string>(QCI_PHASES);
@@ -312,6 +331,7 @@ const KIND_SET = new Set<string>(QCI_EVENT_KINDS);
 const STATUS_SET = new Set<string>(QCI_STATUSES);
 const CODE_SET = new Set<string>(QCI_ERROR_CODES);
 const CATEGORY_SET = new Set<string>(QCI_REPORT_CATEGORIES);
+const RESULT_KIND_SET = new Set<string>(QCI_RESULT_KINDS);
 const FORMAT_SET = new Set<string>(QCI_FORMATS);
 const SIZE_BUCKET_SET = new Set<string>(QCI_SIZE_BUCKETS);
 const ROW_BUCKET_SET = new Set<string>(QCI_ROW_BUCKETS);
@@ -416,7 +436,8 @@ export function classifyFormatFromFilename(name: unknown): QciFormat {
 
 function isPlainStrictObject(
   value: unknown,
-  allowedKeys: readonly string[],
+  requiredKeys: readonly string[],
+  optionalKeys: readonly string[] = [],
 ): { ok: true; record: Record<string, unknown> } | { ok: false; reason: string } {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     return { ok: false, reason: 'DTO must be a plain object' };
@@ -424,9 +445,11 @@ function isPlainStrictObject(
   if (proto !== Object.prototype && proto !== null)
     return { ok: false, reason: 'DTO must have null or Object prototype' };
   const ownKeys = Reflect.ownKeys(value);
-  if (ownKeys.length !== allowedKeys.length)
+  const given = new Set<PropertyKey>(ownKeys);
+  const optional = optionalKeys.filter((key) => given.has(key)).length;
+  if (ownKeys.length !== requiredKeys.length + optional)
     return { ok: false, reason: 'DTO key count does not match exact schema' };
-  const allowedSet = new Set<string>(allowedKeys);
+  const allowedSet = new Set<string>([...requiredKeys, ...optionalKeys]);
   const descriptors = Object.getOwnPropertyDescriptors(value);
   // Single-read snapshot into a null-prototype object prevents Proxy TOCTOU
   // multi-read bypasses between validation and Object.freeze.
@@ -553,7 +576,11 @@ export function validateQciDiagnosticReport(
   value: unknown,
 ): QciValidationResult<QciDiagnosticReport> {
   try {
-    const obj = isPlainStrictObject(value, REPORT_FIELDS);
+    const obj = isPlainStrictObject(
+      value,
+      REPORT_FIELDS,
+      REPORT_OPTIONAL_FIELDS,
+    );
     if (!obj.ok) return obj;
     const r = obj.record;
     const commonErr = validateCommonFields(r, 'report');
@@ -563,6 +590,14 @@ export function validateQciDiagnosticReport(
       !CATEGORY_SET.has(r.category_code)
     )
       return { ok: false, reason: 'Unknown category_code' };
+    const told = Object.hasOwn(r, 'result_kind');
+    if (
+      told &&
+      (typeof r.result_kind !== 'string' ||
+        !RESULT_KIND_SET.has(r.result_kind) ||
+        r.workspace !== 'supplier')
+    )
+      return { ok: false, reason: 'Unknown result_kind' };
     if (r.status === 'unknown' && r.code === 'NONE') {
       return {
         ok: false,
@@ -580,6 +615,7 @@ export function validateQciDiagnosticReport(
       phase: r.phase as QciPhase,
       subfamily: r.subfamily as QciSubfamily,
       category_code: r.category_code as QciReportCategory,
+      ...(told ? { result_kind: r.result_kind as QciResultKind } : {}),
       status: r.status as QciStatus,
       code: r.code as QciErrorCode,
       format: r.format as QciFormat,
@@ -600,6 +636,7 @@ export type QciDiagnosticReportInput = {
   phase?: QciPhase;
   subfamily?: QciSubfamily;
   category_code: QciReportCategory;
+  result_kind?: QciResultKind;
   status?: QciStatus;
   code?: QciErrorCode;
   engine_version?: QciEngineVersion;
@@ -658,6 +695,11 @@ export function buildQciDiagnosticReport(
     category_code: CATEGORY_SET.has(input.category_code)
       ? input.category_code
       : 'result_review',
+    ...(input.workspace === 'supplier' &&
+    input.result_kind &&
+    RESULT_KIND_SET.has(input.result_kind)
+      ? { result_kind: input.result_kind }
+      : {}),
     status: resolvedStatus,
     code: resolvedCode,
     format:

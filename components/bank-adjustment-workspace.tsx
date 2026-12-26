@@ -17,6 +17,8 @@ import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import { pageOfRow } from '@/lib/record-page';
 import { RecordFields, RecordRows } from '@/components/record-table';
 import './bank-adjustment-workspace.css';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
@@ -243,8 +245,12 @@ export function BankAdjustmentWorkspace({
     try {
       await prepareWorker();
       if (!control.signal.aborted) await work(control.signal);
-    } catch {
-      if (id === serial.current && !control.signal.aborted) setFailed(true);
+    } catch (error) {
+      if (
+        id === serial.current &&
+        !control.signal.aborted &&
+        !gaveUp(error)
+      ) setFailed(true);
     } finally {
       if (id === serial.current) {
         setBusy(false);
@@ -487,17 +493,19 @@ export function BankAdjustmentWorkspace({
                   const blob = e.target.files?.[0];
                   e.target.value = '';
                   if (!blob) return;
-                  if (blob.size > ADJUSTMENT_SESSION_LIMIT) {
-                    setFailed(true);
-                    return;
-                  }
                   void perform(async (signal) => {
                     const v = await workerTask<{
                       state: BankAdjustmentInput;
                       result: BankAdjustmentResult;
                     }>(
                       'bank-adjustment-restore',
-                      { buffer: await blob.arrayBuffer() },
+                      {
+                        buffer: await openedSession(
+                          blob,
+                          ADJUSTMENT_SESSION_LIMIT,
+                          'BANK_ADJUSTMENT_SESSION',
+                        ),
+                      },
                       signal,
                     );
                     if (!signal.aborted) shown(v);
@@ -733,25 +741,31 @@ export function BankAdjustmentWorkspace({
           </p>
           <fieldset disabled={locked}>
             <div className="gl-tb-actions">
-              <Button
-                onClick={() =>
-                  perform(async (signal) => {
-                    const data = await workerTask<ArrayBuffer>(
-                      'bank-adjustment-save',
-                      input(),
-                      signal,
+              <SessionSave
+                label={t.save}
+                disabled={busy}
+                onSave={(password) =>
+                  void perform(async (signal) => {
+                    const data = await lockedWith(
+                      await workerTask<ArrayBuffer>(
+                        'bank-adjustment-save',
+                        input(),
+                        signal,
+                      ),
+                      password,
                     );
                     if (!signal.aborted)
                       download(
                         data,
-                        'tarasuf-bank-reconciliation-session.json',
+                        lockedName(
+                          'tarasuf-bank-reconciliation-session.json',
+                          password,
+                        ),
                         'application/json',
                       );
                   })
                 }
-              >
-                {t.save}
-              </Button>
+              />
               <Button
                 onClick={() =>
                   perform(async (signal) => {

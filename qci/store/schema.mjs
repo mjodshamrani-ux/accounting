@@ -139,6 +139,15 @@ export const releaseTables = `CREATE TABLE report_releases_v1 (
       WHERE app=NEW.app_version AND engine=NEW.engine_version)
     BEGIN SELECT RAISE(ABORT,'unsupported release'); END;`;
 
+// Added in main v3. A column that may be empty needs no copy of the table: the
+// reports already kept have no kind, and an older service still writes beside it.
+const kinds = schema.QCI_RESULT_KINDS.map(value => " '" + value + "'").join(',');
+export const resultKindColumn = `ALTER TABLE reports ADD COLUMN result_kind TEXT
+  CHECK(result_kind IS NULL OR (workspace='supplier' AND result_kind IN (${kinds})));`;
+export const hasResultKind = db => db.prepare(
+  "SELECT count(*) AS n FROM sqlite_schema WHERE type='table' AND name='reports' AND instr(sql,'result_kind')>0",
+).get().n === 1;
+
 export function registerReleases(db) {
   const register = db.prepare('INSERT OR IGNORE INTO report_releases_v1 VALUES(?,?)');
   for (const { app, engine } of schema.QCI_REPORT_RELEASES_V1) {

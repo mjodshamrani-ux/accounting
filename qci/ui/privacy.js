@@ -1,14 +1,16 @@
 import { arabic, button, el, isolate, text } from './i18n.js';
 
-// The text the owner approved on 24 December 2026. It states only what the code
-// and the hosting settings do. Change it together with them, never after them.
+// The text the owner approved on 24 December 2026, and the line on the kind of
+// result (0.4.74) the owner approved on 27 December 2026. It states only what the
+// code and the hosting settings do. Change it together with them, never after them.
 const setting = name => document.querySelector('meta[name="qci-' + name + '"]')?.content;
 const unset = ['يُحدد قبل فتح البلاغات', 'Set before reports open'];
 const title = ['الخصوصية في تراصف', 'Privacy in Tarasuf'];
-const updated = ['آخر تحديث: 24 ديسمبر 2026', 'Last updated: 24 December 2026'];
+const updated = ['آخر تحديث: 27 ديسمبر 2026', 'Last updated: 27 December 2026'];
 
 const included = [
   ['نوع المشكلة الذي تختاره.', 'The type of issue you choose.'],
+  ['نوع النتيجة التي اعترضت عليها، مثل «مطابقة آلية» أو «بلا مقابل»، إذا بدأت البلاغ من نتيجة اعترضت عليها. لا يتضمن رقم المستند أو مبلغه أو صفه.', 'The kind of result you objected to, such as “Automatic match” or “No counterpart”, if you start the report from a result you objected to. It does not include the document’s number, amount or row.'],
   ['المجال، مثل البنك أو الموردين، والعملية والمرحلة ونوع التسوية.', 'The workspace, such as bank or suppliers, with the operation, stage and reconciliation type.'],
   ['إصدار التطبيق والمحرك.', 'The app and engine versions.'],
   ['الحالة ورمز الخطأ من قائمة ثابتة.', 'The status and an error code from a fixed list.'],

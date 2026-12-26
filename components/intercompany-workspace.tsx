@@ -17,6 +17,8 @@ import {
   memberPlace,
 } from '@/components/record-table';
 import { pageOfRow, recordPage } from '@/lib/record-page';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -290,7 +292,11 @@ export function IntercompanyWorkspace({
       if (id === runtime.current.serial && !control.signal.aborted)
         apply(value);
     } catch (e) {
-      if (id === runtime.current.serial && !control.signal.aborted)
+      if (
+        id === runtime.current.serial &&
+        !control.signal.aborted &&
+        !gaveUp(e)
+      )
         setError(e instanceof Error ? e.message : '');
     } finally {
       if (id === runtime.current.serial) {
@@ -370,7 +376,8 @@ export function IntercompanyWorkspace({
                   'intercompany-read',
                   {
                     name: `pending-${i}.csv`,
-                    buffer: new TextEncoder().encode(intercompanyDemo[i]).buffer,
+                    buffer: new TextEncoder().encode(intercompanyDemo[i])
+                      .buffer,
                   },
                   signal,
                 ),
@@ -498,13 +505,18 @@ export function IntercompanyWorkspace({
                   e.target.value = '';
                   if (f)
                     void perform(async (signal) => {
-                      if (f.size > 64 * 1024 * 1024) throw Error('IC_SESSION');
                       return workerTask<{
                         state: IntercompanyInput;
                         result: IntercompanyResult;
                       }>(
                         'intercompany-restore',
-                        { buffer: await f.arrayBuffer() },
+                        {
+                          buffer: await openedSession(
+                            f,
+                            64 * 1024 * 1024,
+                            'IC_SESSION',
+                          ),
+                        },
                         signal,
                       );
                     }, shown);
@@ -889,28 +901,32 @@ export function IntercompanyWorkspace({
               </EvidenceDrawer>
             )}
             <ResultOutputs anchor={resultParts.anchor('outputs')}>
-              <Button
-                variant="outline"
+              <SessionSave
+                label={copy.save}
                 disabled={busy || !result}
-                onClick={() =>
+                onSave={(password) =>
                   void perform(
-                    (signal) =>
-                      workerTask<ArrayBuffer>(
-                        'intercompany-save',
-                        state(),
-                        signal,
+                    async (signal) =>
+                      lockedWith(
+                        await workerTask<ArrayBuffer>(
+                          'intercompany-save',
+                          state(),
+                          signal,
+                        ),
+                        password,
                       ),
                     (b) =>
                       download(
                         b,
-                        'tarasuf-intercompany-session.json',
+                        lockedName(
+                          'tarasuf-intercompany-session.json',
+                          password,
+                        ),
                         'application/json',
                       ),
                   )
                 }
-              >
-                {copy.save}
-              </Button>
+              />
               <Button
                 variant="outline"
                 disabled={busy || !result}

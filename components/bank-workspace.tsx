@@ -24,6 +24,8 @@ import { useDecisionFocus } from '@/components/decision-platform';
 import { RecordRows } from '@/components/record-table';
 import { EvidenceDrawer, ThreadSources } from '@/components/evidence-drawer';
 import { bankThread } from '@/lib/evidence-thread';
+import { readSessionFile, SessionSave } from '@/components/session-lock';
+import { lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -542,7 +544,9 @@ export function BankWorkspace({
                         async (workerTask) => {
                           const sources: SourceFile[] = [];
                           for (const demo of bankDemo())
-                            sources.push(await workerTask('read', demo, signal));
+                            sources.push(
+                              await workerTask('read', demo, signal),
+                            );
                           showExample(
                             await workerTask(
                               'bank-reconcile',
@@ -572,13 +576,14 @@ export function BankWorkspace({
                       const blob = e.target.files?.[0];
                       e.target.value = '';
                       if (!blob) return;
-                      if (blob.size > 32 * 1024 * 1024) {
-                        setFailed('general');
-                        return;
-                      }
                       // The declared format alone routes a session; each
                       // path then checks every byte it restores.
-                      void blob.arrayBuffer().then((buffer) => {
+                      void readSessionFile(blob).then((buffer) => {
+                        if (!buffer) return;
+                        if (buffer.byteLength > 32 * 1024 * 1024) {
+                          setFailed('general');
+                          return;
+                        }
                         if (bankSessionFormat(buffer) === 'statement') {
                           setMode('statement');
                           return statement.restore(buffer);
@@ -1118,19 +1123,26 @@ export function BankWorkspace({
                   </EvidenceDrawer>
                 )}
                 <ResultOutputs anchor={resultParts.anchor('outputs')}>
-                  <Button
-                    onClick={() =>
-                      perform(async (signal) =>
+                  <SessionSave
+                    label={t.save}
+                    disabled={busy}
+                    onSave={(password) =>
+                      void perform(async (signal) =>
                         download(
-                          await workerTask('bank-save', input(), signal),
-                          'tarasuf-bank-session.json',
+                          await lockedWith(
+                            await workerTask<ArrayBuffer>(
+                              'bank-save',
+                              input(),
+                              signal,
+                            ),
+                            password,
+                          ),
+                          lockedName('tarasuf-bank-session.json', password),
                           'application/json',
                         ),
                       )
                     }
-                  >
-                    {t.save}
-                  </Button>
+                  />
                   <Button
                     onClick={() =>
                       perform(async (signal) =>

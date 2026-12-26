@@ -1,6 +1,6 @@
 {
   "name": "mizan-reconciliation",
-  "version": "0.4.73",
+  "version": "0.4.74",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -47,6 +47,7 @@
     "test:qci": "node --experimental-strip-types --test tests/qci-core.test.ts",
     "test:browser:offline": "node --experimental-strip-types scripts/offline-browser.mjs",
     "test:browser:qci": "node --experimental-strip-types scripts/qci-1-browser.mjs",
+    "test:browser:session-lock": "node scripts/session-lock-browser.mjs",
     "test:specialized-faults": "node scripts/test-specialized-faults.mjs",
     "test:split-section": "node --experimental-strip-types --test tests/split-section-classifier.test.ts tests/split-section-session.test.ts",
     "test:split-section:mutations": "node scripts/test-split-section-mutations.mjs",

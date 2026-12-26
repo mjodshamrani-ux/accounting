@@ -21,6 +21,7 @@ import {
   type QciOperation,
   type QciPhase,
   type QciReportCategory,
+  type QciResultKind,
   type QciRowBucket,
   type QciSizeBucket,
   type QciStatus,
@@ -443,6 +444,7 @@ export function createQciLifecycleStore() {
   function buildReportForWorkspace(input: {
     workspace: QciWorkspace;
     category_code: QciReportCategory;
+    result_kind?: QciResultKind;
     reportContext?: 'error' | 'result';
     operation?: QciOperation;
     phase?: QciPhase;
@@ -494,6 +496,7 @@ export function createQciLifecycleStore() {
     return buildQciDiagnosticReport({
       workspace: input.workspace,
       category_code: input.category_code,
+      result_kind: input.result_kind,
       operation: input.operation ?? latestRelevant?.operation ?? 'unknown',
       phase: input.phase ?? latestRelevant?.phase ?? 'unknown',
       subfamily: input.subfamily ?? latestRelevant?.subfamily ?? 'unknown',

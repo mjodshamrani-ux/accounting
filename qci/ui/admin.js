@@ -49,6 +49,14 @@ const copy = {
   newIssues: ['قضايا جديدة', 'New issues'],
   recurring: ['قضايا عادت بعد الإصلاح', 'Issues with recurrences'],
   today: ['بلاغات اليوم (UTC)', 'Today’s reports (UTC)'],
+  overdue: ['قضايا بلا رد منذ 3 أيام أو أكثر', 'Issues unanswered for 3 days or more'],
+  outcomes: ['ماذا حدث للبلاغات', 'What became of the reports'],
+  answerDays: ['زمن أول رد بالأيام (الوسيط)', 'Days to the first answer (median)'],
+  fixDays: ['زمن نشر الإصلاح بالأيام (الوسيط)', 'Days to a released fix (median)'],
+  errors: ['قضايا صنّفتها خطأً في تراصف', 'Issues you classified as a Tarasuf error'],
+  basis: ['القضايا المحسوبة', 'Issues counted'],
+  none: ['لا يوجد بعد', 'None yet'],
+  outcomesNote: ['تُحسب من القضايا المحفوظة الآن فقط. تُحذف بلاغات القضية المغلقة بعد 30 يومًا، فلا تمثل هذه الأرقام كل ما مضى. لا تدخل القضايا المكررة أو التي لم تصنّفها في عدد الأخطاء.', 'Counted from the issues retained now only. Reports of a closed issue are deleted after 30 days, so these figures are not a full history. Duplicate and unclassified issues are left out of the error count.'],
   metadata: ['تفاصيل تقنية إضافية', 'More technical details'],
   progress: ['مسار الإصلاح', 'Repair progress'],
   available: ['الخطوات المتاحة', 'Available transitions'],
@@ -370,12 +378,26 @@ function selectScope(scope) {
 }
 
 function overview() {
-  const keys = ['openP0', 'newIssues', 'recurring', 'today'];
+  const keys = ['openP0', 'newIssues', 'overdue', 'recurring', 'today'];
   return el('div', { class: 'overview', role: 'group', 'aria-label': t('overview') },
     ...keys.map(key => el('button', {
       type: 'button', 'data-scope': key, 'aria-pressed': String(filters.scope === key),
       click: () => selectScope(key),
     }, el('strong', { dir: 'ltr' }, String(snapshot.summary[key])), el('span', {}, t(key)))));
+}
+
+// Figures with what they rest on: a median of two issues is not a trend.
+function outcomes() {
+  const { answered, answerDays, fixed, fixDays, decided, errors } = snapshot.outcomes;
+  return section(el('h2', {}, t('outcomes')),
+    el('dl', { class: 'facts', 'data-outcomes': true }, ...[
+      ['answerDays', answerDays, answered], ['fixDays', fixDays, fixed],
+      ['errors', decided ? errors : null, decided],
+    ].map(([key, value, basis]) => el('div', {}, el('dt', {}, t(key)),
+      el('dd', { 'data-outcome': key }, value === null ? t('none')
+        : el('strong', { dir: 'ltr' }, String(value)),
+      value === null ? null : note(t('basis') + ': ' + basis))))),
+    note(t('outcomesNote')));
 }
 
 function reliability() {
@@ -404,6 +426,7 @@ function queue() {
     group(offset ? button(t('previous'), () => load({ ...filters, offset: offset - 50 })) : null,
       issues.length === 50 ? button(t('next'), () => load({ ...filters, offset: offset + 50 })) : null,
       note(t('scopeInfo'))),
+    outcomes(),
     el('div', { class: 'evidence' }, ...[...(snapshot.reliabilityEnabled ? [['technical', 'observability']] : []), ['accounting', 'noEvidence']].map(
       ([title, message]) => el('aside', {}, el('h2', {}, t(title)), text(t(message))))));
 }
@@ -519,7 +542,7 @@ function detail(issue) {
     el('div', { class: 'detail' },
       section(el('h2', {}, t(issue.workspace)),
         el('h3', {}, t('diagnostic')),
-        facts(issue, ['operation', 'phase', 'report_status', 'code', 'subfamily', 'format',
+        facts(issue, ['result_kind', 'operation', 'phase', 'report_status', 'code', 'subfamily', 'format',
           'size_bucket', 'row_bucket', 'duration_bucket', 'example_state', 'app_version', 'engine_version']),
         el('details', { class: 'metadata' }, el('summary', {}, t('metadata')),
           facts(issue, ['category_code', 'v', 'purpose'])),

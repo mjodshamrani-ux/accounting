@@ -367,23 +367,23 @@ export function provenNonMovements(
     if (!parent.movement || !clean(parent) || !parent.amounts) return;
     const number = cell(parent.row, mapping.reference);
     const day = cell(parent.row, mapping.date);
-    const rest = lines.slice(at + 1);
-    const stop = rest.findIndex(
-      (line) =>
-        !line.amounts ||
-        !clean(line) ||
-        !known ||
-        balances.some((column) => !!cell(line.row, column)) ||
-        !['', number].includes(cell(line.row, mapping.reference)) ||
-        !['', day].includes(cell(line.row, mapping.date)),
-    );
-    const items = stop < 0 ? rest : rest.slice(0, stop);
+    const itemOf = (line: Line) =>
+      line.amounts &&
+      clean(line) &&
+      known &&
+      balances.every((column) => !cell(line.row, column)) &&
+      ['', number].includes(cell(line.row, mapping.reference)) &&
+      ['', day].includes(cell(line.row, mapping.date));
+    // Copying the lines that follow each one would grow with their square.
+    let end = at + 1;
+    while (end < lines.length && itemOf(lines[end])) end++;
+    const items = lines.slice(at + 1, end);
     if (!items.length || net(parent.amounts) === 0n) return;
     const sum = items.reduce((so, item) => add(so, item.amounts!), zero);
     const prior = lines
       .slice(0, at)
       .findLast((line) => balanceOf(line) !== undefined);
-    const after = rest.slice(items.length).filter(({ movement }) => movement);
+    const after = lines.slice(end).filter(({ movement }) => movement);
     const step = sense(prior, parent) ?? sense(after[0], after[1]);
     if (
       same(sum, parent.amounts) &&
@@ -450,7 +450,6 @@ export function provenNonMovements(
   // A total can carry a day too. The balance beside it does not move.
   const totals = new Set<number>();
   lines.forEach((line, at) => {
-    const prior = lines.slice(0, at).findLast(({ movement }) => movement);
     const numberless = openingNumber.test(cell(line.row, mapping.reference));
     const named = totalWords.test(
       normalizeHeaderLabel(cell(line.row, mapping.reference)),
@@ -460,12 +459,15 @@ export function provenNonMovements(
       !cell(line.row, mapping.date) &&
       (numberless ||
         (named && !digits.test(cell(line.row, mapping.reference))));
-    if ((!line.movement && !undated) || !prior || !clean(line)) return;
+    if ((!line.movement && !undated) || !clean(line)) return;
     const words = line.row.filter(
       (value, column) =>
         column !== mapping.date && totalWords.test(normalizeHeaderLabel(value)),
     );
     if (!words.length || net(line.amounts!) === 0n) return;
+    // Asked only here: looking back from every line would grow with their square.
+    const prior = lines.slice(0, at).findLast(({ movement }) => movement);
+    if (!prior) return;
     const run = lines
       .slice(
         lines.slice(0, at).findLastIndex(({ rn }) => totals.has(rn)) + 1,

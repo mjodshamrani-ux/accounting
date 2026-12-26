@@ -961,6 +961,17 @@ export const en: Messages = {
       leftNote: 'The accountant left the difference open.',
       withdrawnNote: 'The accountant withdrew the acceptance.',
     },
+    objection: {
+      heading: 'Do you doubt this result?',
+      explain:
+        'Your objection is recorded on this case in the session file and the workpaper. It changes no match and no amount.',
+      object: 'Object to this result',
+      stated:
+        'You objected to this result. The match has not changed, and the objection stands until you withdraw it.',
+      withdraw: 'Withdraw the objection',
+      statedNote: 'The accountant objected to this result.',
+      withdrawnNote: 'The accountant withdrew the objection.',
+    },
     noteLabel: 'Reason for the decision',
     notePlaceholder:
       'Record the evidence for the link, or the reason for the review or unlink',
@@ -1273,7 +1284,7 @@ export const en: Messages = {
       local: {
         label: 'Your files stay on your device',
         title: 'Your files stay on your device',
-        text: 'Files are compared in your browser. Store downloaded workpapers and session files securely. They contain your data without encryption.',
+        text: 'Files are compared in your browser. You can save a session with a password. Workpapers are saved without encryption, so keep them in a safe place.',
         link: 'Learn about the privacy limits',
         seal: 'Processed on your device',
       },
@@ -1487,6 +1498,8 @@ export const en: Messages = {
       cancelled: 'The operation was cancelled.',
       sessionSaved:
         'The session file contains the sources and notes without encryption. Save it in a private location on your device.',
+      sessionLocked:
+        'The session was downloaded encrypted, and does not open without its password. On a shared device, close this page when you finish.',
       sessionRestored:
         'The session was restored and its results were recalculated from the sources. Review the result before confirming it.',
       workpaperReady:
@@ -1651,7 +1664,7 @@ export const en: Messages = {
     results: {
       saveSession: 'Save session to continue later',
       sessionWarning:
-        'The session file contains your data without encryption. Save it in a private location on your device.',
+        '“Save session to continue later” saves your data without encryption. Keep the file in a private location on your device.',
       autoMatches: 'Automatic matches',
       autoMatchesHint: 'Cases the engine matched automatically',
       manualMatches: 'Manual confirmations',
@@ -1700,6 +1713,7 @@ export const en: Messages = {
       caseDetails: 'Case details',
       reviewedStillOpen: 'Reviewed, still unmatched',
       leftOpen: 'Left open by the accountant',
+      objected: 'Objected to',
       differences: {
         heading: 'Differences you accepted',
         count: (n: number) => `Documents: ${n}`,

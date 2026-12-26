@@ -146,6 +146,19 @@ import {
   acceptedDifferences,
   leftOpenRows as leftOpenIn,
 } from '@/lib/reconciliation/accepted-difference';
+import {
+  objectedRows,
+  objectedWith,
+  resultKind,
+  unsavedDecisions,
+} from '@/lib/reconciliation/objection';
+import { lockedName, lockedWith } from '@/lib/session-lock';
+import { sessionLockCopy } from '@/lib/i18n/session-lock';
+import {
+  readSessionFile,
+  SessionSave,
+  UnlockSession,
+} from '@/components/session-lock';
 import { AcceptedDifferences } from '@/components/accepted-differences';
 import { pageOfRow, recordPage } from '@/lib/record-page';
 import { EvidenceDrawer, ThreadSources } from '@/components/evidence-drawer';
@@ -957,6 +970,7 @@ export default function App() {
   );
   const decidedCase = useRef('');
   const [privacy, setPrivacy] = useState(false);
+  const [savedEvents, setSavedEvents] = useState<readonly AuditEvent[]>([]);
   const [resetOpen, setResetOpen] = useState(false);
   const job = useRef<{ id: number; controller: AbortController } | null>(null);
   const seq = useRef(0);
@@ -1608,12 +1622,12 @@ export default function App() {
       },
     );
   }
-  async function storeSession() {
+  async function storeSession(password?: string) {
     if (!files[0] || !files[1] || !result) return;
     await task(
       uiText((m) => m.app.tasks.saveSession),
       async (signal, alive) => {
-        const buffer =
+        const session =
           mainOverlapReview.state.receipts.length ||
           mainOverlapReview.archivedReviewDraft
             ? await mainOverlapReview.saveSession(mainOverlapInput(signal), {
@@ -1634,30 +1648,44 @@ export default function App() {
                 signal,
               );
         if (!alive()) return;
+        const buffer = await lockedWith(session, password);
+        if (!alive()) return;
         const url = URL.createObjectURL(
           new Blob([buffer], { type: 'application/json' }),
         );
         const a = document.createElement('a');
         a.href = url;
-        a.download = `tarasuf-${scope.cutoff}.session.json`;
+        a.download = lockedName(
+          `tarasuf-${scope.cutoff}.session.json`,
+          password,
+        );
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
-        setNotice(uiText((m) => m.app.notices.sessionSaved));
+        setSavedEvents(auditEvents);
+        setNotice(
+          uiText((m) =>
+            password === undefined
+              ? m.app.notices.sessionSaved
+              : m.app.notices.sessionLocked,
+          ),
+        );
       },
     );
   }
   async function loadSession(file?: File) {
     if (!file || busy || files.some(Boolean)) return;
+    const chosen = await readSessionFile(file);
+    if (!chosen) return;
     setVisualCandidate(null);
     setVisualRevision((v) => v + 1);
     await task(
       uiText((m) => m.app.tasks.restoreSession),
       async (signal, alive) => {
-        if (file.size > 30 * 1024 * 1024)
+        if (chosen.byteLength > 30 * 1024 * 1024)
           fail((m) => m.app.errors.sessionTooLarge);
         const saved = await workerTask<
           Awaited<ReturnType<typeof restoreSession>>
-        >('restore-session', { buffer: await file.arrayBuffer() }, signal);
+        >('restore-session', { buffer: chosen }, signal);
         if (!alive()) return;
         const restoredOverlap = new SupplierInvoiceOverlapReview();
         if (saved.overlapArchive) {
@@ -1705,6 +1733,7 @@ export default function App() {
         setRejected(saved.rejected);
         setResult(saved.result);
         setAuditEvents(saved.events);
+        setSavedEvents(saved.events);
         setReview(
           saved.overlapArchive
             ? { ...saved.review, checked: false }
@@ -1801,6 +1830,14 @@ export default function App() {
     [result],
   );
   const leftOpenRows = useMemo(() => leftOpenIn(auditEvents), [auditEvents]);
+  const objected = useMemo(() => objectedRows(auditEvents), [auditEvents]);
+  const unsaved = useMemo(
+    () => unsavedDecisions(auditEvents, savedEvents),
+    [auditEvents, savedEvents],
+  );
+  const selectedCase = result?.cases.find((c) =>
+    c.sourceTrace.some(({ sourceRowId }) => sourceRowId === selected),
+  );
   const rows = useMemo(
     () => caseRows(result, tab, query),
     [result, tab, query],
@@ -1973,6 +2010,7 @@ export default function App() {
         >
           {t.app.shell.skipLink}
         </a>
+        <UnlockSession />
         <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
           <AlertDialogContent dir={dir}>
             <AlertDialogTitle>{t.app.shell.resetTitle}</AlertDialogTitle>
@@ -3105,6 +3143,22 @@ export default function App() {
                           }
                         </p>
                       )}
+                      {unsaved > 0 && (
+                        <output
+                          className="notice"
+                          style={{ display: 'block' }}
+                          data-unsaved
+                        >
+                          <strong>{sessionLockCopy[lang].unsaved(unsaved)}</strong>{' '}
+                          {sessionLockCopy[lang].unsavedNote}{' '}
+                          <a
+                            href={`#${resultParts.anchor('outputs').id}`}
+                            style={{ textDecoration: 'underline' }}
+                          >
+                            {sessionLockCopy[lang].toSave}
+                          </a>
+                        </output>
+                      )}
                       <section className="surface">
                         <div className="section-heading">
                           <div>
@@ -3314,6 +3368,11 @@ export default function App() {
                                               {t.app.results.leftOpen}
                                             </small>
                                           )}
+                                        {objected.has(tx.id) && (
+                                          <small data-objected>
+                                            {t.app.results.objected}
+                                          </small>
+                                        )}
                                       </TableCell>
                                     </TableRow>
                                   );
@@ -3399,6 +3458,46 @@ export default function App() {
                               e.action === 'review' && e.ids.includes(selected),
                           )}
                           leftOpen={leftOpenRows.has(selected)}
+                          objected={objected.has(selected)}
+                          report={
+                            selectedCase && (
+                              <QciDiagnosticReport
+                                workspace="supplier"
+                                variant="result"
+                                placement="row"
+                                phase="review"
+                                resultStatus={
+                                  sameSource.length ? 'source-error' : 'ready'
+                                }
+                                exampleState={demo ? 'example' : 'real'}
+                                resultKind={resultKind(selectedCase)}
+                              />
+                            )
+                          }
+                          onObject={(ids, note) => {
+                            setAuditEvents((events) => [
+                              ...events,
+                              {
+                                time: new Date().toISOString(),
+                                action: 'object',
+                                ids,
+                                note,
+                              },
+                            ]);
+                            setReview((r) => ({ ...r, checked: false }));
+                          }}
+                          onWithdrawObjection={(note) => {
+                            setAuditEvents((events) => [
+                              ...events,
+                              {
+                                time: new Date().toISOString(),
+                                action: 'withdraw-objection',
+                                ids: objectedWith(events, selected),
+                                note,
+                              },
+                            ]);
+                            setReview((r) => ({ ...r, checked: false }));
+                          }}
                           onClose={() => {
                             returnToCase(selected, rows);
                             setSelected('');
@@ -3671,13 +3770,11 @@ export default function App() {
                     </div>
                   )}
                   <ResultOutputs anchor={resultParts.anchor('outputs')}>
-                    <Button
-                      variant="outline"
+                    <SessionSave
+                      label={t.app.results.saveSession}
                       disabled={!!busy}
-                      onClick={() => void storeSession()}
-                    >
-                      {t.app.results.saveSession}
-                    </Button>
+                      onSave={(password) => void storeSession(password)}
+                    />
                     <span className="muted">
                       {t.app.results.sessionWarning}
                     </span>

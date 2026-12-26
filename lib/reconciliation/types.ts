@@ -419,7 +419,9 @@ export type AuditEvent = {
     | 'review'
     | 'accept-difference'
     | 'withdraw-difference'
-    | 'leave-open';
+    | 'leave-open'
+    | 'object'
+    | 'withdraw-objection';
   ids: string[];
   note: string;
 };

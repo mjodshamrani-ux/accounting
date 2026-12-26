@@ -6,6 +6,8 @@ import { allocationNeed } from '@/lib/decision-platform';
 import { decisionPlatformCopy } from '@/lib/i18n/decision-platform';
 import type { AllocationWorkflowHandoff } from '@/lib/reconciliation/allocation-workflow-handoff';
 import { allocationWorkflowHandoffCopy } from '@/lib/i18n/allocation-workflow-handoff';
+import { readSessionFile, SessionSave } from '@/components/session-lock';
+import { lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -451,11 +453,15 @@ export function AllocationWorkspace({
       showExample,
     );
   }
-  function restoreSession(f: File) {
+  async function restoreSession(f: File) {
+    cancelPending();
+    setBusy(true);
+    const buffer = await readSessionFile(f);
+    // Giving up keeps the review as it was.
+    if (!buffer) return setBusy(false);
     invalidate();
     return perform(async (signal) => {
-      if (f.size > 48 * 1024 * 1024) throw Error('SESSION');
-      const buffer = await f.arrayBuffer();
+      if (buffer.byteLength > 48 * 1024 * 1024) throw Error('SESSION');
       return workerTask<{ state: AllocationInput; result: AllocationResult }>(
         'allocation-restore',
         { buffer },
@@ -463,12 +469,20 @@ export function AllocationWorkspace({
       );
     }, shown);
   }
-  function saveSession() {
+  function saveSession(password?: string) {
     const owned = structuredClone(input());
     return perform(
-      (signal) => workerTask<ArrayBuffer>('allocation-save', owned, signal),
+      async (signal) =>
+        lockedWith(
+          await workerTask<ArrayBuffer>('allocation-save', owned, signal),
+          password,
+        ),
       (buffer) =>
-        download(buffer, 'tarasuf-allocation-session.json', 'application/json'),
+        download(
+          buffer,
+          lockedName('tarasuf-allocation-session.json', password),
+          'application/json',
+        ),
     );
   }
   function exportWorkpaper() {
@@ -1090,9 +1104,11 @@ export function AllocationWorkspace({
           ))}
           {pager('links', t.activeAllocations, result.links.length)}
           <ResultOutputs anchor={resultParts.anchor('outputs')}>
-            <Button disabled={busy} onClick={() => void saveSession()}>
-              {t.saveAllocationSession}
-            </Button>
+            <SessionSave
+              label={t.saveAllocationSession}
+              disabled={busy}
+              onSave={(password) => void saveSession(password)}
+            />
             <Button disabled={busy} onClick={() => void exportWorkpaper()}>
               {t.downloadAllocationWorkpaper}
             </Button>

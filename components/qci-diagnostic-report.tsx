@@ -5,6 +5,8 @@ import {
   qciCopyAndOpen,
   qciOpenReporting,
   qciReportCopy,
+  qciResultKindNotice,
+  qciResultKinds,
 } from '@/lib/i18n/qci-report';
 import {
   classifyQciVisibleResult,
@@ -16,6 +18,7 @@ import {
   type QciOperation,
   type QciPhase,
   type QciReportCategory,
+  type QciResultKind,
   type QciStatus,
   type QciSubfamily,
   type QciWorkspace,
@@ -39,6 +42,8 @@ export type QciDiagnosticReportProps = {
   engineVersion?: QciEngineVersion;
   resultStatus?: string;
   exampleState?: QciExampleState;
+  /** The kind of the result objected to: one fixed word, nothing of its rows. */
+  resultKind?: QciResultKind;
 };
 
 type SelectableReason =
@@ -50,6 +55,18 @@ type SelectableReason =
   | 'save_export_issue'
   | 'slow_or_timeout'
   | 'other';
+
+/** What a doubt about each kind of result is most often about. It is only the
+ * first choice shown: the accountant picks the reason. */
+const likelyReason: Record<QciResultKind, SelectableReason> = {
+  engine_match: 'wrong_match',
+  accountant_match: 'wrong_match',
+  accepted_difference: 'balance_issue',
+  amount_difference: 'balance_issue',
+  needs_review: 'missed_match',
+  no_counterpart: 'missed_match',
+  rejected: 'missed_match',
+};
 
 type FeedbackState = 'idle' | 'copied' | 'downloaded' | 'copy_failed';
 
@@ -65,6 +82,7 @@ export function QciDiagnosticReport({
   engineVersion,
   resultStatus,
   exampleState,
+  resultKind,
 }: QciDiagnosticReportProps) {
   const { lang } = useI18n();
   const copy = qciReportCopy[lang];
@@ -73,9 +91,13 @@ export function QciDiagnosticReport({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState>('idle');
-  const [reason, setReason] = useState<QciReportCategory>(
-    variant === 'error' ? 'error_report' : 'wrong_match',
-  );
+  const firstReason: QciReportCategory =
+    variant === 'error'
+      ? 'error_report'
+      : resultKind
+        ? likelyReason[resultKind]
+        : 'wrong_match';
+  const [reason, setReason] = useState<QciReportCategory>(firstReason);
   const [, setStoreTick] = useState(0);
 
   useEffect(() => {
@@ -111,6 +133,7 @@ export function QciDiagnosticReport({
       const report = qciLifecycle.buildReportForWorkspace({
         workspace,
         category_code: reason,
+        result_kind: resultKind,
         reportContext: variant,
         operation,
         phase,
@@ -133,7 +156,7 @@ export function QciDiagnosticReport({
 
   const handleOpen = () => {
     setFeedback('idle');
-    setReason(variant === 'error' ? 'error_report' : 'wrong_match');
+    setReason(firstReason);
     setOpen(true);
   };
 
@@ -289,6 +312,11 @@ export function QciDiagnosticReport({
           </fieldset>
           <p className="qci-report__preview-label">{copy.preview}</p>
           <p className="qci-report__privacy">{copy.privacyNotice}</p>
+          {resultKind && (
+            <p className="qci-report__privacy" data-qci-result-kind>
+              {qciResultKindNotice[lang](qciResultKinds[lang][resultKind])}
+            </p>
+          )}
           <details className="qci-report__details">
             <summary>{copy.allDetails}</summary>
             <pre

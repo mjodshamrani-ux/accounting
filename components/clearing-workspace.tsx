@@ -25,6 +25,8 @@ import {
   WorkspaceExampleResult,
   useExampleSources,
 } from './workspace-chrome';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from './ui/button';
 import { useI18n } from '@/lib/i18n/context';
 import { hiddenSheetLabel } from '@/lib/i18n/sheet-list';
@@ -277,8 +279,12 @@ export function ClearingWorkspace({
       await prepareWorker();
       if (control.signal.aborted) return;
       await work(control.signal);
-    } catch {
-      if (id === serial.current && !control.signal.aborted) setError(true);
+    } catch (error) {
+      if (
+        id === serial.current &&
+        !control.signal.aborted &&
+        !gaveUp(error)
+      ) setError(true);
     } finally {
       if (id === serial.current) {
         setBusy(false);
@@ -472,13 +478,18 @@ export function ClearingWorkspace({
                     const f = e.target.files?.[0];
                     if (f)
                       void perform(async (signal) => {
-                        if (f.size > 16 * 1024 * 1024) throw new Error('size');
                         const restored = await workerTask<{
                           state: ClearingInput;
                           result: ClearingResult;
                         }>(
                           'clearing-restore',
-                          { buffer: await f.arrayBuffer() },
+                          {
+                            buffer: await openedSession(
+                              f,
+                              16 * 1024 * 1024,
+                              'size',
+                            ),
+                          },
                           signal,
                         );
                         if (!signal.aborted) {
@@ -927,26 +938,28 @@ export function ClearingWorkspace({
               {t.manual}
             </Button>
             <ResultOutputs anchor={resultParts.anchor('outputs')}>
-              <Button
+              <SessionSave
+                label={t.save}
                 disabled={busy}
-                onClick={() =>
+                onSave={(password) =>
                   void perform(async (signal) => {
-                    const bytes = await workerTask<ArrayBuffer>(
-                      'clearing-save',
-                      input(),
-                      signal,
+                    const bytes = await lockedWith(
+                      await workerTask<ArrayBuffer>(
+                        'clearing-save',
+                        input(),
+                        signal,
+                      ),
+                      password,
                     );
                     if (!signal.aborted)
                       download(
                         bytes,
-                        'clearing-session.json',
+                        lockedName('clearing-session.json', password),
                         'application/json',
                       );
                   })
                 }
-              >
-                {t.save}
-              </Button>
+              />
               <Button
                 disabled={busy}
                 onClick={() =>

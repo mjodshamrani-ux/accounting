@@ -49,7 +49,7 @@ For a multi-member match, show the complete member set and the reason the relati
 
 Retain work across language/type changes; one selector does not imply one domain's state can replace another. Current processing navigation locks and unload warnings must include inactive workspaces. Reuse established session validation/invalidation; opening a saved session does not certify it anew.
 
-Use honest local-save language: files are processed on device; downloaded sessions/workbooks contain user data and are not encrypted by this app. Do not claim that no data is ever saved. Do not change session/protocol IDs or export schemas as visual cleanup.
+Use honest local-save language: files are processed on device; downloaded sessions/workbooks contain user data; a session is encrypted only when the user gives it a password, and workbooks never are. Do not claim that no data is ever saved. Do not change session/protocol IDs or export schemas as visual cleanup.
 
 Export respects the existing financial scope, warnings, decisions, member identity and exact values. If filtering affects export by current contract, make that scope explicit; otherwise filtering must not silently shrink output. Never export only mounted virtual rows. Saving XLSX successfully is not proof of its content: use independent export checks when the path changes.
 

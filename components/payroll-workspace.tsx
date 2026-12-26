@@ -28,6 +28,8 @@ import {
   RecordTable,
   identityFields,
 } from '@/components/record-table';
+import { openedSession, SessionSave } from '@/components/session-lock';
+import { gaveUp, lockedName, lockedWith } from '@/lib/session-lock';
 import { Button } from '@/components/ui/button';
 import {
   WorkspaceHeader,
@@ -302,7 +304,11 @@ export function PayrollWorkspace({
         return value;
       }
     } catch (e) {
-      if (id === runtime.current.serial && !control.signal.aborted)
+      if (
+        id === runtime.current.serial &&
+        !control.signal.aborted &&
+        !gaveUp(e)
+      )
         setError(e instanceof Error ? e.message : '');
     } finally {
       if (id === runtime.current.serial) {
@@ -546,14 +552,18 @@ export function PayrollWorkspace({
                   e.target.value = '';
                   if (f)
                     void perform(async (signal) => {
-                      if (f.size > 64 * 1024 * 1024)
-                        throw Error('PAYROLL_SESSION');
                       return workerTask<{
                         state: PayrollInput;
                         result: PayrollResult;
                       }>(
                         'payroll-restore',
-                        { buffer: await f.arrayBuffer() },
+                        {
+                          buffer: await openedSession(
+                            f,
+                            64 * 1024 * 1024,
+                            'PAYROLL_SESSION',
+                          ),
+                        },
                         signal,
                       );
                     }, shown);
@@ -961,24 +971,29 @@ export function PayrollWorkspace({
               )}
             </fieldset>
             <ResultOutputs anchor={resultParts.anchor('outputs')}>
-              <Button
-                variant="outline"
+              <SessionSave
+                label={copy.save}
                 disabled={busy || !result}
-                onClick={() =>
+                onSave={(password) =>
                   void perform(
-                    (signal) =>
-                      workerTask<ArrayBuffer>('payroll-save', state(), signal),
+                    async (signal) =>
+                      lockedWith(
+                        await workerTask<ArrayBuffer>(
+                          'payroll-save',
+                          state(),
+                          signal,
+                        ),
+                        password,
+                      ),
                     (b) =>
                       download(
                         b,
-                        'tarasuf-payrolls-session.json',
+                        lockedName('tarasuf-payrolls-session.json', password),
                         'application/json',
                       ),
                   )
                 }
-              >
-                {copy.save}
-              </Button>
+              />
               <Button
                 variant="outline"
                 disabled={busy || !result}

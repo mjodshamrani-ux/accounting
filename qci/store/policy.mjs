@@ -19,6 +19,9 @@ export const owners = ['founder', 'unassigned'];
 // All retention deadlines are UTC day boundaries, never rolling activity windows.
 export const retention = Object.freeze({ report: 90, afterClosure: 30, audit: 90 });
 
+// A report nobody has answered in this many days is shown as overdue.
+export const answerWithin = 3;
+
 export class StoreError extends Error {
   constructor(code) {
     super(code);
