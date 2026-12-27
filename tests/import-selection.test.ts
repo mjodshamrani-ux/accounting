@@ -288,6 +288,27 @@ void test('a statement that prints its document numbers under Details reads them
   }
 });
 
+void test('the same statement with debit and credit reads its numbers too, whatever its balance lines say', async () => {
+  const file = await workbookFile([
+    [
+      'Statement',
+      [
+        ['Date', 'Transactions', 'Details', 'Debit', 'Credit', 'Balance'],
+        ['01/08/2026', 'Opening Balance', '', '-', '-', '300.00'],
+        ['13/08/2026', 'Bill', 'SYN-20413', '-', '11,500.00', '11,800.00'],
+        ['14/08/2026', 'Payment Made', 'SYN-PAY-7', '150.00', '-', '11,650.00'],
+        ['20/08/2026', 'Statement sent', '', '-', '-', '11,650.00'],
+        ['31/08/2026', 'Balance Due', '', '150.00', '11,500.00', '11,650.00'],
+      ],
+    ],
+  ]);
+  const { mapping } = selectImportMapping(file, 'supplier');
+  assert.deepEqual(
+    [mapping.reference, mapping.description, mapping.debit, mapping.credit],
+    [2, -1, 3, 4],
+  );
+});
+
 void test('Details stays a description when the headings or any one number differ', async () => {
   const change = (row: number, column: number, value: string) =>
     statementRows.map((cells, r) =>

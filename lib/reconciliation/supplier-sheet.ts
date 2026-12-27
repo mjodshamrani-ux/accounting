@@ -1,5 +1,8 @@
+import { settlementCopy } from '../i18n/settlement.ts';
+import { settlementOf } from './settlement.ts';
 import { supplierStrip } from '../alignment-strip.ts';
 import { acceptedDifferences } from './accepted-difference.ts';
+import { differenceLevel } from './difference-level.ts';
 import { stripView } from '../alignment-strip-view.ts';
 import { alignmentStripCopy } from '../i18n/alignment-strip.ts';
 import { reconciliationSheetCopy } from '../i18n/reconciliation-sheet.ts';
@@ -60,14 +63,16 @@ export function supplierSheet(
   const state = (c: ReconciliationCase) =>
     t.status[
       c.classification === 'AMOUNT_VARIANCE'
-        ? 'amountVariance'
+        ? (`${differenceLevel(c.supplierTotal, c.ledgerTotal)}Difference` as const)
         : c.classification === 'PAYMENT_CANDIDATE'
           ? 'paymentCandidate'
           : c.status === 'Rejected'
             ? 'rejected'
             : c.status === 'Needs Review'
               ? 'needsReview'
-              : 'unmatched'
+              : c.otherBegins
+                ? 'beforeOther'
+                : 'unmatched'
     ];
   // What the review tab lists, as the evidence's Needs Review sheet does.
   const waiting = result.cases.filter(
@@ -116,10 +121,13 @@ export function supplierSheet(
     'accept-difference': t.status.acceptedDifference,
     'withdraw-difference': t.difference.withdrawn,
     'leave-open': t.difference.leftOpen,
+    'withdraw-open': t.difference.openWithdrawn,
     object: t.objection.stated,
     'withdraw-objection': t.objection.withdrawn,
   } as const;
   const accepted = acceptedDifferences(result.cases);
+  const settlement = settlementOf(result, review);
+  const words = settlementCopy[sheetLanguage(language)];
   return composeSheet(language, {
     title: t.title,
     sections: [
@@ -142,7 +150,10 @@ export function supplierSheet(
       {
         kind: 'strip',
         title: w.alignment,
-        cells: stripView(supplierStrip(result), alignmentStripCopy[language]),
+        cells: stripView(
+          supplierStrip(result, settlement),
+          alignmentStripCopy[language],
+        ),
         decimals,
       },
       {
@@ -188,6 +199,47 @@ export function supplierSheet(
               ]
             : [],
       },
+      ...(settlement
+        ? [
+            {
+              kind: 'pairs' as const,
+              title: words.title,
+              evidence: 'Run Settings',
+              rows: [
+                {
+                  label: words.before,
+                  value: amount(settlement.before, true),
+                },
+                {
+                  label: words.inDocuments(settlement.inDocuments.count),
+                  value: amount(settlement.inDocuments.amount, true),
+                },
+                { label: words.final, value: amount(settlement.final, true) },
+                {
+                  label: words.carried,
+                  value: amount(settlement.carried, true),
+                },
+                ...(
+                  [
+                    'supplierRaises',
+                    'supplierLowers',
+                    'ledgerRaises',
+                    'ledgerLowers',
+                  ] as const
+                ).map((key) => ({
+                  label: words.open[key](settlement.open[key].count),
+                  value: amount(
+                    key.startsWith('ledger')
+                      ? -settlement.open[key].amount
+                      : settlement.open[key].amount,
+                    true,
+                  ),
+                })),
+                { label: words.gap, value: amount(settlement.gap, true) },
+              ],
+            },
+          ]
+        : []),
       ...(accepted.count
         ? [
             {

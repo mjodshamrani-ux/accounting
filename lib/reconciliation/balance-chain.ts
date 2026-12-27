@@ -1,9 +1,8 @@
-import { splitAmountCurrency, splitAmountSide } from './amount-marks.ts';
 import { balanceColumns } from './balance-column.ts';
-import { parseMoney } from './core.ts';
 import { headerLabels } from './header-view.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
 import { opensLine, totalWords } from './non-movement.ts';
+import { figureOf } from './opening-balance.ts';
 import { printedFigures } from './side-columns.ts';
 import type { Mapping, SheetData, Transaction } from './types.ts';
 
@@ -111,24 +110,12 @@ export function chainDoubts(
       : [mapping.debit, mapping.credit];
   const names = headerLabels(sheet, mapping.header);
   const at = balanceColumns(names, amounts);
+  const figure = figureOf(sheet, mapping, decimals);
   const printed = (row: number, column = at[0]): number | undefined => {
-    if (at.length !== 1) return;
-    const native = sheet.numericCells?.[`${row}:${column + 1}`]?.value;
-    if (typeof native === 'number')
-      return Math.round(Math.abs(native) * 10 ** decimals);
-    const text = (sheet.rows[row - 1]?.[column] ?? '').trim();
-    if (!text) return;
-    try {
-      return Math.abs(
-        parseMoney(
-          splitAmountCurrency(splitAmountSide(text).text).text,
-          mapping.numberFormat,
-          decimals,
-        ),
-      );
-    } catch {
+    if (at.length !== 1 || !(sheet.rows[row - 1]?.[column] ?? '').trim())
       return;
-    }
+    const value = figure(row, column);
+    return value === undefined ? undefined : Math.abs(value);
   };
   const steps = transactions.map(({ row, amount }) => ({
     row,

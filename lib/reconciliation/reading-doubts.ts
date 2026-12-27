@@ -10,8 +10,11 @@ import {
   opensLine,
   saysClosing,
   saysOpening,
+  namesTotal,
   totalWords,
 } from './non-movement.ts';
+import { knownByContent } from './numbered-column.ts';
+import { balanceKind, type BalanceKind } from './stated-balance.ts';
 import { columnLetters } from './stored-number.ts';
 import {
   movedBy,
@@ -170,6 +173,15 @@ function missedTotal(
   return { row: totals[0], column: wrong(totals[0])! };
 }
 
+/** "2025 Closing Balance" names one as well. */
+const namesBalance = (value: string, kind: BalanceKind): boolean => {
+  const text = value.replace(/^\s*\p{Nd}{4}\s+/u, '');
+  return (
+    (kind === 'opening' ? saysOpening : saysClosing)(text) ||
+    balanceKind(text)?.kind === kind
+  );
+};
+
 export function readingDoubts(
   sheet: SheetData,
   mapping: Mapping,
@@ -215,8 +227,7 @@ export function readingDoubts(
   // which the balance stands still. It has a day and a document number, so it
   // may still be an invoice.
   const total = transactions.filter(({ row, amount }, at) => {
-    if (!says(row, (value) => totalWords.test(normalizeHeaderLabel(value))))
-      return false;
+    if (!says(row, namesTotal)) return false;
     if (
       amount &&
       at &&
@@ -233,6 +244,17 @@ export function readingDoubts(
   if (total.length)
     doubts.push(
       `الصفوف ${listed(total.map(({ row }) => row))} مكتوب فيها مجموع، ومبلغها يساوي مجموع ما قبلها أو لا يتحرك معه الرصيد الجاري، وقُرئت كحركات. إن كانت مجاميع فاستبعدها.`,
+    );
+  const unproven = transactions.filter(
+    (line) =>
+      line.amount &&
+      !total.includes(line) &&
+      !sheet.rows[line.row - 1]?.[mapping.reference]?.trim() &&
+      says(line.row, namesTotal),
+  );
+  if (unproven.length)
+    doubts.push(
+      `الصفوف ${listed(unproven.map(({ row }) => row))} مكتوب فيها مجموع ولا رقم مستند لها، وقُرئت كحركات لأن الحساب لم يثبت غير ذلك. إن كانت مجاميع فاستبعدها.`,
     );
   // The items of an invoice before its tax do not add up to it. The running
   // balance, blank beside them, goes on from the line before to the one after.
@@ -285,7 +307,7 @@ export function readingDoubts(
       `الصفوف ${listed(uncounted)} لها مبلغ ولا رصيد بجانبها، والرصيد الجاري متصل من دونها، وقُرئت كحركات. إن كانت تفصيلًا لمستند قبلها فاستبعدها.`,
     );
   const opening = transactions.filter(
-    ({ row, amount }) => amount !== 0 && says(row, saysOpening),
+    ({ row, amount }) => amount !== 0 && says(row, (text) => namesBalance(text, 'opening')),
   );
   if (opening.length)
     doubts.push(
@@ -305,7 +327,7 @@ export function readingDoubts(
       `رقم المستند «${code(first.row)}» في الصف ${first.row} يشبه رمز رصيد افتتاحي، وقُرئ الصف حركة. إن كان رصيدًا فاستبعده.`,
     );
   const closed = transactions.filter(
-    ({ row, amount }) => amount !== 0 && says(row, saysClosing),
+    ({ row, amount }) => amount !== 0 && says(row, (text) => namesBalance(text, 'closing')),
   );
   if (closed.length)
     doubts.push(
@@ -334,6 +356,10 @@ export function readingDoubts(
   )
     doubts.push(
       `أعمدة المبالغ «${amounts.map((column) => names[column]?.trim() || columnLetters(column + 1)).join(' / ')}» عُرفت من حركة الرصيد، لا من عناوينها. تأكد أنها هي.`,
+    );
+  if (knownByContent(sheet, mapping))
+    doubts.push(
+      `عمود رقم المستند «${names[mapping.reference]?.trim() || columnLetters(mapping.reference + 1)}» عُرف من محتواه، لا من عنوانه. تأكد أنه هو.`,
     );
   // Two columns beside the chosen amount may say that some lines go the other way.
   const parted =

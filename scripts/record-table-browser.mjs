@@ -543,6 +543,8 @@ const TONES = [
   'agreed',
   'suggestion',
   'review',
+  'near',
+  'far',
   'difference',
   'held',
   'neutral',

@@ -106,7 +106,7 @@ export function twoLanguages(value: string): [string, string] | undefined {
   if (new Set(codes).size > 1) return;
   const parts = text
     .replace(
-      /(\p{Script=Arabic}[.)]?)[\s/|\\\-–—:(]*(?=[a-z])|([a-z][.)#]?)[\s/|\\\-–—:(]*(?=\p{Script=Arabic})/giu,
+      /(\p{Script=Arabic}[.)]?)[\s/|\\\-–—:(]*(?=[a-z])|([a-z](?:\s?[.)#])?)[\s/|\\\-–—:(]*(?=\p{Script=Arabic})/giu,
       '$1$2\n',
     )
     .split('\n')

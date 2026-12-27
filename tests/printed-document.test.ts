@@ -178,7 +178,7 @@ void test('two rows that print one number differently come up together, never ap
       posted('INV/2026/70001', '2026-11-28', 100),
       posted('INV-2026-70002', '2026-11-04', 201.5),
       ['CM', '2026-11-05', 'RTV-RFND/2026/70003', 30, 0, ''],
-      posted('INV/2026/70044', '2026-11-06', 400),
+      posted('INV/2026/70440', '2026-11-06', 400),
     ]),
   );
   assert.equal(result.matches.length, 0);

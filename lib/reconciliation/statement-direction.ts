@@ -7,11 +7,23 @@ import {
 } from './core.ts';
 import { withConfirmedDays } from './confirmed-readings.ts';
 import { chargeColumns } from './charge-columns.ts';
-import { amountMarks, applyAmountSide, splitAmountCell } from './amount-marks.ts';
+import {
+  amountMarks,
+  applyAmountSide,
+  splitAmountCell,
+} from './amount-marks.ts';
 import { provenNonMovements } from './non-movement.ts';
 import { MAX_ROWS } from './types.ts';
 import { headerMatches, normalizeHeaderLabel } from './header-labels.ts';
-import { amountIssues } from './stored-number.ts';
+import { runningColumns } from './balance-column.ts';
+import { DOCUMENT_TYPE_HEADER } from './document-codes.ts';
+import { figureOf } from './opening-balance.ts';
+import { summaryLabel } from './row-labels.ts';
+import {
+  amountIssues,
+  columnLetters,
+  numericPrecisionIssue,
+} from './stored-number.ts';
 import type { Mapping, SourceFile } from './types.ts';
 
 export type StatementDirection = {
@@ -27,6 +39,148 @@ const openingLabel =
   /^(?:opening balance|balance brought forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
 const closingLabel =
   /^(?:closing (?:ap )?balance|balance carried forward|الرصيد الختامي|رصيد ختامي)\s*[:：]?$/i;
+
+// What the start of a document's number, or its type, says of what is owed.
+const raises = /^(?:S?INV|INVOICE|فاتورة)(?!\p{L})/iu;
+const lowers =
+  /^(?:RTV-)?(?:RINV|RFND|REFUND|CREDIT[ _-]*(?:NOTE|MEMO)|CMR?|CN|CRN|PAY|PMT|PAYMENT|سداد|دفعة|مرتجع)(?!\p{L})/iu;
+// "Credit invoice" is a sale on credit and «فاتورة مرتجع» is a return: a name
+// that speaks both ways says nothing.
+const mixed =
+  /return|credit|debit|pay|refund|مرتجع|إرجاع|ارجاع|سداد|دفع|دائن|مدين/iu;
+const invoiceSide = (text: string): 1 | -1 | 0 =>
+  raises.test(text) ? (mixed.test(text) ? 0 : 1) : lowers.test(text) ? -1 : 0;
+
+/** The same proof for a balance column named only "Balance" or «الرصيد». The
+ * name does not say whose balance it is, so the lines have to: every one moves
+ * it by its own amount, the same way, and invoices raise it or payments lower
+ * it. A line with a total's name where its date belongs moves nothing, and the
+ * lines around it still have to meet. A book that
+ * prints what is owed as a negative is not proven here, and is asked about. */
+function plainBalanceDirection(
+  file: SourceFile,
+  mapping: Mapping,
+  headers: readonly string[],
+  decimals: number,
+): StatementDirection | undefined {
+  const sheet = file.sheets[mapping.sheet];
+  const amounts = [mapping.debit, mapping.credit];
+  const columns = runningColumns(sheet, mapping, headers);
+  const used = [mapping.date, ...amounts, ...columns];
+  if (
+    columns.length !== 1 ||
+    new Set(used).size !== used.length ||
+    used.some((column) => column < 0 || column >= headers.length) ||
+    sheet.hiddenRows.includes(mapping.header + 1) ||
+    used.some(
+      (column) => headerCellIssues(sheet, mapping.header, column).length,
+    )
+  )
+    return;
+  const balanceColumn = columns[0];
+  const figure = figureOf(sheet, mapping, decimals);
+  const types = headers.flatMap((header, column) =>
+    DOCUMENT_TYPE_HEADER.test(
+      header.trim().replace(/[._]/g, '').replace(/\s+/g, ' '),
+    )
+      ? [column]
+      : [],
+  );
+  // A computed balance still shows which way the program counts.
+  const unsafe = (row: number, column: number) =>
+    amountIssues(sheet, row, column).some(
+      (issue) =>
+        column !== balanceColumn ||
+        (!issue.startsWith('صيغة Excel في ') &&
+          issue !==
+            numericPrecisionIssue(`${columnLetters(column + 1)}${row}`)),
+    );
+  const aside = provenNonMovements(file, mapping, decimals);
+  let previous: number | undefined;
+  let multiplier: 1 | -1 | undefined;
+  let steps = 0,
+    agree = 0,
+    against = 0;
+  for (let i = 0; i < mapping.header; i++) {
+    const filled = sheet.rows[i].flatMap((value, column) =>
+      value.trim() ? [column] : [],
+    );
+    if (
+      filled.length === 2 &&
+      openingLabel.test(normalizeHeaderLabel(sheet.rows[i][filled[0]]))
+    )
+      previous = figure(i + 1, filled[1]);
+  }
+  for (let i = mapping.header + 1; i < sheet.rows.length; i++) {
+    const row = sheet.rows[i],
+      rn = i + 1;
+    if (!row.some((value) => value.trim())) continue;
+    const texts = amounts.map((column) => (row[column] ?? '').trim());
+    const when = (row[mapping.date] ?? '').trim();
+    if (
+      !when ||
+      summaryLabel.test(normalizeHeaderLabel(when)) ||
+      !texts.some(Boolean) ||
+      aside.has(rn)
+    ) {
+      // The opening line, a total, with a day or without, or a page heading:
+      // only a line moves it.
+      const printed = figure(rn, balanceColumn);
+      if (previous === undefined && printed !== undefined && printed !== 0)
+        previous = printed;
+      continue;
+    }
+    if (
+      sheet.hiddenRows.includes(rn) ||
+      mapping.excluded[String(rn)]?.trim() ||
+      sheet.rowIssues?.[String(rn)]?.length ||
+      used.some((column) => unsafe(rn, column))
+    )
+      return;
+    const [debit, credit] = amounts.map((column, side) =>
+      splitAmountCell(texts[side]) ? figure(rn, column) : 0,
+    );
+    const printed = figure(rn, balanceColumn);
+    if (
+      debit === undefined ||
+      credit === undefined ||
+      printed === undefined ||
+      debit < 0 ||
+      credit < 0 ||
+      (debit && credit)
+    )
+      return;
+    const net = debit - credit;
+    if (previous === undefined || net === 0) {
+      if (previous !== undefined && printed !== previous) return;
+      previous = printed;
+      continue;
+    }
+    const way =
+      printed - previous === net ? 1 : printed - previous === -net ? -1 : 0;
+    if (!way || (multiplier !== undefined && way !== multiplier)) return;
+    multiplier = way;
+    steps++;
+    const kind = [
+      row[mapping.reference] ?? '',
+      ...types.map((column) => row[column] ?? ''),
+    ]
+      .map((text) => invoiceSide(text.trim()))
+      .find(Boolean);
+    if (kind)
+      if (kind === Math.sign(printed - previous)) agree++;
+      else against++;
+    previous = printed;
+  }
+  // A reversal may keep the name of the invoice it reverses.
+  if (!multiplier || !agree || against * 4 > agree) return;
+  return {
+    multiplier,
+    balanceColumn,
+    checkedRows: steps,
+    reason: `اتجاه المدين والدائن متحقق حسابيًا من ${steps} حركة: كل حركة تغيّر عمود «${headers[balanceColumn].trim()}» بمبلغها، وأنواع المستندات توافق هذا الاتجاه. فرق الرصيد = ${multiplier === 1 ? 'المدين − الدائن' : 'الدائن − المدين'}.`,
+  };
+}
 
 /** Prove the split-column sign convention against every running-balance step.
  * This establishes arithmetic consistency with the source's displayed balance,
@@ -86,6 +240,8 @@ export function inferStatementDirection(
   const candidates = headers.flatMap((header, column) =>
     headerMatches(balanceHeader, header) ? [column] : [],
   );
+  if (!candidates.length && mapping.mode === 'split')
+    return plainBalanceDirection(file, mapping, headers, decimals);
   if (candidates.length !== 1) return;
   const balanceColumn = candidates[0];
   const selected = [mapping.date, ...amountColumns, balanceColumn];

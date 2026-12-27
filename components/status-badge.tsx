@@ -4,6 +4,7 @@ import {
   Check,
   CircleAlert,
   CircleDot,
+  EqualApproximately,
   Minus,
   TriangleAlert,
 } from 'lucide-react';
@@ -11,9 +12,11 @@ import type { StatusTone } from '@/lib/status-tone';
 
 const ICON = {
   agreed: Check,
+  near: EqualApproximately,
   suggestion: CircleDot,
   review: CircleAlert,
   difference: TriangleAlert,
+  far: TriangleAlert,
   held: Ban,
   neutral: Minus,
 } as const;

@@ -50,7 +50,14 @@ void test('supplier: only an automatic or confirmed match is agreed', () => {
     ['auto', 'manual'],
   );
   assert.equal(supplierCaseTone.paymentCandidate, 'suggestion');
-  assert.equal(supplierCaseTone.amountVariance, 'difference');
+  assert.deepEqual(
+    [
+      supplierCaseTone.nearDifference,
+      supplierCaseTone.smallDifference,
+      supplierCaseTone.largeDifference,
+    ],
+    ['near', 'review', 'far'],
+  );
   for (const status of ['rejected', 'needsReview', 'unmatched'] as const)
     assert.equal(supplierCaseTone[status], 'review', status);
 });

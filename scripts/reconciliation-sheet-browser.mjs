@@ -616,6 +616,46 @@ const SUPPLIER_WORDS = {
   },
 };
 
+/** The overall difference: every line of the card stands in its section, in
+ * the card's order and with the card's figure. A line the card leaves out is
+ * in the sheet only as zero, and the large figure is the line of its name. */
+async function settlementSaysScreen(page, grid, ends) {
+  const card = page.locator('[data-settlement]');
+  if (!(await card.count())) return;
+  const title = (await card.locator('h2').innerText()).trim();
+  const top = grid.findIndex((r) => r[0] === title && r[1] === null);
+  assert.ok(top >= 0, 'the overall difference has its section');
+  let at = top + 1;
+  let shown = 0;
+  const said = [];
+  for (const line of await card.locator('.balance-lines > div').all())
+    said.push(
+      (await line.locator(':scope > *').allInnerTexts()).map((s) => s.trim()),
+    );
+  for (; at < grid.length && grid[at].some((c) => c !== null); at++) {
+    const [label, value] = said[shown] ?? [];
+    if (grid[at][0] === label) {
+      same(value, grid[at][1], `overall difference, ${label}`);
+      shown++;
+    } else
+      assert.equal(
+        grid[at][1],
+        0,
+        `overall difference: «${grid[at][0]}» is not on the card`,
+      );
+  }
+  assert.ok(shown > 0, 'the card has lines');
+  assert.equal(shown, said.length, 'every line of the card is in the sheet');
+  ends(at, 'the overall difference');
+  const large = (
+    await card.locator('.settlement-final bdi').innerText()
+  ).trim();
+  assert.ok(
+    said.some(([label, value]) => label === title && value === large),
+    'the large figure is the line of its name',
+  );
+}
+
 /**
  * UX-6(b), suppliers: on the workpaper step, the strip and every balance
  * line as the page draws them; back on the review step, each case the
@@ -639,12 +679,16 @@ export async function supplierSheetSaysScreen(
       at >= grid.length || grid[at].every((c) => c === null),
       `${what} and no more`,
     );
-  // The balances, where the workpaper step writes them.
-  const lines = page.locator('.balance-lines > div');
+  await settlementSaysScreen(page, grid, ends);
+  // The balances, where the workpaper step writes them. The card of the
+  // overall difference draws lines of its own, compared above.
+  const areas = page
+    .locator('.surface:not([data-settlement])')
+    .filter({ has: page.locator('.balance-lines > div') });
+  const lines = areas.locator('.balance-lines > div');
   const heading = (
-    await page
-      .locator('.surface')
-      .filter({ has: lines.first() })
+    await areas
+      .first()
       .locator('h2')
       .first()
       .innerText()

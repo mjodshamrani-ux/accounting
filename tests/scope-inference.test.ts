@@ -326,3 +326,22 @@ void test('suggestions are deterministic, do not mutate source/mappings and neve
   assert.equal(Object.hasOwn(first.values, 'coverageConfirmed'), false);
   assert.equal(Object.hasOwn(first.values, 'opening'), false);
 });
+
+void test('in a sheet from right to left the code before the label is proposed, and nothing else', () => {
+  const proposed = (row: string[]) =>
+    infer(source([row, header, transaction])).values.currency;
+  assert.equal(proposed(['SAR', 'العملة:', '', 'شركة تجريبية']), 'SAR');
+  assert.equal(proposed(['شركة تجريبية', '', 'aed', 'Currency']), 'AED');
+  // A value after the label speaks first, also one that is not understood.
+  assert.equal(proposed(['USD', 'العملة:', 'SAR']), 'SAR');
+  assert.equal(proposed(['USD', 'Currency', 'Saudi Riyal']), undefined);
+  // A name is no code, and a text beside another label is no currency.
+  assert.equal(proposed(['ريال سعودي', 'العملة:']), undefined);
+  assert.equal(proposed(['USD', 'Period End', '']), undefined);
+  // Nor is it the value of that label: no supplier has the name of a currency,
+  // and nothing is said to be wrong with the period.
+  const beside = (label: string) =>
+    infer(source([['USD', label, ''], header, transaction]));
+  assert.equal(beside('Supplier').values.supplier, undefined);
+  assert.deepEqual(beside('Period End').fields.cutoff.issues, []);
+});

@@ -14,6 +14,7 @@ import {
   abbreviatedColumn,
   headingAbove,
   mayNameDay,
+  namesField,
 } from '../lib/reconciliation/header-abbreviations.ts';
 import type { AbbreviatedField } from '../lib/reconciliation/header-abbreviations.ts';
 import {
@@ -395,7 +396,48 @@ void test('an abbreviation never names a column an independent reader would leav
           `${field} -> ${row[at]}: ${row.join(' | ')}`,
         );
     }
-  assert.equal(found, 264);
+  assert.equal(found, 265);
+});
+
+void test('a side written after what was paid or billed names the column', () => {
+  const row = [
+    'Posting Dt',
+    'Ref Code',
+    'Narrative',
+    'Paid/Dr',
+    'Billed (Cr)',
+    'Ccy',
+    'Bal',
+  ];
+  assert.deepEqual(
+    fields.map((field) => abbreviatedColumn(row, field)),
+    fields.map(
+      (field) =>
+        ({
+          date: 0,
+          reference: 1,
+          description: 2,
+          debit: 3,
+          credit: 4,
+          currencyColumn: 5,
+        })[field as string] ?? -1,
+    ),
+  );
+  // Without a side it only says that it was paid.
+  for (const field of ['debit', 'credit'] as const)
+    assert.equal(abbreviatedColumn(['Date', 'Paid', 'Billed'], field), -1);
+  assert.equal(
+    abbreviatedColumn(['Txn Date', 'Memo', 'Signed Amt'], 'amount'),
+    2,
+  );
+  assert.equal(
+    abbreviatedColumn(['Date', 'Supplier Doc #', 'Amt'], 'reference'),
+    1,
+  );
+  // One word of the two may be short, not both.
+  assert.ok(namesField('reference', 'رقم الفاتورة / Doc'));
+  assert.ok(!namesField('reference', 'المستند / Doc'));
+  assert.ok(!namesField('reference', 'رقم الفاتورة / Order'));
 });
 
 void test('columns that could hold the same thing under another word are left open', () => {

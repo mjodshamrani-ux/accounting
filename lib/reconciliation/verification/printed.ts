@@ -3,7 +3,11 @@
 // cannot follow is a contradiction, never a guess.
 import type { Mapping, SheetData } from '../types.ts';
 import { filledCopy, headerLabels } from '../header-view.ts';
-import { balanceColumns, balanceSides } from '../balance-column.ts';
+import {
+  balanceColumns,
+  balanceSides,
+  runningColumns,
+} from '../balance-column.ts';
 import { check } from './gate.ts';
 
 const plain = (raw: string) =>
@@ -202,23 +206,225 @@ export function sidedAmount(
   return side === 1 ? value : -value;
 }
 
-/** A printed figure in thousandths, negative on the credit side. */
-function printedFigure(sheet: SheetData, mapping: Mapping, currency: string) {
-  return (n: number, i: number): number | undefined => {
+/** A printed figure in thousandths, negative on the credit side. A balance is
+ * read to the `decimals` of its currency: a stored number as it is shown, and
+ * a text that states more than they hold is no balance at all. */
+function printedFigure(
+  sheet: SheetData,
+  mapping: Mapping,
+  currency: string,
+  decimals = 3,
+) {
+  const unit = 10 ** (3 - decimals);
+  return (n: number, i: number, part?: string): number | undefined => {
     const native = sheet.numericCells?.[`${i + 1}:${n + 1}`]?.value;
-    if (typeof native === 'number') return Math.round(native * 1000);
-    const { figure: raw, side } = ending((sheet.rows[i][n] ?? '').trim());
+    if (part === undefined && typeof native === 'number')
+      return Math.round((native * 1000) / unit) * unit;
+    const { figure: raw, side } = ending((part ?? sheet.rows[i][n] ?? '').trim());
+    if (/^-?[0-9]+[.][0-9]{6,}$/.test(raw)) {
+      // What a computed sum leaves behind, never a figure of six decimals.
+      const near = Math.round(Number(raw) * 1000);
+      if (Math.abs(Number(raw) * 1000 - near) >= 0.01 || near % unit)
+        return undefined;
+      return side === -1 ? -near : near;
+    }
     try {
       const value = printedMinor(
         withoutCurrency(raw, currency),
         3,
         mapping.numberFormat,
       );
+      if (value % unit) return undefined;
       return side === -1 ? -value : value;
     } catch {
       return undefined;
     }
   };
+}
+
+const NAMED = {
+  opening:
+    /opening|beginning|starting|initial|\bprev|prior|brought|b\/f|\bop(?:e?n)?\b|افتتاحي|سابق|مرحل|منقول|مدور|ما قبله|رصيد (?:في )?(?:[أا]ول|بداي)/i,
+  closing:
+    /closing|ending|final|carried|c\/f|\bcl(?:os(?:e|ing))?\b|ختامي|نهائي|رصيد (?:في )?(?:[آأا]خر|نهاي)/i,
+};
+const OF_LINE = {
+  opening: /^(?:op|init|ob|b\/?f|افتتاحي)[a-z]{0,5}[-/ .#]?\d{0,8}$/i,
+  closing: /^(?:cl|cb|c\/?f|end|ختامي)[a-z]{0,5}[-/ .#]?\d{0,8}$/i,
+};
+const SIDE = /(?:^|\s)(dr\.?|cr\.?|debit|credit|مدين|دائن)$/i;
+const DAY =
+  /^\d{1,4}[-/. ](?:\d{1,2}|\p{L}{3,9})[-/. ]\d{1,4}(?:[ T][\d:.Z]+)?$|^\d{5}(?:\.0+)?$/u;
+
+/** The size of the balance written in a cell beside its name, or after its
+ * name in the same cell; nothing where the row says anything else. */
+function namedBalance(
+  sheet: SheetData,
+  mapping: Mapping,
+  scope: { currency: string; decimals: number },
+  cell: { row: number; column?: number },
+  kind: 'opening' | 'closing',
+): number | undefined {
+  if (!cell.column) return;
+  const other = kind === 'opening' ? 'closing' : 'opening';
+  const says = (text: string) =>
+    NAMED[kind].test(text) && !NAMED[other].test(text);
+  const read = printedFigure(sheet, mapping, scope.currency, scope.decimals);
+  const [i, n] = [cell.row - 1, cell.column - 1];
+  // Its side and its currency, however written, are not part of its size.
+  const figure = (part?: string) => {
+    const text = plain(part ?? sheet.rows[i][n] ?? '').replace(SIDE, '').trim();
+    return (
+      read(n, i, part) ??
+      read(n, i, text.replace(/^\D*?(?=[-(]?\d)|(?<=[\d)-])[^\d)-]*$/gu, ''))
+    );
+  };
+  const written = (sheet.rows[i] ?? []).flatMap((text, k) =>
+    text.trim() ? [{ text: plain(text), k }] : [],
+  );
+  // In a column of currencies a balance is of the one that is compared.
+  if (
+    i > mapping.header &&
+    written.some(
+      ({ text, k }) =>
+        k === mapping.currencyColumn && text.toUpperCase() !== scope.currency,
+    )
+  )
+    return;
+  if (written.length === 1) {
+    if (written[0].k !== n) return;
+    const found = written[0].text.split(/[|;؛•·]/).filter(says);
+    const after = found[0]?.search(/[:：]/) ?? -1;
+    return found.length === 1 && after > 0
+      ? figure(found[0].slice(after + 1))
+      : undefined;
+  }
+  // "Opening Balance | 1,000 | Closing Balance | 1,825": a name and the one
+  // figure next to it, on the side from which the row is read. A line of the
+  // table begins with its day instead.
+  const numbers = written.map(({ k }) => read(k, i) !== undefined);
+  const way = numbers[0] ? 1 : -1;
+  if (!DAY.test(written.at(way > 0 ? -1 : 0)?.text ?? '')) {
+    const at = written.findIndex(({ k }) => k === n);
+    const words = numbers.filter((number) => !number).length;
+    if (
+      at >= 0 &&
+      numbers[at] &&
+      words > 1 &&
+      numbers.at(way > 0 ? -1 : 0) === false &&
+      !numbers[at - way] &&
+      says(written[at + way]?.text ?? '')
+    )
+      return figure();
+  }
+  const amounts = [mapping.amount, mapping.debit, mapping.credit];
+  const inside = i > mapping.header;
+  const running = runningColumns(
+    sheet,
+    mapping,
+    headerLabels(sheet, mapping.header),
+  );
+  const names = written.filter(({ text, k }) => k !== n && says(text));
+  const rest = written.filter(
+    ({ text, k }) =>
+      k !== n &&
+      !says(text) &&
+      !(k === mapping.date && DAY.test(text)) &&
+      !(amounts.includes(k) && (/^[-–—]$/.test(text) || read(k, i) === 0)) &&
+      !(
+        inside &&
+        ((k === mapping.reference && /^[-–—*.]+$/.test(text)) ||
+          (!amounts.includes(k) && OF_LINE[kind].test(text)) ||
+          // Totals of the lines in the amounts, beside the running balance.
+          (running.includes(n) && amounts.includes(k)) ||
+          // The same figure again under the running balance.
+          (amounts.includes(n) &&
+            running.includes(k) &&
+            Math.abs(read(k, i) ?? NaN) === Math.abs(figure() ?? NaN)) ||
+          // Printed on other lines alike, it is a branch or an account.
+          (![...amounts, mapping.date, mapping.reference].includes(k) &&
+            /\p{L}/u.test(text) &&
+            sheet.rows.some((row, j) => j !== i && plain(row[k] ?? '') === text)))
+      ),
+  );
+  const plainWords = rest.every(
+    ({ text, k }) =>
+      !/\d/.test(text) &&
+      (!inside ||
+        (k !== mapping.date && k !== mapping.reference) ||
+        SIDE.test(text) ||
+        /^(?:[A-Z]{3}|\p{L}\.\s?\p{L}\.?)$/u.test(text)),
+  );
+  return names.length && plainWords && written.some(({ k }) => k === n)
+    ? figure()
+    : undefined;
+}
+
+/** Whether two balances written around the lines, or like two of them, are the
+ * figures printed in their cells, and the lines lead from the one to the
+ * other in one way alone. */
+export function joinHolds(
+  sheet: SheetData,
+  mapping: Mapping,
+  scope: { currency: string; decimals: number },
+  reading: {
+    opening: number | null;
+    closing: number | null;
+    total: number;
+    transactions: readonly { row: number }[];
+    metadata?: {
+      balanceRowReference: Record<
+        string,
+        { row: number; column?: number; method?: string } | undefined
+      >;
+    };
+  },
+): boolean {
+  const { opening, closing, total, transactions } = reading;
+  if (opening === null || closing === null) return false;
+  const cells = reading.metadata?.balanceRowReference;
+  const from = cells?.opening;
+  // Lines that add up to nothing lead either way: then only the amount column
+  // a balance stands in, on its side, says which way it goes.
+  if (!total && opening) {
+    const n = (from?.column ?? 0) - 1;
+    const row = sheet.rows[(from?.row ?? 0) - 1] ?? [];
+    const word = row.map((text) => SIDE.exec(plain(text))?.[1]).find(Boolean);
+    const side =
+      mapping.mode === 'split'
+        ? n === mapping.debit
+          ? 1
+          : -Number(n === mapping.credit)
+        : n !== mapping.amount
+          ? 0
+          : word
+            ? /^(?:d|مدين)/i.test(word)
+              ? 1
+              : -1
+            : /^[-(]|-$/.test(plain(row[n]))
+              ? -1
+              : 1;
+    if (
+      from!.row <= mapping.header ||
+      side * mapping.multiplier !== Math.sign(opening)
+    )
+      return false;
+  }
+  const unit = 10 ** (3 - scope.decimals);
+  return (
+    opening + total === closing &&
+    (['opening', 'closing'] as const).every((kind) => {
+      const cell = cells?.[kind];
+      if (!cell || transactions.some(({ row }) => row === cell.row))
+        return false;
+      if (cell.method !== 'joined') return kind === 'opening';
+      const stated = namedBalance(sheet, mapping, scope, cell, kind);
+      return (
+        stated !== undefined &&
+        Math.abs(stated) === Math.abs(reading[kind]!) * unit
+      );
+    })
+  );
 }
 
 /** Whether a balance brought forward is the figure printed in its cell, and the
@@ -232,21 +438,30 @@ export function openingHolds(
   lines: readonly { row: number; amount: number }[],
 ): boolean {
   if (!cell.column || opening === null) return false;
-  const figure = printedFigure(sheet, mapping, scope.currency);
+  const figure = printedFigure(
+    sheet,
+    mapping,
+    scope.currency,
+    scope.decimals,
+  );
   const names = headerLabels(sheet, mapping.header);
-  const amounts =
-    mapping.mode === 'signed'
-      ? [mapping.amount]
-      : [mapping.debit, mapping.credit];
-  const one = balanceColumns(names, amounts);
+  const one = runningColumns(sheet, mapping, names);
   const columns = one.length === 1 ? one : balanceSides(names);
   const unit = 10 ** (3 - scope.decimals);
   const size = (row: number) => {
     const printed = columns.flatMap((column) => figure(column, row - 1) ?? []);
     return printed.length ? Math.max(...printed.map(Math.abs)) : undefined;
   };
-  if (!columns.includes(cell.column - 1)) return false;
-  if (size(cell.row) !== Math.abs(opening) * unit) return false;
+  if (!columns.includes(cell.column - 1) || cell.row <= mapping.header) {
+    // Around the lines: its label and its figure, and nothing else beside.
+    if (lines.some(({ row }) => row === cell.row)) return false;
+    const stated = namedBalance(sheet, mapping, scope, cell, 'opening');
+    if (
+      stated === undefined ||
+      Math.abs(stated) !== Math.abs(opening) * unit
+    )
+      return false;
+  } else if (size(cell.row) !== Math.abs(opening) * unit) return false;
   const away = [...lines].sort(
     (a, b) => Math.abs(a.row - cell.row) - Math.abs(b.row - cell.row),
   );
@@ -265,6 +480,42 @@ export function openingHolds(
   };
   // The newest line may stand first, under the balance brought forward.
   return !away.length || reached(away, 1) || reached([...away].reverse(), 2);
+}
+
+/** Whether every line leads from the opening balance to the balance printed
+ * beside it, and the last of them is the closing one. */
+export function closingHolds(
+  sheet: SheetData,
+  mapping: Mapping,
+  scope: { currency: string; decimals: number },
+  cell: { row: number; column?: number },
+  balances: { opening: number | null; closing: number | null },
+  lines: readonly { row: number; amount: number }[],
+): boolean {
+  const { opening, closing } = balances;
+  if (!cell.column || opening === null || closing === null) return false;
+  const figure = printedFigure(
+    sheet,
+    mapping,
+    scope.currency,
+    scope.decimals,
+  );
+  const names = headerLabels(sheet, mapping.header);
+  const one = runningColumns(sheet, mapping, names);
+  const columns = one.length === 1 ? one : balanceSides(names);
+  if (!columns.includes(cell.column - 1)) return false;
+  const unit = 10 ** (3 - scope.decimals);
+  const down = [...lines].sort((a, b) => a.row - b.row);
+  return [down, [...down].reverse()].some((order) => {
+    let balance = opening;
+    for (const { row, amount } of order) {
+      balance += amount;
+      const beside = columns.flatMap((column) => figure(column, row - 1) ?? []);
+      if (!beside.some((n) => Math.abs(n) === Math.abs(balance) * unit))
+        return false;
+    }
+    return order.at(-1)?.row === cell.row && balance === closing;
+  });
 }
 
 /** The rows whose unsigned amount the printed balance moves by, up or down, and

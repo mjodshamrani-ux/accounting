@@ -176,10 +176,13 @@ export type ReconciliationSheetCopy = {
       | 'auto'
       | 'manual'
       | 'acceptedDifference'
-      | 'amountVariance'
+      | 'nearDifference'
+      | 'smallDifference'
+      | 'largeDifference'
       | 'paymentCandidate'
       | 'rejected'
       | 'needsReview'
+      | 'beforeOther'
       | 'unmatched',
       string
     >;
@@ -192,7 +195,8 @@ export type ReconciliationSheetCopy = {
       | 'ledgerHigher'
       | 'net'
       | 'withdrawn'
-      | 'leftOpen',
+      | 'leftOpen'
+      | 'openWithdrawn',
       string
     >;
     /** A result the accountant doubts; the comparison does not change. */
@@ -709,10 +713,13 @@ export const reconciliationSheetCopy: Record<
         auto: 'مطابقة آلية',
         manual: 'تأكيد يدوي',
         acceptedDifference: 'مقبول مع فرق',
-        amountVariance: 'فرق مبلغ',
+        nearDifference: 'شبه متطابق',
+        smallDifference: 'فرق بسيط',
+        largeDifference: 'فرق كبير',
         paymentCandidate: 'مجموعة مقترحة للمطابقة',
         rejected: 'اقتراح مرفوض',
         needsReview: 'يحتاج مراجعة',
+        beforeOther: 'أقدم من كشف الطرف الآخر',
         unmatched: 'غير مطابق',
       },
       reviewedStillOpen: 'تمت مراجعته وما زال غير مطابق',
@@ -724,6 +731,7 @@ export const reconciliationSheetCopy: Record<
         net: 'الصافي (المورد ناقص الدفتر)',
         withdrawn: 'تراجع عن قبول الفرق',
         leftOpen: 'تُرك معلّقًا',
+        openWithdrawn: 'حُسب ضمن الرصيد الافتتاحي',
       },
       objection: {
         stated: 'اعترض المحاسب على النتيجة',
@@ -1393,10 +1401,13 @@ export const reconciliationSheetCopy: Record<
         auto: 'Automatic match',
         manual: 'Manual confirmation',
         acceptedDifference: 'Accepted with a difference',
-        amountVariance: 'Amount difference',
+        nearDifference: 'Nearly equal',
+        smallDifference: 'Small difference',
+        largeDifference: 'Large difference',
         paymentCandidate: 'Suggested group for matching',
         rejected: 'Rejected suggestion',
         needsReview: 'Needs Review',
+        beforeOther: 'Before the other statement',
         unmatched: 'Unmatched',
       },
       reviewedStillOpen: 'Reviewed, still unmatched',
@@ -1408,6 +1419,7 @@ export const reconciliationSheetCopy: Record<
         net: 'Net (supplier minus ledger)',
         withdrawn: 'Difference acceptance withdrawn',
         leftOpen: 'Left open',
+        openWithdrawn: 'Counted in the opening balance',
       },
       objection: {
         stated: 'The accountant objects to this result',

@@ -9,9 +9,12 @@ import type {
   Match,
 } from '../types.ts';
 import { check, guard } from './gate.ts';
+import { verifyNumbering } from './numbering.ts';
 import {
   balanceSteps,
   negativeLines,
+  closingHolds,
+  joinHolds,
   openingHolds,
   lowersByKind,
   withDays,
@@ -288,6 +291,12 @@ function source(
       t.normalizedReference,
       (frequency.get(t.normalizedReference) ?? 0) + 1,
     );
+    const printed = printedName(t.reference);
+    if (printed)
+      frequency.set(
+        printedKey(printed.name),
+        (frequency.get(printedKey(printed.name)) ?? 0) + 1,
+      );
   }
   check(!seen.includes(0) && total === reading.total);
   if (file.visual) {
@@ -309,6 +318,16 @@ function source(
           reading.opening,
           reading.transactions,
         ),
+      );
+    const last = reading.metadata?.balanceRowReference.closing;
+    if (
+      (brought?.method === 'joined' && !mapping.opening.trim()) ||
+      (last?.method === 'joined' && !mapping.closing.trim())
+    )
+      check(joinHolds(sheet, mapping, scope, reading));
+    if (last?.method === 'running-closing' && !mapping.closing.trim())
+      check(
+        closingHolds(sheet, mapping, scope, last, reading, reading.transactions),
       );
     // A common shift in all balances cancels out of every net difference.
     for (const k of ['opening', 'closing'] as const) {
@@ -338,6 +357,39 @@ function source(
   return complete;
 }
 
+const PRINTED = 'PRINTED_DOCUMENT_NUMBER_SIGNED_AMOUNT_UNIQUE_V1';
+/** The verifier's own reading of a number printed as letters, year and
+ * serial, by its pieces: what the reference begins with, and whether anything
+ * but a note in brackets follows it. */
+function printedName(reference: string) {
+  const head = reference.normalize('NFKC').toUpperCase().split('(')[0].trim();
+  const marks: string[] = head.match(/[^A-Z0-9]/g) ?? [];
+  const words: (string | undefined)[] = head.split(/[^A-Z0-9]/);
+  const letters = (word: string | undefined, most: number) =>
+    !!word && /^[A-Z]+$/.test(word) && word.length > 1 && word.length <= most;
+  if (letters(words[0], 5) && letters(words[1], 6) && marks[0] === '-') {
+    words.shift();
+    marks.shift();
+  }
+  const [kind, year, ...rest] = words;
+  if (!letters(kind, 6) || !/^(?:19|20)[0-9][0-9]$/.test(year ?? '')) return;
+  const month =
+    rest.length > 1 && /^(?:0[1-9]|1[0-2])$/.test(rest[0] ?? '')
+      ? rest.shift()
+      : undefined;
+  const serial = /^[0-9]*/.exec(rest[0] ?? '')![0];
+  if (serial.length < 3 || serial.length > 10) return;
+  return {
+    name: [kind, year, ...(month ? [month] : []), serial].join('/'),
+    whole:
+      rest.length === 1 &&
+      rest[0] === serial &&
+      '/_-'.includes(marks[0]) &&
+      marks.every((mark) => mark === marks[0]),
+  };
+}
+const printedKey = (name: string) => `\u0000printed ${name}`;
+
 function automatic(
   a: Transaction[],
   b: Transaction[],
@@ -362,7 +414,19 @@ function automatic(
     for (const x of a)
       for (const y of b) check(!rejected.has(x.id + '|' + y.id));
   const explicitPayment = rule === 'EXPLICIT_PAYMENT_COMPLETE_GROUP_TOTAL_V2';
-  if (!explicitPayment)
+  if (rule === PRINTED) {
+    // Two spellings, one number: whole on both rows, and once in each book.
+    const [x, y] = [printedName(first.reference), printedName(b[0].reference)];
+    check(
+      a.length === 1 &&
+        b.length === 1 &&
+        !!x?.whole &&
+        !!y?.whole &&
+        x.name === y.name &&
+        first.reference.trim() !== b[0].reference.trim() &&
+        references.every((seen) => seen.get(printedKey(x.name)) === 1),
+    );
+  } else if (!explicitPayment)
     check(
       !!first.reference.trim() &&
         members.every((t) => t.reference.trim() === first.reference.trim()),
@@ -416,7 +480,8 @@ function automatic(
         );
       } else {
         check(
-          rule === 'EXACT_REFERENCE_SIGNED_AMOUNT_UNIQUE_V2' &&
+          (rule === 'EXACT_REFERENCE_SIGNED_AMOUNT_UNIQUE_V2' ||
+            rule === PRINTED) &&
             key.length >= 4 &&
             (mixed || (/^[0-9]+$/.test(key) && document())),
         );
@@ -662,6 +727,7 @@ export function verifySupplier(
         left === result.supplierOnly.length &&
         right === result.ledgerOnly.length,
     );
+    verifyNumbering(result, input.decisions ?? [], rejected);
     const bridge = result.bridge;
     check(
       result.balanceComparable ===

@@ -1,0 +1,43 @@
+.settlement-final {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+.settlement-final span {
+  font-size: 16px;
+  font-weight: 400;
+}
+.settlement .settlement-total {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.settlement ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.settlement li label {
+  display: grid;
+  grid-template-columns: 24px 64px 96px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.settlement-reference {
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+.settlement-carried {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
+@media (max-width: 600px) {
+  .settlement li label {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .settlement li label .settlement-reference {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}

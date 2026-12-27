@@ -80,6 +80,44 @@ void test('names nobody knows part the lines as well, and only the balance settl
   assert.deepEqual(columns(reading(await sheetOf(part))), [-1, -1, -1]);
 });
 
+void test('the balance says which of net, tax and total moves it, beside a closing line with a day', async () => {
+  const book = (closing: Cell[], total = 2300) =>
+    sheetOf([
+      [
+        'Date',
+        'Doc No',
+        'Details',
+        'Net Amount',
+        'VAT',
+        'Total Amount',
+        'Balance',
+      ],
+      ['01/03/2031', '', 'Opening Balance', '', '', '', 500],
+      ['08/03/2031', 'INV-401', 'Goods', 2000, 300, 2300, 2800],
+      ['16/03/2031', 'PAY-77', 'Transfer', -1300, 0, -1300, 1500],
+      ['21/03/2031', 'INV-409', 'Goods', 2000, 300, total, 3800],
+      ['27/03/2031', 'CN-5', 'Return', -200, -30, -230, 3570],
+      closing,
+    ]);
+  for (const name of ['Closing Balance', 'Totals / Closing'])
+    for (const totals of [
+      ['', '', 3070],
+      [2500, 570, 3070],
+    ]) {
+      const file = await book(['31/03/2031', '', name, ...totals, 3570]);
+      const mapping = reading(file);
+      assert.deepEqual(columns(mapping), [5, -1, -1], name);
+      assert.deepEqual(read(file, mapping).amounts, [2300, -1300, 2300, -230]);
+      assert.equal(compared(file, mapping), 4);
+    }
+  // A movement that the balance does not follow leaves the column open, and
+  // one more line after the others is a movement whatever its totals are.
+  const closing = ['31/03/2031', '', 'Closing Balance', '', '', 3070, 3570];
+  assert.deepEqual(columns(reading(await book(closing, 2200))), [-1, -1, -1]);
+  const line = ['31/03/2031', 'INV-9', 'Goods', '', '', 3070, 3570];
+  assert.deepEqual(columns(reading(await book(line))), [-1, -1, -1]);
+});
+
 void test('the tax or the age beside an amount is no side of it', async () => {
   const taxed = await sheetOf([
     ['التاريخ', 'رقم المستند', 'المبلغ', 'الضريبة', 'خصم'],

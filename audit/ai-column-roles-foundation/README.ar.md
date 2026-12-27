@@ -160,7 +160,9 @@
 
 ثم صار العمود الذي يتحرك بمقدار أعمدة أخرى يُعرف أنه رصيد، فنزل العبء إلى **49**: كان المحرك يقترح عمود الرصيد في الكشف X05 عمودًا للمبلغ، وصار يتركه سؤالًا، ولم يتغير كشف غيره. النتائج في `baseline-5` و`baseline-5c1` و`provider-*-5`، وهي ما فحصه CI في 0.4.72، و`oracle` فيها 33. والنتائج السابقة كلها محفوظة كما هي.
 
-**إعادة القياس مع 0.4.73 (2026-12-26):** صار المحرك يعرف عمودي الفواتير والمدفوعات حين يثبتهما الرصيد، وعمود المستند باسمه وحده، وعمود المبلغ بين عمودين حين تثبته حركة الرصيد، فنزل العبء إلى **42** على الكشوف نفسها وبالحقيقة المختومة نفسها. تغيرت خمسة كشوف: N03 وA02 وX01 وX04 صارت بلا سؤال، وN05 نقص منه سؤال رقم المستند. لا دور خاطئ جديد. النتائج في `baseline-6` و`baseline-6c1` و`provider-*-6`، وهي ما يفحصه CI الآن، و`oracle` فيها 28.
+**إعادة القياس مع 0.4.73 (2026-12-26):** صار المحرك يعرف عمودي الفواتير والمدفوعات حين يثبتهما الرصيد، وعمود المستند باسمه وحده، وعمود المبلغ بين عمودين حين تثبته حركة الرصيد، فنزل العبء إلى **42** على الكشوف نفسها وبالحقيقة المختومة نفسها. تغيرت خمسة كشوف: N03 وA02 وX01 وX04 صارت بلا سؤال، وN05 نقص منه سؤال رقم المستند. لا دور خاطئ جديد. النتائج في `baseline-6` و`baseline-6c1` و`provider-*-6`، وهي ما فحصه CI في 0.4.73 و0.4.74، و`oracle` فيها 28.
+
+**إعادة القياس مع 0.4.75 (2026-12-27):** صار سطر الرصيد الختامي المؤرخ لا يُعد من الحركات عند معرفة عمود المبلغ من حركة الرصيد، فنزل العبء من 42 إلى **41** على الكشوف نفسها وبالحقيقة المختومة نفسها. تغير كشف واحد: N05 صار عمود مبلغه الصحيح معروفًا بلا سؤال. لا دور خاطئ جديد. النتائج في `baseline-7` و`baseline-7c1` و`provider-*-7`، وهي ما يفحصه CI الآن، و`oracle` فيها 28.
 
 - **الصواب الكامل يصل حد G1 نفسه:** 26 فعلًا لا يحركها مقترح، وتطبيق الاقتراح فعل في كل كشف.
 - **فلا يجتاز G1 مزود يخطئ أو يمتنع في دور واحد** من الأدوار القابلة للحسم الاثنين والستين.
@@ -186,7 +188,7 @@ PYTHONPATH=<pymupdf, fontTools> python3 -B ../bank-statement-eligibility/eligibi
 python3 -B seal.py
 python3 -B -m unittest discover -s . -p 'test_*.py' -v
 node score.mjs --self-test
-node --experimental-strip-types measure.mjs --assert results/baseline-6.json
-node --experimental-strip-types correction-1/measure.mjs --assert results/baseline-6c1.json
-node --experimental-strip-types providers.mjs --provider=oracle --assert results/provider-oracle-6.json
+node --experimental-strip-types measure.mjs --assert results/baseline-7.json
+node --experimental-strip-types correction-1/measure.mjs --assert results/baseline-7c1.json
+node --experimental-strip-types providers.mjs --provider=oracle --assert results/provider-oracle-7.json
 ```

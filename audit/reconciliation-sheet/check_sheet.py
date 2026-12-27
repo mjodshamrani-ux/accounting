@@ -1487,6 +1487,104 @@ def excel_date(serial):
     return day.isoformat()
 
 
+def difference_level(members):
+    """The name of a difference by its share of the supplier's amount: up to
+    two in a thousand, up to five, or more."""
+    amount = lambda side: sum(Decimal(m['Amount']) for m in members
+                              if m['Side'] == side)
+    base, gap = abs(amount('supplier')), abs(amount('supplier') -
+                                              amount('ledger'))
+    return ('nearDifference' if gap * 1000 <= base * 2 else
+            'smallDifference' if gap * 1000 <= base * 5 else 'largeDifference')
+
+
+def supplier_settlement(evidence, summary, settings, tx, members, cases, unit):
+    """The overall difference and its parts, from the two transaction sheets,
+    the balances and the recorded decisions; nothing where the evidence gives
+    no balance to start from. In the order the sheet writes them."""
+    basis = json.loads(settings.get('Overall difference basis', 'null'))
+    codes = {r[0] for r in evidence.table('Diagnostics')[1:]}
+    sides = ('supplier', 'ledger')
+    total = {s: sum(t['amount'] for t in tx.values() if t['side'] == s)
+             for s in sides}
+    stated = {s: [summary[f'{s.capitalize()} {k} Balance']
+                  for k in ('Opening', 'Closing')] for s in sides}
+    proved = {s: all(stated[s]) and Decimal(stated[s][0]) + total[s] ==
+              Decimal(stated[s][1]) for s in sides}
+    complete = not codes & {'SKIPPED_ROWS', 'EXCLUDED_MOVEMENT_MEMBERSHIP'}
+    if basis is None:
+        need(not (complete and all(proved.values())), 'EVIDENCE_READ',
+             'an overall difference is due')
+        return None
+    summed = basis['balanceFromLines']
+    need(complete and len(summed) < 2 and
+         all(stated[s] == ['', ''] if s in summed else proved[s]
+             for s in sides), 'EVIDENCE_READ',
+         'an overall difference without its balances')
+    opening = {s: Decimal(0) if s in summed else Decimal(stated[s][0])
+               for s in sides}
+
+    def begins(side):
+        mapping = json.loads(settings[f'{side.capitalize()} mapping'])
+        metadata = json.loads(settings[f'{side.capitalize()} metadata']) or {}
+        return (mapping.get('periodStart') or metadata.get('periodStart') or
+                metadata.get('statedFrom') or '')
+
+    left = set()
+    for r in evidence.table('Review History')[1:]:
+        event = dict(zip(evidence.table('Review History')[0], r))
+        ids = [i for i in event['Source Row IDs'].split(' | ') if i]
+        if event['Action'] == 'leave-open':
+            left |= set(ids)
+        elif event['Action'] not in ('review', 'object', 'withdraw-objection'):
+            left -= set(ids)
+    counted = set(basis['returnsCounted'])
+    signed = lambda i: tx[i]['amount'] * (1 if tx[i]['side'] == 'supplier'
+                                          else -1)
+    before = opening['supplier'] - opening['ledger']
+    inside = Decimal(0)
+    apart = 0
+    parts = {(s, up): [] for s in sides for up in (True, False)}
+    seen = set()
+    for c in cases:
+        ids = [m['Source Row ID'] for m in members[c['Case ID']]]
+        need(not seen & set(ids), 'EVIDENCE_READ', 'a row in two cases')
+        seen |= set(ids)
+        paired = len({tx[i]['side'] for i in ids}) == 2
+        status = c.get('Status', 'Matched' if paired else 'Unmatched')
+        if paired and status != 'Rejected' and (
+                status == 'Matched' or not left & set(ids)):
+            need(not counted & set(ids), 'EVIDENCE_READ', 'a return in a pair')
+            gap = sum(map(signed, ids))
+            inside += gap
+            apart += gap != 0
+            continue
+        for i in ids:
+            side = tx[i]['side']
+            other = 'ledger' if side == 'supplier' else 'supplier'
+            if i in counted:
+                need(len(ids) == 1 and tx[i]['amount'] < 0, 'EVIDENCE_READ',
+                     'a return that is none')
+                inside += signed(i)
+            elif (len(ids) == 1 and other not in summed and begins(other) and
+                  tx[i]['date'] < begins(other) and i not in left):
+                before += signed(i)
+            else:
+                parts[side, tx[i]['amount'] > 0].append(signed(i))
+    need(seen == set(tx) and counted <= set(tx), 'EVIDENCE_READ',
+         'a row in no case')
+    carried = Decimal(basis['openSinceLastPeriod']) / unit
+    before -= carried
+    opened = [sum(parts[s, up], Decimal(0)) for s in sides
+              for up in (True, False)]
+    figures = [before, inside, before + inside, carried, *opened]
+    gap = (opening['supplier'] + total['supplier'] -
+           opening['ledger'] - total['ledger'])
+    need(before + inside + carried + sum(opened) == gap, 'EVIDENCE_READ',
+         'the overall difference and its parts')
+    return figures + [gap]
+
+
 def check_supplier(evidence, book, lang, summary):
     """The supplier sheet against its evidence: Summary, Export Metadata and
     Run Settings for the scope and sources, Match Evidence and the two
@@ -1508,6 +1606,7 @@ def check_supplier(evidence, book, lang, summary):
                        ('Ledger transactions', 'ledger')):
         for r in rows_of(name):
             tx[r['المعرف']] = {'side': side, 'reference': r['المرجع الأصلي'],
+                               'date': excel_date(r['التاريخ']),
                                'amount': Decimal(r['المبلغ الموحد'])}
     members = {}
     for r in rows_of('Match Evidence'):
@@ -1560,8 +1659,11 @@ def check_supplier(evidence, book, lang, summary):
     decisions = [r for r in rows_of('Review History') if r['Action'] != 'compare']
     codes = SUPPLIER_CODES - (SUPPLIER_ENGLISH if lang == 'en' else set())
 
+    settled = supplier_settlement(evidence, summary, settings, tx, members,
+                                  matched + waiting + unmatched, unit)
     expected = (['Summary', 'Export Metadata', None] +
                 (['Reconciliation Bridge'] if shown else []) +
+                (['Run Settings'] if settled else []) +
                 (['Needs Review'] if waiting else []) +
                 (['Unmatched'] if unmatched else []) +
                 (['Review History'] if decisions else []) + [None, 'Summary'])
@@ -1569,6 +1671,7 @@ def check_supplier(evidence, book, lang, summary):
     scope, srcs, strip = sections[:3]
     rest = sections[3:-2]
     balances = rest.pop(0) if shown else None
+    overall = rest.pop(0) if settled else None
     review_table = rest.pop(0) if waiting else None
     alone_table = rest.pop(0) if unmatched else None
     taken = rest.pop(0) if decisions else None
@@ -1622,11 +1725,13 @@ def check_supplier(evidence, book, lang, summary):
     gap = lines.pop(0)
     note = lines.pop(0)
     numbers_expected = 3
-    if bridged and delta != 0:
+    if not bridged and settled:
+        delta = settled[-1]
+    if (bridged or settled) and delta != 0:
         need(number(gap[1]) and gap[1][1] == delta / 1, 'GAP', f'{gap[1]}')
         need(text(note[1]) and text(note[2]), 'GAP', 'what and between')
         numbers_expected += 1
-    elif bridged:
+    elif bridged or settled:
         need(text(gap[1]) and number(note[2]) and note[2][1] == 1, 'GAP',
              'no difference, one compared')
         numbers_expected += 1
@@ -1661,6 +1766,14 @@ def check_supplier(evidence, book, lang, summary):
             numbers_expected += 4
         need(not lines, 'BALANCE', f'{len(lines)} rows more')
 
+    # The overall difference: every part worked out again from the rows.
+    if settled:
+        need(len(overall['rows']) == len(settled), 'OVERALL', 'its lines')
+        for (_, row), figure in zip(overall['rows'], settled):
+            need(text(row[0]) and number(row[1]) and row[1][1] == figure,
+                 'OVERALL', f'{row[0]}: {row[1]} != {figure}')
+        numbers_expected += len(settled)
+
     reference_word = []
 
     def reference(row_id, cell, code):
@@ -1680,7 +1793,8 @@ def check_supplier(evidence, book, lang, summary):
     if waiting:
         it = iter(review_table['rows'])
         for c in waiting:
-            state = ('amountVariance' if c['Classification'] == 'AMOUNT_VARIANCE'
+            state = (difference_level(members[c['Case ID']])
+                     if c['Classification'] == 'AMOUNT_VARIANCE'
                      else 'paymentCandidate'
                      if c['Classification'] == 'PAYMENT_CANDIDATE'
                      else 'rejected' if c['Status'] == 'Rejected'
@@ -3842,7 +3956,7 @@ def supplier_plants(data):
     drop = lambda col: lambda r: re.sub(rf'<c r="{col}\d+"[^>]*>.*?</c>', '', r)
     swap = lambda a, b: lambda r: r.replace(f'>{a}<', f'>{b}<', 1)
     link = 'تأكيد يدوي'
-    variance, waiting = 'فرق مبلغ', 'يحتاج مراجعة'
+    variance, waiting = 'فرق كبير', 'يحتاج مراجعة'
     yield 'decision without its reason', 'DECISION_REASON', row_edit(
         link, 0, drop('C'))
     yield 'a link said as the undo', 'DECISION_ACTION', row_edit(
@@ -3880,6 +3994,40 @@ def supplier_plants(data):
     yield 'scope value changed', 'SCOPE', row_edit(
         'الجهة القانونية', 0, swap('شركة التدريب (اصطناعية)',
                                     'شركة أخرى (اصطناعية)'))
+
+
+def settlement_plants(data):
+    """Faults in the overall difference and in the levels: each part of the
+    figure, the figure itself, and a level its two amounts do not give."""
+    sheet = _first_sheet(data)
+
+    def row_edit(label, change, offset=0):
+        def go(x):
+            n = _cell(x, label) + offset
+            old = _row(x, n)
+            return x.replace(old, change(old), 1)
+        return _edit(data, sheet, go)
+
+    plus = lambda r: re.sub(
+        r'(<c r="B\d+"[^>]*><v>)(-?\d+)',
+        lambda m: f'{m.group(1)}{int(m.group(2)) + 1}', r, count=1)
+    swap = lambda a, b: lambda r: r.replace(f'>{a}<', f'>{b}<', 1)
+    for label in ('فرق مرحّل من قبل بداية الكشفين',
+                  'فروقات داخل مستندات موجودة عند الطرفين (4)',
+                  'مفتوح من فترة سابقة ولا يظهر في الكشفين',
+                  'فواتير عند المورد ليست في الدفتر (2)',
+                  'مرتجعات ودفعات عند المورد ليست في الدفتر (1)',
+                  'فواتير في الدفتر ليست عند المورد (1)',
+                  'مرتجعات ودفعات في الدفتر ليست عند المورد (1)',
+                  'الفرق بين الرصيدين الختاميين'):
+        yield f'changed: {label}', 'OVERALL', row_edit(label, plus)
+    # The section's title carries the same words, three rows above the figure.
+    yield 'changed: the overall difference itself', 'OVERALL', row_edit(
+        'الفارق الإجمالي', plus, 3)
+    yield 'a small difference said as nearly equal', 'CASE_STATE', row_edit(
+        'فرق بسيط', swap('فرق بسيط', 'شبه متطابق'))
+    yield 'a large difference said as small', 'CASE_STATE', row_edit(
+        'فرق كبير', swap('فرق كبير', 'فرق بسيط'))
 
 
 def financial_plants(data):
@@ -4545,6 +4693,8 @@ def self_test(folder):
     found += _self_test_one(folder, pick('bank-timing-after-cutoff'), bank_plants)
     found += _self_test_one(folder, pick('allocation-undo'), allocation_plants)
     found += _self_test_one(folder, pick('supplier-decided'), supplier_plants)
+    found += _self_test_one(folder, pick('supplier-overall'),
+                            settlement_plants)
     found += _self_test_one(folder, pick('financial-reject'), financial_plants)
     found += _self_test_one(folder, pick('intercompany-long-decisions'),
                             intercompany_plants)

@@ -20,17 +20,21 @@ import type { PlrEmployee } from './reconciliation/payroll-long-register.ts';
  * review. */
 export type StatusTone =
   | 'agreed'
+  | 'near'
   | 'suggestion'
   | 'review'
   | 'difference'
+  | 'far'
   | 'held'
   | 'neutral';
 
 export const STATUS_TONES: readonly StatusTone[] = [
   'agreed',
+  'near',
   'suggestion',
   'review',
   'difference',
+  'far',
   'held',
   'neutral',
 ];
@@ -54,16 +58,20 @@ export const bankCaseTone = {
 
 /** Supplier: the word the review list shows for a case. A match, automatic
  * or confirmed by a person, is agreed; a suggested group is a suggestion;
- * an amount difference is a difference; every other case waits for review. */
+ * an amount difference takes the tone of its size, and none of the three is
+ * agreed; every other case waits for review. */
 export const supplierCaseTone = {
   auto: 'agreed',
   manual: 'agreed',
   // The accountant took it; the two amounts still differ.
   acceptedDifference: 'difference',
-  amountVariance: 'difference',
+  nearDifference: 'near',
+  smallDifference: 'review',
+  largeDifference: 'far',
   paymentCandidate: 'suggestion',
   rejected: 'review',
   needsReview: 'review',
+  beforeOther: 'review',
   unmatched: 'review',
 } as const satisfies Record<string, StatusTone>;
 

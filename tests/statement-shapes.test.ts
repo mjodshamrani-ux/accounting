@@ -77,6 +77,10 @@ void test('the balance brought forward is no movement, however its words are spe
     ['إفتتاحي', 'الرصيد الافتتاحي'],
     ['رصيد أفتتاحي', ''],
     ['رصيد مرحّل من يوليو 2031', '-'],
+    ['رصيد مدوّر من يوليو 2031', '-'],
+    ['رصيد منقول من يوليو 2031', '-'],
+    ['رصيد بداية الفترة من يوليو 2031', '-'],
+    ['رصيد أول المدة من يوليو 2031', '-'],
     ['الرصيد السابق', 'OB-2031'],
     ['Opening Balance', 'OPN-08'],
     ['Balance Before : 01-08-2031', ''],
@@ -564,6 +568,54 @@ void test('a currency written by a name that several share is the scope currency
   ])
     assert.equal(stated(value)[0], true, value);
   assert.equal(stated('ريال', 'USD')[0], true);
+});
+
+void test('in a sheet from right to left the currency stands before its label', () => {
+  const stated = (row: string[], currency = 'SAR') => {
+    const source = file([
+      row,
+      EN,
+      ['2031-01-05', 'INV-1', '', '400.00', '', '400.00'],
+      ['2031-01-09', 'INV-2', '', '300.00', '', '700.00'],
+    ]);
+    const mapping = inferMapping(source);
+    const { errors, metadata } = normalizeSource(
+      source,
+      { ...mapping, ...suggestFormats(source, mapping, 2).patch },
+      { ...scope, currency },
+      'supplier',
+    );
+    return [errors.length > 0, metadata?.currency];
+  };
+  for (const row of [
+    ['SAR', 'العملة:', '', 'شركة تجريبية', '', ''],
+    ['ريال سعودي', 'العملة', 'شركة تجريبية', '', '', ''],
+    ['', 'شركة تجريبية', '', '', 'SAR', 'Currency:'],
+    // The value after the label comes first where it is a currency.
+    ['USD', 'العملة:', 'SAR', '', '', ''],
+  ])
+    assert.deepEqual(stated(row), [false, 'SAR'], row.join('|'));
+  // Another one there is still another one, and a word is none.
+  assert.equal(stated(['USD', 'العملة:', '', 'شركة', '', ''])[0], true);
+  assert.equal(stated(['شركة', 'العملة:', 'نقدًا', '', '', ''])[0], true);
+});
+
+void test('two names of the number with a stroke between them are one heading', () => {
+  const picked = (name: string) =>
+    readSheetMapping(
+      file([
+        ['No.', 'Date', name, 'Description', 'Debit', 'Credit'],
+        ['1001', '2031-05-03', 'SYN-3101', 'Goods', '', '100.00'],
+        ['1002', '2031-05-09', 'SYN-8812', 'Goods', '', '50.00'],
+        ['1003', '2031-05-11', 'SYN-3177', 'Goods', '', '70.00'],
+      ]),
+      'supplier',
+      0,
+    ).reference;
+  for (const name of ['Inv/Voucher', 'Inv / Voucher', 'Invoice/Voucher'])
+    assert.equal(picked(name), 2, name);
+  // One that is no number beside it says nothing.
+  assert.equal(picked('Voucher/Branch'), -1);
 });
 
 void test('headings that say one side, one number or one day are known', () => {

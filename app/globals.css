@@ -114,6 +114,8 @@
   --tone-success-text: #236a50;
   --tone-success-surface: #f7fbf8;
   --tone-success-border: #dbe7e0;
+  --tone-near-surface: #e6f4ec;
+  --tone-far-surface: #fbe7e7;
   --tone-neutral-surface: #edf2f7;
 }
 /* The Latin display face has one weight; English headings ask for it, so no
@@ -599,6 +601,37 @@ th {
   border-radius: 10px;
   padding: 16px;
   margin: 12px 0;
+}
+.difference-levels {
+  padding: 0 24px 16px;
+}
+.learned-numbering h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.learned-numbering p {
+  margin: 4px 0;
+}
+.learned-numbering ol {
+  max-height: 260px;
+  overflow: auto;
+  margin: 8px 0;
+  padding: 8px 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.learned-numbering bdi {
+  overflow-wrap: anywhere;
+}
+.difference-levels ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
 }
 .loading {
   display: flex;
@@ -1507,6 +1540,14 @@ body {
 .status-badge[data-tone='agreed'] {
   background: var(--tone-info-surface);
   color: var(--tone-info-text);
+}
+.status-badge[data-tone='far'] {
+  background: var(--tone-far-surface);
+  color: var(--tone-danger-text);
+}
+.status-badge[data-tone='near'] {
+  background: var(--tone-near-surface);
+  color: var(--tone-success-text);
 }
 .status-badge[data-tone='suggestion'] {
   background: var(--tone-suggestion-surface);

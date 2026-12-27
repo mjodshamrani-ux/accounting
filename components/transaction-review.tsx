@@ -12,6 +12,13 @@ import {
 import { explainResult } from '@/lib/reconciliation/assistant';
 import { money } from '@/lib/reconciliation/core';
 import { mayAcceptDifference } from '@/lib/reconciliation/accepted-difference';
+import {
+  DIFFERENCE_LIMITS,
+  differenceLevel,
+  differencePercent,
+} from '@/lib/reconciliation/difference-level';
+import { StatusBadge } from '@/components/status-badge';
+import { supplierCaseTone } from '@/lib/status-tone';
 import { identityConflicts } from '@/lib/reconciliation/cases';
 import type {
   Comparison,
@@ -112,6 +119,7 @@ export function TransactionReview({
     canTake(found.supplierMembers[0], found.ledgerMembers[0])
       ? ([found.supplierMembers[0], found.ledgerMembers[0]] as const)
       : null;
+  const level = pair && differenceLevel(pair[0].amount, pair[1].amount);
   const sides = chosen
     ? tx.side === 'supplier'
       ? ([tx, chosen] as const)
@@ -179,6 +187,22 @@ export function TransactionReview({
           data-difference-choice
         >
           <h3>{d.heading}</h3>
+          {level && (
+            <div data-difference-level={level}>
+              <StatusBadge
+                tone={supplierCaseTone[`${level}Difference`]}
+                status={`${level}Difference`}
+              >
+                {m.app.results.status[`${level}Difference`]}
+              </StatusBadge>
+              <p>
+                {d.level[level](
+                  differencePercent(pair[0].amount, pair[1].amount),
+                  `${DIFFERENCE_LIMITS[level === 'near' ? 'near' : 'small'] / 10}%`,
+                )}
+              </p>
+            </div>
+          )}
           <div className="balance-lines">
             <div>
               <span>{d.supplier}</span>

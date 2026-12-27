@@ -6,6 +6,7 @@ type Copy = {
   rows: (n: number) => string;
   choose: string;
   usual: (role: string) => string;
+  take: string;
   roles: Record<StatedDocumentType, string>;
 };
 const en: Copy = {
@@ -14,6 +15,7 @@ const en: Copy = {
   rows: (n) => (n === 1 ? '1 row' : `${n} rows`),
   choose: 'Choose…',
   usual: (role) => `Usually: ${role}. Check it in your program.`,
+  take: 'Use the usual meanings',
   roles: {
     Invoice: 'Invoice',
     'Credit Note': 'Credit note',
@@ -27,6 +29,7 @@ const ar: Copy = {
   rows: (n) => `عدد الصفوف: ${n}`,
   choose: 'اختر…',
   usual: (role) => `المعتاد: ${role}. تأكد منه في برنامجك.`,
+  take: 'اعتمد المعاني المعتادة',
   roles: {
     Invoice: 'فاتورة',
     'Credit Note': 'إشعار دائن',

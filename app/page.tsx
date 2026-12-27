@@ -42,7 +42,10 @@ import {
   useSheetPrint,
 } from '@/components/reconciliation-sheet-print';
 import { sheetPrintCopy } from '@/lib/i18n/sheet-print';
-import type { restoreSession } from '@/lib/reconciliation/session';
+import type {
+  restoreSession,
+  SessionState,
+} from '@/lib/reconciliation/session';
 import { VisualReader } from '@/components/visual-reader';
 import {
   visualAccountingMapping,
@@ -142,6 +145,14 @@ import {
 } from '@/components/record-table';
 import { StatusBadge } from '@/components/status-badge';
 import { supplierCaseTone } from '@/lib/status-tone';
+import {
+  differenceLevel,
+  differencePercent,
+} from '@/lib/reconciliation/difference-level';
+import { DifferenceLevels, EarlierRows } from '@/components/difference-levels';
+import { LearnedNumberingPanel } from '@/components/learned-numbering';
+import { SettlementCard } from '@/components/settlement';
+import { settlementOf } from '@/lib/reconciliation/settlement';
 import {
   acceptedDifferences,
   leftOpenRows as leftOpenIn,
@@ -948,7 +959,11 @@ export default function App() {
     () => ({ generation: mainReviewGeneration, decisions, rejected }),
     [mainReviewGeneration, decisions, rejected],
   );
-  const [review, setReview] = useState({ checked: false, name: '', notes: '' });
+  const [review, setReview] = useState<SessionState['review']>({
+    checked: false,
+    name: '',
+    notes: '',
+  });
   const [tab, setTab] = useState('exceptions');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -1526,7 +1541,7 @@ export default function App() {
   async function reconcile(
     nextDecisions = decisions,
     nextRejected = rejected,
-    event?: Omit<AuditEvent, 'time'>,
+    ...acts: Omit<AuditEvent, 'time'>[]
   ) {
     const decided = decidedCase.current;
     decidedCase.current = '';
@@ -1593,14 +1608,16 @@ export default function App() {
         setResult(r);
         setAuditEvents((events) => [
           ...events,
-          {
-            time: new Date().toISOString(),
-            ...(event ?? {
-              action: 'compare' as const,
-              ids: [],
-              note: `تأكيد الإعدادات وتشغيل المقارنة: حتى ${confirmed.cutoff}، ${confirmed.currency}، فرق الأيام المسموح ${confirmed.dateWindow}`,
-            }),
-          },
+          ...(acts.length
+            ? acts
+            : [
+                {
+                  action: 'compare' as const,
+                  ids: [],
+                  note: `تأكيد الإعدادات وتشغيل المقارنة: حتى ${confirmed.cutoff}، ${confirmed.currency}، فرق الأيام المسموح ${confirmed.dateWindow}`,
+                },
+              ]
+          ).map((act) => ({ time: new Date().toISOString(), ...act })),
         ]);
         setDecisions(nextDecisions);
         setRejected(nextRejected);
@@ -1831,6 +1848,12 @@ export default function App() {
   );
   const leftOpenRows = useMemo(() => leftOpenIn(auditEvents), [auditEvents]);
   const objected = useMemo(() => objectedRows(auditEvents), [auditEvents]);
+  const settlement = useMemo(
+    () =>
+      result &&
+      settlementOf(result, { events: auditEvents, carried: review.carried }),
+    [result, auditEvents, review.carried],
+  );
   const unsaved = useMemo(
     () => unsavedDecisions(auditEvents, savedEvents),
     [auditEvents, savedEvents],
@@ -2968,7 +2991,7 @@ export default function App() {
                 <>
                   <AlignmentStrip
                     anchor={resultParts.anchor('summary')}
-                    strip={supplierStrip(result)}
+                    strip={supplierStrip(result, settlement ?? undefined)}
                     sides={[t.app.sides[0], t.app.sides[1]]}
                     decimals={scope.decimals}
                   />
@@ -2980,6 +3003,30 @@ export default function App() {
                     exampleState={demo ? 'example' : 'real'}
                   />
                   <ResultIndex map={resultParts} />
+                  {settlement && (
+                    <SettlementCard
+                      key={`${mainReviewGeneration}:${review.carried ?? 0}`}
+                      settlement={settlement}
+                      decimals={scope.decimals}
+                      currency={scope.currency}
+                      busy={!!busy}
+                      onOpen={(id, open, note) => {
+                        setAuditEvents((events) => [
+                          ...events,
+                          {
+                            time: new Date().toISOString(),
+                            action: open ? 'leave-open' : 'withdraw-open',
+                            ids: [id],
+                            note,
+                          },
+                        ]);
+                        setReview((r) => ({ ...r, checked: false }));
+                      }}
+                      onCarried={(carried) =>
+                        setReview((r) => ({ ...r, carried, checked: false }))
+                      }
+                    />
+                  )}
                   <div
                     {...resultParts.anchor('figures')}
                     className="metric-grid"
@@ -3224,6 +3271,34 @@ export default function App() {
                             </div>
                           </div>
                         </div>
+                        {tab === 'ambiguities' && (
+                          <DifferenceLevels result={result} />
+                        )}
+                        {tab === 'ambiguities' && (
+                          <LearnedNumberingPanel
+                            result={result}
+                            busy={!!busy}
+                            onAccept={(taken) =>
+                              // One line of the record names a hundred pairs at
+                              // most, so that it can always be read and printed.
+                              void reconcile(
+                                [...decisions, ...taken],
+                                rejected,
+                                ...Array.from(
+                                  { length: Math.ceil(taken.length / 100) },
+                                  (_, i) => ({
+                                    action: 'link' as const,
+                                    ids: taken
+                                      .slice(i * 100, i * 100 + 100)
+                                      .flatMap((d) => [d.supplierId, d.ledgerId]),
+                                    note: taken[0].note,
+                                  }),
+                                ),
+                              )
+                            }
+                          />
+                        )}
+                        {tab === 'exceptions' && <EarlierRows result={result} />}
                         <RecordFrame name={listName} className="results-frame">
                           <table
                             data-slot="table"
@@ -3259,7 +3334,7 @@ export default function App() {
                                         : 'manual'
                                     : activeCase.classification ===
                                         'AMOUNT_VARIANCE'
-                                      ? 'amountVariance'
+                                      ? (`${differenceLevel(activeCase.supplierTotal, activeCase.ledgerTotal)}Difference` as const)
                                       : activeCase.classification ===
                                           'PAYMENT_CANDIDATE'
                                         ? 'paymentCandidate'
@@ -3267,7 +3342,9 @@ export default function App() {
                                           ? 'rejected'
                                           : activeCase.status === 'Needs Review'
                                             ? 'needsReview'
-                                            : 'unmatched';
+                                            : activeCase.otherBegins
+                                              ? 'beforeOther'
+                                              : 'unmatched';
                                   const at = threadIndex.get(tx.id)?.at ?? -1;
                                   return (
                                     <TableRow
@@ -3332,6 +3409,39 @@ export default function App() {
                                                   scope.decimals,
                                                 )}
                                               </bdi>
+                                              {activeCase.classification ===
+                                                'AMOUNT_VARIANCE' && (
+                                                <bdi data-difference-percent>
+                                                  {' '}
+                                                  (
+                                                  {differencePercent(
+                                                    activeCase.supplierTotal,
+                                                    activeCase.ledgerTotal,
+                                                  )}
+                                                  )
+                                                </bdi>
+                                              )}
+                                              {activeCase.returns && (
+                                                <div data-after-returns>
+                                                  {t.app.results.afterReturns(
+                                                    money(
+                                                      Math.abs(
+                                                        activeCase.returns
+                                                          .supplierTotal -
+                                                          activeCase.returns
+                                                            .ledgerTotal,
+                                                      ),
+                                                      scope.decimals,
+                                                    ),
+                                                    differencePercent(
+                                                      activeCase.returns
+                                                        .supplierTotal,
+                                                      activeCase.returns
+                                                        .ledgerTotal,
+                                                    ),
+                                                  )}
+                                                </div>
+                                              )}
                                             </div>
                                           )}
                                       </TableCell>

@@ -155,7 +155,7 @@ void test('descending dates, negative split values and simultaneous debit/credit
 });
 
 void test('only a unique explicit running-balance column qualifies', () => {
-  for (const label of ['Balance', 'Outstanding', 'Remaining', 'Unfamiliar']) {
+  for (const label of ['Outstanding', 'Remaining', 'Unfamiliar']) {
     const file = fixture();
     file.sheets[0].rows[0][5] = label;
     assert.equal(inferStatementDirection(file, mapping), undefined, label);
@@ -315,4 +315,79 @@ void test('an independently aligned closing footer must have exactly one matchin
   const untrusted = structuredClone(file);
   untrusted.sheets[0].cellIssues = { '5:5': ['Untrusted footer amount'] };
   assert.equal(inferStatementDirection(untrusted, mapping), undefined);
+});
+
+// "Balance" does not say whose balance it is: the lines have to.
+const plain = (reverse: boolean, kinds: string[] = ['Invoice', 'Payment']) => {
+  const file = fixture(reverse);
+  const { rows } = file.sheets[0];
+  rows[0][5] = 'Balance';
+  kinds.forEach((kind, i) => (rows[i + 2][1] = kind));
+  rows[2][2] = 'D-100';
+  rows[3][2] = 'D-101';
+  return file;
+};
+
+void test('a column named only Balance proves the direction where invoices raise it', () => {
+  for (const reverse of [false, true]) {
+    const proof = inferStatementDirection(plain(reverse), mapping);
+    assert.equal(proof?.multiplier, reverse ? -1 : 1);
+    assert.equal(proof.checkedRows, 2);
+    assert.match(proof.reason, /وأنواع المستندات توافق هذا الاتجاه/);
+  }
+  const arabic = plain(true, ['فاتورة', 'سداد']);
+  arabic.sheets[0].rows[0][5] = 'الرصيد';
+  assert.equal(inferStatementDirection(arabic, mapping)?.multiplier, -1);
+});
+
+void test('a total written where the date belongs neither moves a plain balance nor hides a break', () => {
+  const totalled = (at: number, label = 'Total') => {
+    const file = plain(false);
+    file.sheets[0].rows.splice(at, 0, [label, '', '', '999.00', '77.00', '5']);
+    return file;
+  };
+  for (const file of [totalled(4), totalled(3), totalled(4, 'الإجمالي')])
+    assert.equal(inferStatementDirection(file, mapping)?.multiplier, 1);
+  const broken = totalled(3);
+  broken.sheets[0].rows[4][5] = '114.99';
+  assert.equal(inferStatementDirection(broken, mapping), undefined);
+  // Only a whole label: a line of another name is still a line.
+  assert.equal(
+    inferStatementDirection(totalled(4, 'Total Traders'), mapping),
+    undefined,
+  );
+  // Payments alone say it too: what is paid lowers what is owed.
+  assert.equal(
+    inferStatementDirection(plain(false, ['Entry', 'Payment']), mapping)
+      ?.multiplier,
+    1,
+  );
+});
+
+void test('a plain balance proves nothing without that evidence', () => {
+  const refused = (file: SourceFile, why: string) =>
+    assert.equal(inferStatementDirection(file, mapping), undefined, why);
+  refused(plain(false, ['Entry', 'Entry']), 'no line says what it is');
+  // What is owed printed as a negative: the invoice lowers the balance.
+  refused(plain(false, ['Payment', 'Invoice']), 'invoices lower it');
+  // Names that speak both ways.
+  refused(plain(false, ['Credit invoice', 'Entry']), 'a sale on credit');
+  refused(plain(false, ['فاتورة مرتجع', 'Entry']), 'a return');
+  refused(plain(false, ['Entry', 'Credit invoice']), 'not a credit note');
+  for (const [row, column, value] of [
+    [2, 5, '125.01'],
+    [3, 5, '114.99'],
+    [3, 5, ''],
+    [3, 3, '5'],
+  ] as const) {
+    const file = plain(false);
+    file.sheets[0].rows[row][column] = value;
+    refused(file, `${row}:${column}`);
+  }
+  const hidden = plain(false);
+  hidden.sheets[0].hiddenRows = [3];
+  refused(hidden, 'a hidden line');
+  const two = plain(false);
+  two.sheets[0].rows[0].push('الرصيد');
+  refused(two, 'two balances');
 });

@@ -918,6 +918,14 @@ export const ar = {
       amount: 'الفرق',
       supplierHigher: 'رصيد المورد أعلى بهذا الفرق.',
       ledgerHigher: 'رصيد دفتركم أعلى بهذا الفرق.',
+      level: {
+        near: (percent: string, limit: string) =>
+          `شبه متطابق: الفرق ${percent} من مبلغ المورد، وحد هذا المستوى ${limit}. قد يكون مقبولًا عندك.`,
+        small: (percent: string, limit: string) =>
+          `فرق بسيط: ${percent} من مبلغ المورد، وحد هذا المستوى ${limit}. راجع سببه قبل أن تقبله.`,
+        large: (percent: string, limit: string) =>
+          `فرق كبير: ${percent} من مبلغ المورد، وهو أعلى من ${limit}. ابحث عن مرتجع أو خصم أو مستند ناقص قبل أن تقبله.`,
+      },
       accept: 'اقبلها مع الفرق',
       leave: 'اتركها معلّقة',
       withdraw: 'تراجع عن قبول الفرق',
@@ -1627,13 +1635,22 @@ export const ar = {
         auto: 'مطابقة آلية',
         manual: 'تأكيد يدوي',
         acceptedDifference: 'مقبول مع فرق',
-        amountVariance: 'فرق مبلغ',
+        nearDifference: 'شبه متطابق',
+        smallDifference: 'فرق بسيط',
+        largeDifference: 'فرق كبير',
         paymentCandidate: 'مجموعة مقترحة للمطابقة',
         rejected: 'اقتراح مرفوض',
         needsReview: 'يحتاج مراجعة',
+        beforeOther: 'أقدم من كشف الطرف الآخر',
         unmatched: 'غير مطابق',
       },
       caseDetails: 'تفاصيل الحالة',
+      afterReturns: (difference: string, percent: string) =>
+        `بعد حساب مرتجعات تخصه: ${difference} (${percent})`,
+      earlier: (n: number) =>
+        `${n} من هذه الحركات أقدم من بداية كشف الطرف الآخر، وقد تكون ضمن رصيده الافتتاحي.`,
+      levels: 'الفروقات حسب نسبتها من مبلغ المورد. القرار لك في كل مستند.',
+      levelCount: (n: number, total: string) => `${n} · مجموع الفروقات ${total}`,
       reviewedStillOpen: 'تمت مراجعته وما زال غير مطابق',
       leftOpen: 'تركه المحاسب معلّقًا',
       objected: 'معترض عليها',

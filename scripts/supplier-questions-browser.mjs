@@ -4,6 +4,9 @@
 // hand, are matched after them. The ledger arrives as the text file SAP saves.
 // A company's own report, whose columns the accountant picks once, is known
 // again by its headings the next month, and used only after a click.
+// What two books numbered apart teach is told and linked by nobody but the
+// accountant: one press takes the equal pairs, each is undone alone, and a saved
+// session comes back with the same decisions.
 //   MIZAN_CHROMIUM=... node scripts/supplier-questions-browser.mjs
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -13,6 +16,7 @@ import { chromium } from 'playwright';
 import { ar } from '../lib/i18n/locales/ar.ts';
 import { en } from '../lib/i18n/locales/en.ts';
 import { documentCodesCopy } from '../lib/i18n/document-codes.ts';
+import { learnedNumberingCopy } from '../lib/i18n/learned-numbering.ts';
 
 const dist = path.resolve(process.env.MIZAN_DIST_DIR ?? 'dist');
 const out = path.resolve(process.env.MIZAN_QA_DIR ?? 'work/qa');
@@ -156,6 +160,17 @@ async function run(language, width, answer) {
     })
     .click();
   if (answer) {
+    await asked.getByRole('button', { name: codes.take, exact: true }).click();
+    assert.deepEqual(
+      [
+        await asked.locator('[data-document-code="KR"]').inputValue(),
+        await asked.locator('[data-document-code="KG"]').inputValue(),
+        await asked.locator('[data-take-usual]').count(),
+      ],
+      ['Invoice', 'Credit Note', 0],
+      'one press takes every usual meaning, and each can still be changed',
+    );
+    await asked.locator('[data-document-code="KR"]').selectOption('');
     await asked.locator('[data-document-code="KR"]').selectOption('Invoice');
     await asked
       .locator('[data-document-code="KG"]')
@@ -320,16 +335,154 @@ async function runOwnReport(language, width) {
   assert.deepEqual(errors, []);
   return 'known';
 }
+// The supplier's numbers run 5000 ahead of the ledger's; one pair differs by 0.75.
+const apart = [1041, 1052, 1063, 1088, 1097, 1130, 1141];
+const numbered = (number, change = 0) =>
+  [
+    'Date,Document No,Document Type,Amount,Currency',
+    ...apart.map(
+      (n, i) =>
+        `2026-03-${String(3 * i + 2).padStart(2, '0')},${number(n)},Invoice,${(1000 + i * 137.25 - (i === 6 ? change : 0)).toFixed(2)},SAR`,
+    ),
+  ].join('\r\n');
+async function runLearned(language, width) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    serviceWorkers: 'block',
+  });
+  const t = (language === 'ar' ? ar : en).app.results,
+    w = learnedNumberingCopy[language];
+  const say = (arabic, english) => (language === 'ar' ? arabic : english);
+  const errors = [];
+  const open = async () => {
+    const page = await context.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page
+      .getByRole('button', {
+        name: say('AR العربية', 'EN English'),
+        exact: true,
+      })
+      .click();
+    return page;
+  };
+  const page = await open();
+  await page
+    .locator('select[data-reconciliation-type-select]:visible')
+    .selectOption('supplier');
+  const panel = page.locator('[data-domain-panel="supplier"]:visible');
+  for (const [i, name, text] of [
+    [0, 'statement.csv', numbered((n) => `SI-${n + 5000}`)],
+    [1, 'ledger.csv', numbered((n) => `${n}`, 0.75)],
+  ]) {
+    const input = panel
+      .locator('input[type="file"]:not([accept=".json"])')
+      .nth(i);
+    await input.waitFor({ state: 'attached' });
+    await input.setInputFiles({
+      name,
+      mimeType: 'text/csv',
+      buffer: Buffer.from(text),
+    });
+    await panel.getByText(name).first().waitFor();
+  }
+  await panel
+    .getByRole('button', {
+      name: say('أكّد البيانات', 'Confirm data'),
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole('button', {
+      name: say('قارن السجلين', 'Check and compare'),
+      exact: true,
+    })
+    .click();
+  const matches = async (on) => {
+    await on.locator('.metric').first().waitFor();
+    return Number(
+      await on.locator('.metric').first().locator('strong').innerText(),
+    );
+  };
+  assert.equal(await matches(page), 0, 'nothing is linked by what was learned');
+  await page.getByRole('tab', { name: t.tabReview(7), exact: true }).click();
+  const learned = page.locator('[data-learned-numbering]');
+  await learned.waitFor();
+  const text = (await learned.innerText()).replace(/\s+/g, ' ');
+  for (const part of [w.shift(-5000), 'SI-6041', w.counted(6, 6), w.waiting(7, 6)])
+    assert.ok(text.includes(part), `${part} in: ${text}`);
+  await learned.locator('summary').click();
+  assert.equal(await learned.locator('li').count(), 6);
+  await learned.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: path.join(out, `learned-numbering-${language}-${width}.png`),
+  });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+    'nothing is wider than the screen',
+  );
+  await learned.getByRole('button', { name: w.accept(6), exact: true }).click();
+  await learned.getByRole('button').waitFor({ state: 'detached' });
+  const linked = page.locator('[data-learned-numbering]');
+  assert.ok(
+    (await linked.innerText()).replace(/\s+/g, ' ').includes(w.waiting(1, 0)),
+    'the pair with a difference still waits',
+  );
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: t.saveSession, exact: true }).click(),
+  ]);
+  const saved = path.join(out, `learned-numbering-${language}-session.json`);
+  await download.saveAs(saved);
+  const again = await open();
+  await again
+    .locator('select[data-reconciliation-type-select]:visible:enabled')
+    .waitFor();
+  await again
+    .getByLabel(
+      (language === 'ar' ? ar : en).app.upload.resumeLabel,
+      { exact: true },
+    )
+    .setInputFiles(saved);
+  const rows = async (on) => {
+    await on.getByRole('tab', { name: t.tabMatched, exact: true }).click();
+    return on.getByRole('button', { name: t.caseDetails, exact: true });
+  };
+  assert.equal(await (await rows(again)).count(), 6, 'the decisions come back');
+  // Each pair is a decision of its own.
+  const review = (language === 'ar' ? ar : en).transactionReview;
+  await (await rows(page)).first().click();
+  await page.getByRole('textbox', { name: review.noteLabel }).fill('SYN');
+  await page.getByRole('button', { name: review.unlink, exact: true }).click();
+  await page.waitForFunction(
+    ([name, count]) =>
+      [...document.querySelectorAll('button')].filter(
+        (b) => b.textContent.trim() === name,
+      ).length === count,
+    [t.caseDetails, 5],
+  );
+  await context.close();
+  assert.deepEqual(errors, []);
+  return 'learned';
+}
 try {
   const [own, ...matched] = await Promise.all([
-    Promise.all([runOwnReport('ar', 390), runOwnReport('en', 1280)]),
+    Promise.all([
+      runOwnReport('ar', 390),
+      runOwnReport('en', 1280),
+      runLearned('ar', 390),
+      runLearned('en', 1280),
+    ]),
     run('ar', 390, true),
     run('en', 1280, true),
     run('ar', 1280, false),
   ]);
   // Two of the three documents agree; the third differs by one halala.
   assert.deepEqual(matched, [2, 2, 0]);
-  assert.deepEqual(own, ['known', 'known']);
+  assert.deepEqual(own, ['known', 'known', 'learned', 'learned']);
   console.log(
     JSON.stringify({ supplierQuestionsBrowser: 'passed', matched, own }),
   );

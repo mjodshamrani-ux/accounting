@@ -242,6 +242,22 @@ export const engineCatalog: Record<string, string> = {
   'لم أجد في النتيجة ما يتيح الإجابة عن هذا السؤال. يمكنك السؤال عن فرق الأرصدة، أو ما لم يُتحقق منه، أو ما ينبغي مراجعته الآن. للسؤال عن فاتورة، اختر «اشرح هذه الحركة» أو اكتب مرجعها الأصلي. يعمل هذا المساعد محليًا بقواعد محددة، وليس نموذج ذكاء اصطناعي توليديًا، ولا يقدم رأيًا محاسبيًا عامًا.':
     'I could not find anything in the result that answers this question. You can ask about the balance difference, what has not been verified, or what to review next. To ask about an invoice, choose “Explain this transaction” or type its original reference. This assistant runs locally with defined rules; it is not a generative AI model and does not give general accounting advice.',
   // cases.ts
+  'المبلغ ${…} ${…} واحد في الطرفين ولا يتكرر في أي منهما، وفرق التاريخ ${…} يوم. الرقم واحد في المرجعين ${…} / ${…}، لكن بقية المستندات لا تتبع هذا الترقيم، فقد يكون التشابه صدفة؛ راجع أصل المستند.':
+    'The amount {0} {1} is the same on both sides and appears once on each, with a date difference of {2} days. References {3} / {4} hold one number, but the other documents do not follow it, so the likeness may be chance; check the original document.',
+  'المرجعان ${…} / ${…} يحملان الرقم نفسه بكتابتين مختلفتين، ولا يحمله مستند آخر من النوع نفسه في أي طرف.':
+    'References {0} / {1} hold the same number written in two forms, and no other document of the same kind holds it on either side.',
+  'الفرق بين رقمي المرجعين ${…} / ${…} هو ${…}، وهو الفرق الثابت بين ترقيم الطرفين.':
+    'The numbers in references {0} / {1} are {2} apart, which is the steady distance between the numbering of the two sides.',
+  'مرجع الدفتر ${…} يحمل آخر ${…} خانات من رقم المورد ${…}، ولا ينتهي بها مستند آخر من النوع نفسه.':
+    'Ledger reference {0} holds the last {1} digits of supplier number {2}, and no other document of the same kind ends with them.',
+  'مرجع المورد ${…} يحمل آخر ${…} خانات من رقم الدفتر ${…}، ولا ينتهي بها مستند آخر من النوع نفسه.':
+    'Supplier reference {0} holds the last {1} digits of ledger number {2}, and no other document of the same kind ends with them.',
+  'مرجع الدفتر ${…} مكتوب بشكل يخالف بقية المراجع، لكنه يحمل الرقم المتوقع لمرجع المورد ${…}، والمبلغ واحد.':
+    'Ledger reference {0} is written unlike the others, but it holds the number expected for supplier reference {1}, and the amount is the same.',
+  'ظهرت هذه العلاقة في ${…} من ${…} مستندًا قورن ترقيمها في الطرفين، مثل ${…} / ${…}. تعلمها المحرك من ملفيك ولم يعتمد بها شيئًا؛ أكّد الربط أو ارفضه. فرق التاريخ ${…} يوم.':
+    'This relation was seen in {0} of {1} documents whose numbering was compared on both sides, for example {2} / {3}. The engine learned it from your two files and approved nothing by it; confirm the link or reject it. Date difference: {4} days.',
+  'المبلغ ${…} ${…} واحد في الطرفين ولا يتكرر في أي منهما، وفرق التاريخ ${…} يوم. لم تثبت علاقة بين الرقمين ${…} / ${…}، والمبلغ والتاريخ وحدهما لا يثبتان أنهما مستند واحد؛ راجع أصل المستند.':
+    'The amount {0} {1} is the same on both sides and appears once on each, with a date difference of {2} days. No relation was established between numbers {3} / {4}, and an amount and a date alone do not prove one document; check the original document.',
   'اعتماد بشري كامل لمكوّن الفواتير يثبت تكافؤ المجموعة؛ لا توزيع زوجي للمبالغ.':
     'A human review of the complete invoice component establishes group equivalence; it does not allocate amounts between individual rows.',
   'المراجع: ${…}؛ ${…}': 'Reviewer: {0}; {1}',
@@ -343,6 +359,22 @@ export const engineCatalog: Record<string, string> = {
     'Counterpart identified by reference {0} and date; amount difference {1} {2}. The difference must be explained, with supporting documents attached. No match was approved.',
   'رقم المستند ${…} مكتوب في الطرفين بصيغتين مختلفتين: ${…} / ${…}. لا يحمله صف آخر مقروء في أي طرف. فرق التاريخ ${…} يوم. لم تُعتمد المطابقة؛ أكّد أنهما المستند نفسه.':
     'Both sides carry document number {0}, written differently: {1} / {2}. No other row that was read carries it on either side. The date difference in days is {3}. The match was not approved; confirm that they are the same document.',
+  'رقم المستند ${…} واحد في الطرفين وإن اختلفت كتابته: ${…} / ${…}. لا يحمله صف آخر في أي طرف. المبلغ وإشارته متطابقان، وفرق التاريخ ${…} يوم.':
+    'Document number {0} is the same on both sides, though written differently: {1} / {2}. No other row carries it on either side. The amount and its sign match, and the date difference in days is {3}.',
+  'المبلغ ${…} ${…} واحد في الطرفين ولا يتكرر في أي منهما، وفرق التاريخ ${…} يوم. الرقمان مختلفان: ${…} / ${…}. لم تُعتمد المطابقة؛ تحقق من إشعار السداد أو الخصم.':
+    'Amount {0} {1} is the same on both sides and repeats on neither, and the date difference in days is {2}. The numbers differ: {3} / {4}. The match was not approved; check the payment or discount advice.',
+  'الرقمان ${…} / ${…} يختلفان في خانة واحدة أو في ترتيب خانتين، والمبلغان متقاربان، وفرق التاريخ ${…} يوم. قد يكون خطأ كتابة؛ راجع أصل المستند.':
+    'Numbers {0} / {1} differ in one digit or in the order of two, the amounts are close, and the date difference in days is {2}. It may be a typing mistake; check the original document.',
+  'ينتهي الرقمان ${…} / ${…} بالتسلسل نفسه، ولا يحمله مستند آخر في أي طرف. المبلغان متقاربان بعد حساب المرتجعات التي تذكره، وفرق التاريخ ${…} يوم. قد يكون الرقم كُتب مختصرًا؛ راجع أصل المستند.':
+    'Numbers {0} / {1} end in the same serial, and no other document on either side carries it. The amounts are close once the returns that name it are counted, and the date difference in days is {2}. The number may have been written short; check the original document.',
+  'ينتهي الرقمان ${…} / ${…} بالتسلسل نفسه، ولا يحمله مستند آخر في أي طرف. المبلغان متقاربان، وفرق التاريخ ${…} يوم. قد يكون الرقم كُتب مختصرًا؛ راجع أصل المستند.':
+    'Numbers {0} / {1} end in the same serial, and no other document on either side carries it. The amounts are close, and the date difference in days is {2}. The number may have been written short; check the original document.',
+  'حركات بلا مقابل تذكر رقم هذا المستند أو تحمل رقم التخصيص نفسه، ومجموعها ${…} ${…}: ${…}. بعد حسابها يصير الفرق ${…} ${…} (${…}).':
+    'Transactions without a counterpart name this document or share its assignment number, and they total {0} {1}: {2}. With them counted, the difference becomes {3} {4} ({5}).',
+  'تاريخ هذه الحركة أقدم من بداية كشف الطرف الآخر (${…}). قد تكون ضمن رصيده الافتتاحي؛ راجعه قبل أن تعدها ناقصة.':
+    'This transaction is dated before the other statement begins ({0}). It may be part of its opening balance; check there before you treat it as missing.',
+  'اتجاه المدين والدائن متحقق حسابيًا من ${…} حركة: كل حركة تغيّر عمود «${…}» بمبلغها، وأنواع المستندات توافق هذا الاتجاه. فرق الرصيد = ${…}.':
+    'The debit and credit direction is verified from {0} transactions: each one moves the “{1}” column by its amount, and the document types agree with this direction. Balance change = {2}.',
   'رقم المستند ${…} وارد مرة واحدة في كل طرف، وفرق التاريخ ${…} يوم. لم تُعتمد المطابقة؛ أكّد أنهما مستند واحد قبل اعتماد الربط.':
     'Document number {0} appears once on each side, and the date difference in days is {1}. The match was not approved; confirm that they are one document before approving the link.',
   'يوجد صف مستبعد يحمل الرقم نفسه؛ راجعه قبل اعتماد الربط.':
@@ -398,6 +430,10 @@ export const engineCatalog: Record<string, string> = {
     'The date cell of this line is empty. If its date is the one written on a line above it, write it in the file; if the line is not a movement, exclude it and say why.',
   'الصفوف ${…} تاريخها قبل بداية الفترة المكتوبة في الكشف نفسه (${…})، فلم تدخل في المقارنة. راجع تواريخها في الملف.':
     'Rows {0} are dated before the start of the period the statement itself states ({1}), so they were left out of the comparison. Check their dates in the file.',
+  'سطر رصيد لا توصل إليه الحركات المقروءة، فلم يُقرأ. راجع الحركات قبله، ثم استبعده إن كان رصيدًا.':
+    'A balance line that the movements read do not lead to, so it was not read. Check the movements before it, then exclude it if it is a balance.',
+  'هذا الصف عنوان جدول آخر تحت الكشف. لا يُستبعد ما بعده تلقائيًا، فراجع كل صف تحته واستبعد ما ليس من حركات الكشف.':
+    'This row is the heading of another table under the statement. Nothing after it is excluded automatically, so check each row below it and exclude what is not a movement of the statement.',
   'التاريخ غير صالح. حدد ترتيب اليوم والشهر والسنة.':
     'The date is invalid. Specify the order of day, month, and year.',
   'تاريخ خارج النطاق أو صيغة غير صحيحة':
@@ -486,6 +522,10 @@ export const engineCatalog: Record<string, string> = {
     'Total proven by arithmetic: it equals the sum of the amounts as printed, before payments are subtracted.',
   'سطر موازنة مثبت حسابيًا: جانباه يساويان الجانب الأكبر من الحركات.':
     'Balancing line proven by arithmetic: both sides equal the larger side of the movements.',
+  'رصيد مثبت حسابيًا: الحركات توصل من الرصيد الافتتاحي المكتوب إلى الرصيد الختامي المكتوب.':
+    'Balance proven by arithmetic: the movements lead from the written opening balance to the written closing balance.',
+  'رصيد ختامي: الرصيد المكتوب بجانبه هو نفسه بعد أقرب حركة، فمبالغ السطر مجاميع وليست حركة.':
+    'Closing balance: the balance beside it is the same as after the nearest movement, so the amounts of the line are totals and not a movement.',
   'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.':
     'Closing balance proven by arithmetic: it equals the net of the movements read.',
   'ترتيب اليوم والشهر في الصفوف ${…} يخالف تسلسل بقية الكشف، ويوافقه لو عُكس. راجع تواريخها في الملف.':
@@ -524,6 +564,10 @@ export const engineCatalog: Record<string, string> = {
     'A note without a date, a reference or an amount: "{0}".',
   'الصفوف ${…} فوق صف العناوين ولها تاريخ ومبلغ، فلم تُقرأ. إن كانت حركات فاختر صف العناوين الذي فوقها.':
     'Rows {0} are above the heading row and have a date and an amount, so they were not read. If they are movements, choose the heading row above them.',
+  'الصفوف ${…} مكتوب فيها مجموع ولا رقم مستند لها، وقُرئت كحركات لأن الحساب لم يثبت غير ذلك. إن كانت مجاميع فاستبعدها.':
+    'Rows {0} name a total and have no document number, and were read as movements because the arithmetic did not prove otherwise. If they are totals, exclude them.',
+  'عمود رقم المستند «${…}» عُرف من محتواه، لا من عنوانه. تأكد أنه هو.':
+    'The document number column "{0}" was recognised from what it holds, not from its heading. Check that it is the right one.',
   'أعمدة المبالغ «${…}» عُرفت من حركة الرصيد، لا من عناوينها. تأكد أنها هي.':
     'The amount columns "{0}" were recognised from the movement of the balance, not from their headings. Check that they are the right ones.',
   'بجانب عمود المبلغ المختار «${…}» عمود آخر «${…}» بأرقام مختلفة، ولا يبيّن الملف أيهما الذي يُحسب في الرصيد. تأكد من اختيارك.':
@@ -607,6 +651,8 @@ export const engineCatalog: Record<string, string> = {
     'The original reference matches in every character and is not repeated on either side. The amount and its sign match, and the date difference in days is {0}.',
   'معادلة الرصيد متحققة من الرصيد الافتتاحي والحركات والرصيد الختامي.':
     'The balance equation is verified from the opening balance, the transactions, and the closing balance.',
+  'لا يذكر هذا الملف رصيدًا افتتاحيًا أو ختاميًا، فلا معادلة رصيد تُختبر. مطابقة الحركات لا تتأثر بذلك.':
+    'This file states no opening or closing balance, so there is no balance equation to test. Transaction matching is not affected.',
   'لم يُستخرج رصيد كافٍ لاختبار المعادلة.':
     'Not enough balance information was extracted to test the equation.',
   'لم تتحقق معادلة الرصيد. راجع المصدر وإشارات المبالغ والفترة.':
@@ -911,6 +957,8 @@ export const engineCatalog: Record<string, string> = {
   'عملة الرصيد لا تطابق النطاق': 'The balance currency does not match the scope',
   'الرصيد الافتتاحي المكتوب في الصف ${…} لم يثبت من الحركات بعده، فتُرك فارغًا في ملخص الأرصدة. راجعه في الملف.':
     'The opening balance printed in row {0} is not proven by the lines after it, so it is left blank in the summary of balances. Check it in the file.',
+  'الرصيد الختامي المكتوب في الصف ${…} لم يثبت من الحركات قبله، فتُرك فارغًا في ملخص الأرصدة. راجعه في الملف.':
+    'The closing balance printed in row {0} is not proven by the lines before it, so it is left blank in the summary of balances. Check it in the file.',
   'BALANCE_VALUE_UNVERIFIED: ${…}، صف ${…}: ${…}':
     'BALANCE_VALUE_UNVERIFIED: {0}, row {1}: {t2}',
   'تعذر التحقق': 'Could not be verified',

@@ -5,9 +5,10 @@ import {
   splitAmountCurrency,
   splitAmountSide,
 } from './amount-marks.ts';
-import { balanceColumns, balanceSides } from './balance-column.ts';
+import { balanceSides, runningColumns } from './balance-column.ts';
 import {
   latinDigits,
+  monthNumber,
   parseDate,
   parseMoney,
   repeatsHeaderRow,
@@ -15,6 +16,12 @@ import {
 import { namesField } from './header-abbreviations.ts';
 import { headerLabels } from './header-view.ts';
 import { normalizeHeaderLabel, plainArabic } from './header-labels.ts';
+import {
+  balanceCode,
+  balanceKind,
+  joinBalances,
+  statedBalances,
+} from './stated-balance.ts';
 import { amountIssues } from './stored-number.ts';
 import type { Mapping, SourceFile } from './types.ts';
 
@@ -31,19 +38,19 @@ const ledgerName = (value: string): string =>
   plainArabic(value).replace(/^(?:to|by) /i, '');
 
 /** The words of a balance brought forward, alone or with the period they name:
- * «رصيد مرحّل من مارس», "Balance Before : 01-10-2026". */
+ * «رصيد مرحّل من مارس», "Balance Before : 01-09-2031". */
 const openingWords =
-  /^\**(?:(?:opening|beginning|starting|previous) bal(?:ance)?|balance (?:b\/f|brought forward|forward|before|carry ?forward)|brought forward|(?:ال)?رصيد (?:ال)?(?:افتتاحي|سابق|مرحل|منقول|مدور|ما قبله|(?:في )?(?:اول|بداي[ةه]) (?:المد[ةه]|الفتر[ةه]|السن[ةه]|العام|الشهر)))(?=$|[\s:：*(.])/i;
+  /^\**(?:(?:opening|beginning|starting|initial|previous) bal(?:ance)?|balance (?:b\/f|brought forward|forward|before|carry ?forward)|brought forward|(?:ال)?رصيد (?:ال)?(?:افتتاحي|سابق|مرحل|منقول|مدور|ما قبله|(?:في )?(?:اول|بداي[ةه])(?: (?:المد[ةه]|الفتر[ةه]|السن[ةه]|العام|الشهر))?))(?=$|[\s:：*(.])/i;
 export const saysOpening = (value: string): boolean =>
   openingWords.test(ledgerName(value));
 export const saysClosing = (value: string): boolean =>
   closing.test(ledgerName(value));
 /** What a program writes where the opening balance has no document. */
 const openingNumber =
-  /^(?:[-–—*.\s]*|0+|(?:op(?:e?n|b|ening)?|ob|b\/?f|افتتاحي)(?:[-/ .#]?\d{1,8})?)$/i;
+  /^(?:[-–—*.\s]*|0+|(?:op(?:e?n|b|ening)?|init(?:ial)?|ob|b\/?f|افتتاحي)(?:[-/ .#]?\d{1,8})?)$/i;
 /** The same said by the document number alone. */
 const openingCode =
-  /^(?:op(?:e?n|b|ening)?|ob|b\/?f|افتتاحي)(?:[-/ .#]?(\d{1,8}))?$/i;
+  /^(?:op(?:e?n|b|ening)?|init(?:ial)?|ob|b\/?f|افتتاحي)(?:[-/ .#]?(\d{1,8}))?$/i;
 /** With a number it may be one of a series of documents. */
 export const openingSeries = (value = ''): boolean =>
   !!openingCode.exec(plainArabic(value))?.[1];
@@ -52,6 +59,9 @@ export const opensLine = (cells: readonly string[], mapping: Mapping) =>
   cells.some(saysOpening) ||
   (openingCode.test(plainArabic(cells[mapping.reference] ?? '')) &&
     !openingSeries(cells[mapping.reference]));
+/** Page after page, only its number changes. */
+const page = (text: string): string =>
+  text.replace(/(page|صفحة)\s*\p{Nd}+(?:\s*(?:of|من|\/)\s*\p{Nd}+)?/giu, '$1');
 /** What a program prints between two pages of one account. A name is not among
  * them: it may begin another party's lines. */
 const pageWords =
@@ -77,7 +87,35 @@ const statesSum = (value: string) =>
     latinDigits(value).replace(/\d{1,4}([-/.])\d{1,2}\1\d{1,4}/g, ''),
   );
 export const totalWords =
-  /^(?:total|sub ?total|grand total|sum|الإجمالي|الاجمالي|إجمالي|اجمالي|المجموع|مجموع)(?=$|[\s:：-])/i;
+  /^(?:total|sub ?total|grand total|net (?:movement|change|activity)|sum|الإجمالي|الاجمالي|إجمالي|اجمالي|المجموع|مجموع|صافي (?:ال)?حرك(?:[ةه]|ات))(?=$|[\s:：-])/i;
+const periodWord =
+  /^(?:for|of|the|month|year|quarter|q[1-4]|(?:ل|ال)?شهر|(?:ال)?سن[ةه]|(?:ال)?عام|(?:19|20)\d\d|0?[1-9]|1[0-2])$/i;
+/** A total named after its month or year alone: "Subtotal Jan 2026". The digits
+ * in it are no document number. */
+/** The period can stand first too: "Q1 Subtotal", "January 2026 Total". */
+export const namesTotal = (value: string): boolean => {
+  const text = normalizeHeaderLabel(value);
+  const words = latinDigits(text).split(/[\s,/-]+/);
+  const from = words.findIndex(
+    (word) => !periodWord.test(word) && !(monthNumber(word) > 0),
+  );
+  return (
+    totalWords.test(text) ||
+    (from > 0 && /^(?:sub ?)?total$/i.test(words.slice(from).join(' ')))
+  );
+};
+const periodTotal = (value: string): boolean => {
+  const text = latinDigits(normalizeHeaderLabel(value));
+  const name = totalWords.exec(text)?.[0];
+  return (
+    !!name &&
+    text
+      .slice(name.length)
+      .split(/[\s:：/-]+/)
+      .filter(Boolean)
+      .every((word) => periodWord.test(word) || monthNumber(word) > 0)
+  );
+};
 
 /** The proof of a balance brought forward that is printed like a line. */
 export const broughtForward =
@@ -164,7 +202,7 @@ export function provenNonMovements(
   const size = (value: bigint) => (value < 0n ? -value : value);
   const net = (values: bigint[]) =>
     values.length > 1 ? values[0] - values[1] : values[0];
-  const single = balanceColumns(headers, columns);
+  const single = runningColumns(sheet, mapping, headers);
   const sides = single.length === 1 ? [] : balanceSides(headers);
   const balances = sides.length ? sides : single;
   /** Two balances that are not two sides of one: which of them runs is unknown. */
@@ -221,6 +259,18 @@ export function provenNonMovements(
     );
   /** Whether the balance beside the second line is that of the first, moved by
    * the second line's own amount. */
+  const sameSize = (text: string, { amounts: of }: Line): boolean => {
+    try {
+      const { text: figure } = splitAmountCurrency(text);
+      return (
+        !!of &&
+        size(BigInt(parseMoney(figure, mapping.numberFormat, decimals))) ===
+          size(net(of))
+      );
+    } catch {
+      return false;
+    }
+  };
   const follows = (from: bigint, line: Line): boolean => {
     const to = balanceOf(line);
     const moved = line.amounts && net(line.amounts);
@@ -244,9 +294,14 @@ export function provenNonMovements(
   // leads the table, its amount is the balance beside it, no document number
   // belongs to it, and the next movement starts from it.
   let opened = zero;
+  let ended = zero;
+  const opens = (value: string) =>
+    saysOpening(value) || balanceKind(value)?.kind === 'opening';
   const lead = lines.findIndex((line) => line.amounts || beside(line));
   const tail = lines.findLastIndex(
-    (line) => (line.amounts || beside(line)) && opensLine(line.row, mapping),
+    (line) =>
+      (line.amounts || beside(line)) &&
+      (opensLine(line.row, mapping) || line.row.some(opens)),
   );
   const moves = (line: Line) =>
     line.movement && line.amounts!.some((value) => value !== 0n);
@@ -285,9 +340,7 @@ export function provenNonMovements(
     const brought = balanceOf(start);
     const words = start.row.findIndex(
       (value, column) =>
-        !columns.includes(column) &&
-        !balances.includes(column) &&
-        saysOpening(value),
+        !columns.includes(column) && !balances.includes(column) && opens(value),
     );
     const named =
       words < 0 && opensLine(start.row, mapping) ? mapping.reference : words;
@@ -303,6 +356,13 @@ export function provenNonMovements(
         !digits.test(text) ||
         saysOpening(text) ||
         openingNumber.test(text) ||
+        // Its amount again, in the currency of the document.
+        (column !== mapping.reference && sameSize(text, start)) ||
+        // The account or the party, printed on every line alike.
+        (column !== mapping.reference &&
+          !!next &&
+          under.length > 1 &&
+          under.every((line) => cell(line.row, column) === value.trim())) ||
         (column !== mapping.reference &&
           ((still &&
             (/\p{L}/u.test(text) ||
@@ -314,13 +374,14 @@ export function provenNonMovements(
       );
     });
     const number = plainArabic(cell(start.row, mapping.reference));
-    const day = cell(start.row, mapping.date);
+    const day = plainArabic(cell(start.row, mapping.date));
     if (
       named >= 0 &&
       plain &&
       brought !== undefined &&
       (openingNumber.test(number) || saysOpening(number)) &&
-      (!day || named === mapping.date || dated(start.row)) &&
+      // A dash or a code of the program's under the day is no day.
+      (openingNumber.test(day) || named === mapping.date || dated(start.row)) &&
       (still || size(net(start.amounts!)) === brought) &&
       next &&
       leadsTo(brought, next)
@@ -330,11 +391,139 @@ export function provenNonMovements(
       proven.set(start.rn, broughtForward);
     }
   }
+  /** Whether the first and the last of the balances printed beside the lines,
+   * where there are any, go on from this one: down the lines or up them. One
+   * misprinted between the two is told apart. */
+  const agreesWithBalances = (from: bigint, all: readonly Line[]): boolean =>
+    [all, all.toReversed()].some((order) =>
+      [from, -from].some((start) => {
+        let balance = start;
+        const agrees = order.flatMap((line) => {
+          balance += net(line.amounts!);
+          const printed = balanceOf(line);
+          return printed === undefined ? [] : [printed === size(balance)];
+        });
+        return !agrees.length || (agrees[0] && agrees.at(-1)!);
+      }),
+    );
+  // The closing balance often stands on a line of its own with a day, a code and
+  // the totals of the two sides. It moved nothing when the balance beside it is
+  // the one the nearest movement left, and its amounts are none, those totals or
+  // that balance again. Anything else in them is left to the accountant.
+  const statesClosing = ({ row, amounts }: Line): boolean => {
+    const number = plainArabic(cell(row, mapping.reference));
+    const words = row.filter(
+      (value, column) =>
+        column !== mapping.date &&
+        column !== mapping.reference &&
+        /\p{L}{2}/u.test(value),
+    );
+    const named = words.some(
+      (value) => saysClosing(value) || balanceKind(value)?.kind === 'closing',
+    );
+    // A code can also be that of a cash book: words beside it have to agree.
+    // With a figure on both sides it is no document, whatever its number.
+    return named
+      ? balanceCode('closing', number) ||
+          openingNumber.test(number) ||
+          (!!amounts && amounts.length > 1 && !amounts.includes(0n))
+      : !words.length && balanceCode('closing', number);
+  };
+  lines.forEach((line, at) => {
+    if (proven.has(line.rn) || !clean(line) || !statesClosing(line)) return;
+    const stays = balanceOf(line);
+    if (stays === undefined) return;
+    const ofLines = (from: readonly Line[]) =>
+      from.filter((each) => each.movement && !proven.has(each.rn));
+    // The newest line stands first in some statements, the closing over it.
+    const prior = ofLines(lines.slice(0, at));
+    const moved = prior.length ? prior : ofLines(lines.slice(at + 1));
+    const nearest = prior.at(-1) ?? moved[0];
+    if (!nearest || balanceOf(nearest) !== stays) return;
+    const own = line.amounts ?? zero;
+    const totals = moved.reduce((sum, each) => add(sum, each.amounts!), zero);
+    const oneFigure = own.length === 1 || own.includes(0n);
+    if (
+      !same(own, zero) &&
+      !same(own, totals) &&
+      !(oneFigure && [size(net(totals)), stays].includes(size(net(own))))
+    )
+      return;
+    line.movement = false;
+    if (line.amounts) ended = line.amounts;
+    proven.set(
+      line.rn,
+      'رصيد ختامي: الرصيد المكتوب بجانبه هو نفسه بعد أقرب حركة، فمبالغ السطر مجاميع وليست حركة.',
+    );
+  });
+  // Two balances the statement names, in whatever words, around its lines or
+  // like two of them. Both are proven when the lines lead from the one to the
+  // other: then neither is a movement. More than two may be of two accounts.
+  const named = sheet.rows.flatMap((row, i) =>
+    i !== mapping.header && row.some((value) => value.trim())
+      ? statedBalances(sheet, mapping, i + 1, decimals)
+      : [],
+  );
+  const brought = lines.find(({ rn }) => proven.get(rn) === broughtForward);
+  const [stated, ...starts] = named.filter(({ kind }) => kind === 'opening');
+  // The one already proven by the balances beside the lines comes first.
+  const start =
+    stated ??
+    (brought && {
+      row: brought.rn,
+      value: Number(balanceOf(brought)),
+      own: false,
+    });
+  const [finish, ...finishes] = named.filter(({ kind }) => kind === 'closing');
+  const ofNamed = (rn?: number) => lines.find((line) => line.rn === rn);
+  const between = lines.filter(
+    (line) =>
+      line.movement &&
+      line.rn !== start?.row &&
+      line.rn !== finish?.row &&
+      !mapping.excluded[String(line.rn)]?.trim(),
+  );
+  const outside = (rn: number) => rn < between[0].rn || rn > between.at(-1)!.rn;
+  if (
+    start &&
+    finish &&
+    !starts.length &&
+    !finishes.length &&
+    between.length > 1
+  ) {
+    const moved = net(
+      between.reduce((sum, { amounts: by }) => add(sum, by!), zero),
+    );
+    const ends = [ofNamed(start.row), ofNamed(finish.row)];
+    if (
+      outside(start.row) &&
+      outside(finish.row) &&
+      (!brought || brought.rn === start.row) &&
+      agreesWithBalances(BigInt(start.value), between) &&
+      // Each in a currency of its own, they are not of one account.
+      (!stated?.currencies.length ||
+        !finish.currencies.length ||
+        stated.currencies.some((one) => finish.currencies.includes(one))) &&
+      Number.isSafeInteger(Number(moved)) &&
+      ends.every((line) => !line || clean(line)) &&
+      joinBalances(start, finish, Number(moved))
+    )
+      ends.forEach((line, i) => {
+        if (!line || proven.has(line.rn)) return;
+        line.movement = false;
+        if (line.amounts && [start, finish][i].own)
+          if (i) ended = line.amounts;
+          else opened = line.amounts;
+        proven.set(
+          line.rn,
+          'رصيد مثبت حسابيًا: الحركات توصل من الرصيد الافتتاحي المكتوب إلى الرصيد الختامي المكتوب.',
+        );
+      });
+  }
   // Tally prints the opening and the closing balance as lines of the ledger, on
   // the sides that make its two columns equal. Each is proven by the other.
   const ledger = lines.filter(({ movement }) => movement);
   const ends = [ledger[0], ledger.at(-1)!];
-  let ended = zero;
   if (
     !proven.size &&
     ledger.length > 3 &&
@@ -458,11 +647,12 @@ export function provenNonMovements(
       !!line.amounts &&
       !cell(line.row, mapping.date) &&
       (numberless ||
-        (named && !digits.test(cell(line.row, mapping.reference))));
+        (named &&
+          (!digits.test(cell(line.row, mapping.reference)) ||
+            periodTotal(cell(line.row, mapping.reference)))));
     if ((!line.movement && !undated) || !clean(line)) return;
     const words = line.row.filter(
-      (value, column) =>
-        column !== mapping.date && totalWords.test(normalizeHeaderLabel(value)),
+      (value, column) => column !== mapping.date && namesTotal(value),
     );
     if (!words.length || net(line.amounts!) === 0n) return;
     // Asked only here: looking back from every line would grow with their square.
@@ -477,7 +667,11 @@ export function provenNonMovements(
     const sum = run.reduce((so, each) => add(so, each.amounts!), zero);
     const summed =
       run.length > 1 &&
-      (same(line.amounts!, sum) || same(line.amounts!, add(sum, opened)));
+      (same(line.amounts!, sum) ||
+        same(line.amounts!, add(sum, opened)) ||
+        // What the lines came to, on the side they came to: on the other one a
+        // party called Total can have paid them.
+        (line.amounts!.includes(0n) && net(line.amounts!) === net(sum)));
     const stays = balanceOf(line);
     // With a document number of its own, a balance that stands still is not
     // enough: the accountant may have left it uncounted.
@@ -521,9 +715,17 @@ export function provenNonMovements(
         size(net(before.reduce((sum, line) => add(sum, line.amounts!), zero)))
     ) {
       end.movement = false;
+      // Its amounts are proven. Another balance beside them is not.
+      const beside = balanceOf(end);
       proven.set(
         end.rn,
-        'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.',
+        [
+          undefined,
+          balanceOf(before.at(-1)!),
+          size(net(end.amounts!)),
+        ].includes(beside)
+          ? 'رصيد ختامي مثبت حسابيًا: يساوي صافي الحركات المقروءة.'
+          : 'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.',
       );
     }
   }
@@ -543,7 +745,7 @@ export function provenNonMovements(
       filled.length === 1 &&
       filled[0] !== mapping.reference &&
       !columns.includes(filled[0]) &&
-      (filled[0] !== mapping.date || !digits.test(line.row[filled[0]])) &&
+      (filled[0] !== mapping.date || !digits.test(page(line.row[filled[0]]))) &&
       /\p{L}/u.test(line.row[filled[0]])
     );
   };
@@ -598,12 +800,16 @@ export function provenNonMovements(
     !/\p{L}/u.test(once(line.row)) ||
     headingAgain(line) ||
     firstPage.has(once(line.row)) ||
-    pageWords.test(plainArabic(once(line.row))) ||
+    pageWords.test(plainArabic(once(line.row)).replace(/^[-–—*=\s]+/, '')) ||
+    // A balance in the middle, whatever it is called, that is still the same.
+    (beside(line) &&
+      line.row.some((value) => /\bbal(?:ance)?\b|رصيد/i.test(value))) ||
     line.row.every(
       (value) => !value.trim() || names.has(normalizeHeaderLabel(value)),
     );
+  const pages = new Set([...preamble].map(page));
   const reprinted = (line: Line, at: number) =>
-    preamble.has(once(line.row)) &&
+    pages.has(page(once(line.row))) &&
     lines
       .slice(at + 1, at + 8)
       .some(({ row }) => repeatsHeaderRow(row, headers));
@@ -794,7 +1000,11 @@ export function provenNonMovements(
     if (
       digits.test(cell(row, mapping.date)) ||
       (named &&
-        (digits.test(named) || !totalWords.test(normalizeHeaderLabel(named))))
+        (digits.test(named)
+          ? !periodTotal(named)
+          : !totalWords.test(normalizeHeaderLabel(named)) &&
+            // "Approved by: M. Aziz" under the lines is no document number.
+            !(at > last && /^[\p{L} ./]+[:：]/u.test(named))))
     )
       return;
     if (at > last && !digits.test(row.join(' '))) {

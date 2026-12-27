@@ -26,6 +26,8 @@ const words: Record<string, string> = {
   tran: 'transaction',
   tx: 'transaction',
   pst: 'posting',
+  pstg: 'posting',
+  pstng: 'posting',
   post: 'posting',
   inv: 'invoice',
   doc: 'document',
@@ -48,6 +50,7 @@ const words: Record<string, string> = {
   curr: 'currency',
   cur: 'currency',
   ccy: 'currency',
+  crcy: 'currency',
   cd: 'code',
 };
 
@@ -80,15 +83,15 @@ const nameOnly = (label: string): string =>
 const names: Record<AbbreviatedField, RegExp> = {
   date: /^(?:(?:transaction|posting|movement|value|entry|document|effective|voucher|invoice|bill|issue|gl|accounting|booking) )?date$|^(?:ال)?تاريخ$|^تاريخ (?:الترحيل|التسجيل|الحركة|المستند|القيد|الفاتورة|العملية|السند|المعاملة)$|^التاريخ (?:الميلادي|م)$|^(?:يوم الحركة|ت (?:الحركة|القيد|العملية|المستند|السند|الفاتورة))$/,
   reference:
-    /^(?:(?:transaction|document|invoice|bill|voucher) )?reference(?: number| 1)?$|^(?:document|invoice|bill|voucher) number$|^invoice reference number$|^(?:ال)?مرجع$|^رقم (?:ال)?مرجع$|^رقم (?:الفاتورة|المستند|السند|الوثيقة|العملية|الإشعار)$|^رقم (?:الفاتورة|المستند|السند|الوثيقة)\s*\/\s*(?:رقم )?(?:الفاتورة|المستند|السند|الوثيقة|الإشعار|القيد)$|^(?:الرقم المرجعي|ر المرجع|الوثيقة)$/,
+    /^(?:(?:transaction|document|invoice|bill|voucher) )?reference(?: number| code| 1)?$|^(?:(?:supplier|vendor|external) )?(?:document|invoice|bill|voucher) number$|^invoice reference number$|^(?:ال)?مرجع$|^رقم (?:ال)?مرجع$|^رقم (?:الفاتورة|المستند|السند|الوثيقة|العملية|الإشعار)$|^رقم (?:الفاتورة|المستند|السند|الوثيقة)\s*\/\s*(?:رقم )?(?:الفاتورة|المستند|السند|الوثيقة|الإشعار|القيد)$|^(?:الرقم المرجعي|ر المرجع|الوثيقة)$/,
   description:
     /^(?:(?:line|item|transaction) )?(?:description|narration|memo)$|^(?:(?:item|line) )?text$|^(?:particular|notes?)$|^(?:ال)?(?:بيان|وصف|شرح|تفاصيل)$|^(?:السرد|البيان والتفاصيل|تفاصيل العملية|تفاصيل الحركة|البند)$/,
   amount:
-    /^(?:transaction )?amount(?: currency| in (?:lc|local currency|document currency))?(?: \([a-z]{3}\))?$|^total(?: amount)?(?: \([a-z]{3}\))?$|^(?:ال)?مبلغ$|^net (?:movement|change)$|^(?:قيمة الحركة|صافي الحركة|صافي القيمة|صافي المبلغ|المبلغ الصافي|المبلغ بالريال|القيمة|المبلغ الإجمالي|إجمالي المبلغ)$/,
+    /^(?:transaction |net |signed )?amount(?: currency| in (?:lc|local currency|document currency))?(?: \([a-z]{3}\))?$|^total(?: amount)?(?: \([a-z]{3}\))?$|^(?:ال)?مبلغ$|^net (?:movement|change)$|^(?:قيمة الحركة|صافي الحركة|صافي القيمة|صافي المبلغ|المبلغ الصافي|المبلغ بالريال|القيمة|المبلغ الإجمالي|إجمالي المبلغ)$/,
   debit:
-    /^debit(?: amount)?(?: \([a-z]{3}\))?$|^debits$|^amount debit$|^(?:مدين|المدين|المبلغ المدين|مبلغ مدين|مدينة|حركة مدينة|الحركة المدينة|قيمة مدينة|القيمة المدينة)$|^(?:منه|عليه|عليكم)(?: \(مدين\))?$/,
+    /^(?:paid|payments?|billed|invoiced|invoices?|charges?|charged|receipts?|received) ?(?:\/ ?|\()(?:dr|debit)\)?$|^(?:entered |accounted )?debit(?: amount)?(?: \([a-z]{3}\))?$|^debits$|^amount debit$|^(?:مدين|المدين|المبلغ المدين|مبلغ مدين|مدينة|حركة مدينة|الحركة المدينة|قيمة مدينة|القيمة المدينة)$|^(?:منه|عليه|عليكم)(?: \(مدين\))?$/,
   credit:
-    /^credit(?: amount)?(?: \([a-z]{3}\))?$|^credits$|^amount credit$|^(?:دائن|الدائن|المبلغ الدائن|مبلغ دائن|دائنة|حركة دائنة|الحركة الدائنة|قيمة دائنة|القيمة الدائنة)$|^(?:له|لكم)(?: \(دائن\))?$/,
+    /^(?:paid|payments?|billed|invoiced|invoices?|charges?|charged|receipts?|received) ?(?:\/ ?|\()(?:cr|credit)\)?$|^(?:entered |accounted )?credit(?: amount)?(?: \([a-z]{3}\))?$|^credits$|^amount credit$|^(?:دائن|الدائن|المبلغ الدائن|مبلغ دائن|دائنة|حركة دائنة|الحركة الدائنة|قيمة دائنة|القيمة الدائنة)$|^(?:له|لكم)(?: \(دائن\))?$/,
   currencyColumn:
     /^(?:(?:document|transaction) )?currency(?: code)?$|^(?:ال)?عملة$|^عملة المبلغ$/,
 };
@@ -125,7 +128,15 @@ const isNamed = (field: AbbreviatedField, label: string): boolean => {
   const codes = new Set(
     [...label.matchAll(/\(([a-z]{3})\)/g)].map((m) => m[1]),
   );
-  return codes.size <= 1 && parts.every((part) => names[field].test(part));
+  // "رقم الفاتورة / Doc": the one word says no more than the other part.
+  const says = (part: string) => names[field].test(part);
+  return (
+    codes.size <= 1 &&
+    parts.some(says) &&
+    parts.every(
+      (part) => says(part) || (field === 'reference' && document.test(part)),
+    )
+  );
 };
 /** Whether every part of a heading in two languages is such a name. */
 const everyPart = (name: RegExp | undefined, label: string): boolean =>
@@ -145,7 +156,10 @@ export function documentColumn(
   labels: readonly string[],
   below: readonly (readonly string[])[],
 ): number {
-  const whole = labels.map(nameOnly);
+  // "Inv/Voucher" is two names, with or without spaces between them.
+  const whole = labels.map((label) =>
+    nameOnly(label.replace(/(?<=\p{L}{3}) ?\/ ?(?=\p{L}{3})/gu, ' / ')),
+  );
   const called = (name: RegExp) =>
     whole.flatMap((label, i) => (label && everyPart(name, label) ? [i] : []));
   // "Type | Number": the kind beside it says whose number it is.
@@ -160,7 +174,10 @@ export function documentColumn(
   const held = below
     .filter(statesDay)
     .map((row) => (row[found[0]] ?? '').trim())
-    .filter(Boolean);
+    // The code of a balance line is the number of no document.
+    .filter(
+      (value) => value && !/^(?:o[bp]|opn|cb|bf|cf|[bc]\/f)$/i.test(value),
+    );
   const numbers = held.filter(
     (value) =>
       /^(?=.*\p{Nd})[\p{L}\p{N}][\p{L}\p{N} ./_#-]*$/u.test(value) &&

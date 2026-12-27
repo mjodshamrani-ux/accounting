@@ -30,6 +30,7 @@ export type SupplierReview = {
   name: string;
   notes: string;
   events: AuditEvent[];
+  carried?: number;
 };
 export type SupplierCase = {
   name: string;
@@ -179,6 +180,98 @@ export async function supplierCases(): Promise<SupplierCase[]> {
       { ...confirmed, currency: 'KWD', decimals: 3 },
       [compared(0)],
     ),
+  );
+  // The overall difference: a small, a middling and a large difference inside
+  // a document, a number written short, a return that names its invoice, rows
+  // older than the ledger of which one is said to be open still, a pair left
+  // open, and an amount open since last period; then the same statement as a
+  // list that states no balance.
+  const overall = [
+    await read('supplier-overall.csv', [
+      demoFiles[0].sheets[0].rows[0],
+      [
+        '2026-07-04',
+        'INV/2026/30001',
+        'Synthetic older invoice',
+        '5200',
+        'SAR',
+      ],
+      [
+        '2026-07-19',
+        'RINV/2026/30002',
+        'Synthetic older return',
+        '-310.25',
+        'SAR',
+      ],
+      ['2026-08-03', 'INV/2026/30003', 'Synthetic invoice', '8125.75', 'SAR'],
+      ['2026-08-05', 'INV/2026/30004', 'Synthetic invoice', '1000', 'SAR'],
+      ['2026-08-08', 'INV/2026/30005', 'Synthetic invoice', '6400', 'SAR'],
+      [
+        '2026-08-12',
+        'RINV/2026/30006 (INV/2026/30005)',
+        'Synthetic return',
+        '-900',
+        'SAR',
+      ],
+      ['2026-08-14', 'INV/2026/30007', 'Synthetic invoice', '2750', 'SAR'],
+      ['2026-08-20', 'INV/2026/30008', 'Synthetic invoice', '460', 'SAR'],
+      ['2026-08-21', 'INV/2026/30009', 'Synthetic invoice', '3300', 'SAR'],
+    ]),
+    await read('ledger-overall.csv', [
+      demoFiles[1].sheets[0].rows[0],
+      ['2026-08-06', 'INV-2026-30003', 'Synthetic invoice', '8125', 'SAR'],
+      ['2026-08-09', 'INV-2026-30004', 'Synthetic invoice', '997', 'SAR'],
+      ['2026-08-15', 'INV/2026/30005', 'Synthetic invoice', '5499.4', 'SAR'],
+      ['2026-08-18', '30007', 'Synthetic invoice', '2749.5', 'SAR'],
+      ['2026-08-24', 'INV-2026-30009', 'Synthetic invoice', '3000', 'SAR'],
+      ['2026-08-25', 'RTV-88', 'Synthetic return', '-75', 'SAR'],
+    ]),
+  ] as [SourceFile, SourceFile];
+  const balances = [
+    { opening: '10000', closing: '36025.5', periodStart: '2026-07-01' },
+    { opening: '14100', closing: '34395.9', periodStart: '2026-08-01' },
+  ];
+  const settled = (name: string, sides: number[], carried?: number) => {
+    const mappings = demoMappings.map((m, side) => ({
+      ...m,
+      opening: '',
+      closing: '',
+      periodStart: '',
+      ...(sides.includes(side) ? balances[side] : {}),
+    }));
+    const found = run(name, overall, mappings, confirmed, []);
+    const id = (side: 'supplier' | 'ledger', reference: string) =>
+      found.result[side].transactions.find((t) => t.reference === reference)!
+        .id;
+    const said = (
+      minute: number,
+      action: AuditEvent['action'],
+      ...ids: string[]
+    ): AuditEvent => ({
+      time: at(minute),
+      action,
+      ids,
+      note: `Synthetic decision ${minute}`,
+    });
+    const older = id('supplier', 'INV/2026/30001');
+    found.review.events = [
+      compared(0),
+      said(2, 'leave-open', older),
+      said(3, 'withdraw-open', older),
+      said(4, 'leave-open', id('supplier', 'RINV/2026/30002')),
+      said(
+        5,
+        'leave-open',
+        id('supplier', 'INV/2026/30009'),
+        id('ledger', 'INV-2026-30009'),
+      ),
+    ];
+    if (carried) found.review.carried = carried;
+    return found;
+  };
+  cases.push(
+    settled('supplier-overall', [0, 1], 125050),
+    settled('supplier-overall-list', [1]),
   );
   // Long: forty invoices on each side under references the other does not
   // hold, and one payment both hold.

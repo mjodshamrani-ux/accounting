@@ -1,6 +1,7 @@
 import { headerLabels } from './header-view.ts';
 import { DOCUMENT_LABELS } from './document-labels.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
+import { opensLine } from './non-movement.ts';
 import { summaryLabel } from './row-labels.ts';
 import type { Mapping, SourceFile, StatedDocumentType } from './types.ts';
 
@@ -60,6 +61,23 @@ const usual: Record<string, StatedDocumentType> = {
   PI: 'Invoice',
   PC: 'Credit Note',
   PP: 'Payment',
+  // Odoo's own journals, and the codes most ledgers print.
+  INV: 'Invoice',
+  BILL: 'Invoice',
+  RINV: 'Credit Note',
+  RBILL: 'Credit Note',
+  BNK1: 'Payment',
+  CSH1: 'Payment',
+  MISC: 'Journal',
+  EXCH: 'Journal',
+  CM: 'Credit Note',
+  CN: 'Credit Note',
+  CRN: 'Credit Note',
+  PAY: 'Payment',
+  PMT: 'Payment',
+  JV: 'Journal',
+  DZ: 'Payment',
+  AB: 'Journal',
 };
 
 export type DocumentCode = {
@@ -90,6 +108,7 @@ export function documentCodes(
     if (!code || !(row[mapping.date] ?? '').trim()) continue;
     // A balance or a total named in the type column is not a kind of document.
     if (summaryLabel.test(normalizeHeaderLabel(code))) continue;
+    if (opensLine(row, mapping)) continue;
     if (code !== labels[columns[0]].trim() && !labelledDocumentType(code))
       rows.set(code, (rows.get(code) ?? 0) + 1);
     // More kinds than a type column has: this column is something else.

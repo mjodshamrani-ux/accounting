@@ -20,7 +20,13 @@ export type SessionState = {
   decisions: Decision[];
   rejected: string[];
   events: AuditEvent[];
-  review: { name: string; notes: string; checked: boolean };
+  review: {
+    name: string;
+    notes: string;
+    checked: boolean;
+    /** What last period left open, in minor units (settlement.ts). */
+    carried?: number;
+  };
   overlapArchive?: SupplierOverlapArchive;
 };
 const encode = (b: ArrayBuffer) => {
@@ -153,7 +159,8 @@ export async function restoreSession(bytes: ArrayBuffer) {
     typeof p.review.name !== 'string' ||
     p.review.name.length > 200 ||
     typeof p.review.notes !== 'string' ||
-    p.review.notes.length > 3000
+    p.review.notes.length > 3000 ||
+    (p.review.carried !== undefined && !Number.isSafeInteger(p.review.carried))
   )
     throw new Error('مراجعة الجلسة غير صالحة');
   // The sources are re-read here, so they pass the same source boundary as a
@@ -184,6 +191,7 @@ export async function restoreSession(bytes: ArrayBuffer) {
         'accept-difference',
         'withdraw-difference',
         'leave-open',
+        'withdraw-open',
         'object',
         'withdraw-objection',
       ].includes(e.action) ||
@@ -214,7 +222,12 @@ export async function restoreSession(bytes: ArrayBuffer) {
     decisions: p.decisions as Decision[],
     rejected: p.rejected as string[],
     events: p.events as AuditEvent[],
-    review: { name: p.review.name, notes: p.review.notes, checked: false },
+    review: {
+      name: p.review.name,
+      notes: p.review.notes,
+      checked: false,
+      ...(p.review.carried ? { carried: p.review.carried } : {}),
+    },
     result,
     ...(overlapArchive ? { overlapArchive } : {}),
   };

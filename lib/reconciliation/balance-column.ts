@@ -1,6 +1,6 @@
 import { latinDigits } from './core.ts';
 import { headingCurrency, plainArabic, twoLanguages } from './header-labels.ts';
-import type { SheetData } from './types.ts';
+import type { Mapping, SheetData } from './types.ts';
 
 // The running balance is the statement's own arithmetic. Nothing is read from
 // it; it only proves or doubts what was read, so a column whose name is missed
@@ -38,6 +38,70 @@ export function balanceColumns(
     );
   const first = found((name) => usual.test(plainArabic(name)));
   return first.length ? first : found(namesBalance);
+}
+
+const learnt = new WeakMap<object, Map<string, number[]>>();
+/** The running balance by its name or, where no heading names one, by what it
+ * does: the one column that every dated line moves by its own amount, always
+ * the same way, four times at least. A column that breaks off once is none. */
+export function runningColumns(
+  sheet: SheetData,
+  mapping: Mapping,
+  names: readonly string[],
+): number[] {
+  const amounts =
+    mapping.mode === 'signed'
+      ? [mapping.amount]
+      : [mapping.debit, mapping.credit];
+  const named = balanceColumns(names, amounts);
+  if (named.length || balanceSides(names).length || mapping.date < 0)
+    return named;
+  const key = [mapping.header, mapping.date, ...amounts].join();
+  const known = learnt.get(sheet.rows) ?? new Map<string, number[]>();
+  learnt.set(sheet.rows, known);
+  const before = known.get(key);
+  if (before) return before;
+  const at = (row: number, column: number) => {
+    const native = sheet.numericCells?.[`${row + 1}:${column + 1}`]?.value;
+    return typeof native === 'number'
+      ? Math.round(native * 100)
+      : figure(sheet.rows[row][column] ?? '');
+  };
+  const lines = sheet.rows.flatMap((row, i) =>
+    i > mapping.header &&
+    /\d/.test(latinDigits(row[mapping.date] ?? '')) &&
+    amounts.some((column) => at(i, column))
+      ? [i]
+      : [],
+  );
+  const runs = (column: number, order: readonly number[]) => {
+    let way = 0;
+    return order.slice(1).every((row, i) => {
+      const from = at(order[i], column);
+      const to = at(row, column);
+      if (from === undefined || to === undefined) return false;
+      const by =
+        (at(row, amounts[0]) ?? 0) -
+        (amounts.length > 1 ? (at(row, amounts[1]) ?? 0) : 0);
+      const same = to - from === by ? 1 : from - to === by ? -1 : 0;
+      way ||= same;
+      return same !== 0 && same === way;
+    });
+  };
+  const found =
+    lines.length < 5
+      ? []
+      : names.flatMap((_, column) =>
+          column !== mapping.date &&
+          column !== mapping.reference &&
+          !amounts.includes(column) &&
+          [lines, [...lines].reverse()].some((order) => runs(column, order))
+            ? [column]
+            : [],
+        );
+  const only = found.length === 1 ? found : [];
+  known.set(key, only);
+  return only;
 }
 
 const twoSides = [

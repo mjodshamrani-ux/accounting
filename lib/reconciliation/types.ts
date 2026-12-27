@@ -1,3 +1,4 @@
+import type { LearnedNumbering, Numbering } from './learned-numbering.ts';
 export const ENGINE_VERSION = '0.3.26-experimental';
 export const REVIEWED_INVOICE_AGGREGATE_RULE = 'REVIEWED_INVOICE_AGGREGATE_V1';
 export const MAX_ROWS = 20000;
@@ -180,6 +181,9 @@ export type Transaction = {
   // An original invoice associated with this document. Audit/conflict evidence
   // only; never the identity of a credit note, payment or journal.
   relatedInvoiceReference?: string;
+  /** SAP's "Assignment": rows a person tied together. Shown as a reason to
+   * look, never as identity. */
+  assignment?: string;
   relatedInvoiceEvidence?: { header: string; column: number };
   voucherReference?: string;
   poReference?: string;
@@ -342,6 +346,10 @@ export type ReconciliationCase = {
   variance: number;
   bridgeEffect: number;
   matchingRule: string;
+  /** The relation two books showed, where it is why these rows are together. */
+  learned?: LearnedNumbering;
+  /** The ledger's reference holds the number in a form of its own. */
+  learnedOtherForm?: boolean;
   evidence: string[];
   reviewRequired: boolean;
   reviewerDecision?: 'Accepted' | 'Rejected';
@@ -349,6 +357,16 @@ export type ReconciliationCase = {
   createdAt?: string;
   reviewedAt?: string;
   reviewedAggregate?: ReviewedInvoiceAggregateProof;
+  /** The first day of the other statement, when this row stands alone and is
+   * dated before it. */
+  otherBegins?: string;
+  /** Returns left alone that name this document, and the difference once they
+   * are counted. Shown beside the pair; the case itself is unchanged. */
+  returns?: {
+    ids: string[];
+    supplierTotal: number;
+    ledgerTotal: number;
+  };
   sourceTrace: {
     sourceRowId: string;
     side: Transaction['side'];
@@ -368,6 +386,8 @@ export type CaseCounts = {
   rejectedCandidates: number;
 };
 export type Comparison = {
+  /** What the two books showed of how one numbers the documents of the other. */
+  numbering?: Numbering;
   cases: ReconciliationCase[];
   caseCounts: CaseCounts;
   supplier: SourceResult;
@@ -420,6 +440,7 @@ export type AuditEvent = {
     | 'accept-difference'
     | 'withdraw-difference'
     | 'leave-open'
+    | 'withdraw-open'
     | 'object'
     | 'withdraw-objection';
   ids: string[];

@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { Button } from '@/components/ui/button';
 import {
   NativeSelect,
   NativeSelectOption,
@@ -38,10 +39,38 @@ export function DocumentCodes({
     mapping.documentTypes?.header === found.header
       ? mapping.documentTypes.meanings
       : {};
+  // One press for all of them, and each can still be changed after it.
+  const offered = found.codes.filter(
+    ({ code, usual }) => usual && !meanings[code],
+  );
   return (
     <fieldset className="stack" data-document-codes={found.codes.length}>
       <legend>{t.title}</legend>
       <p className="hint">{t.why}</p>
+      {offered.length > 1 && (
+        <div>
+          <Button
+            size="sm"
+            variant="outline"
+            data-take-usual={offered.length}
+            onClick={() =>
+              onChange({
+                documentTypes: {
+                  header: found.header,
+                  meanings: {
+                    ...meanings,
+                    ...Object.fromEntries(
+                      offered.map(({ code, usual }) => [code, usual!]),
+                    ),
+                  },
+                },
+              })
+            }
+          >
+            {t.take}
+          </Button>
+        </div>
+      )}
       {found.codes.map(({ code, rows, usual }) => (
         <div key={code} className="stack">
           <label htmlFor={`${id}-${code}`}>

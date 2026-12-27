@@ -85,6 +85,22 @@ void test('codes the vocabulary does not know are listed once each, known labels
   });
 });
 
+void test('the word beside a balance brought forward is not a kind of document', async () => {
+  const file = await open('l.csv', [
+    sap[0],
+    ['2026-08-01', 'الرصيد الافتتاحي', '900.00', 'إفتتاحي'],
+    ...sap.slice(1),
+  ]);
+  const found = documentCodes(file, {
+    ...defaultMapping(),
+    ...base,
+  } as Mapping);
+  assert.deepEqual(
+    found?.codes.map(({ code }) => code),
+    ['KR', 'KG'],
+  );
+});
+
 void test('an unexplained code is never matched; the stated meaning lets it match', async () => {
   const before = await run(sap);
   assert.equal(before.matches.length, 0);

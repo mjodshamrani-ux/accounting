@@ -2,6 +2,7 @@ import { inferMapping } from './core.ts';
 import { wholeWords } from './header-abbreviations.ts';
 import { headerCellIssues, headerLabels } from './header-view.ts';
 import { normalizeHeaderLabel } from './header-labels.ts';
+import { numberedColumn } from './numbered-column.ts';
 import { amountIssues } from './stored-number.ts';
 import { unnamedDateColumn } from './unnamed-date.ts';
 import { defaultMapping } from './types.ts';
@@ -160,6 +161,14 @@ function askBesideBareNumber(file: SourceFile, mapping: Mapping): Mapping {
   return rival ? { ...mapping, reference: -1 } : mapping;
 }
 
+const withNumbered = (file: SourceFile, mapping: Mapping): Mapping =>
+  mapping.reference >= 0
+    ? mapping
+    : {
+        ...mapping,
+        reference: numberedColumn(file.sheets[mapping.sheet], mapping) ?? -1,
+      };
+
 const withUnnamedDate = (file: SourceFile, mapping: Mapping): Mapping =>
   mapping.date >= 0
     ? mapping
@@ -176,16 +185,19 @@ export function readSheetMapping(
   sheet: number,
   header?: number,
 ): Mapping {
-  return detailsAsNumber(
+  return withNumbered(
     file,
-    preferDocumentNumber(
+    detailsAsNumber(
       file,
-      askBesideBareNumber(
+      preferDocumentNumber(
         file,
-        preferSupplierNumber(
+        askBesideBareNumber(
           file,
-          side,
-          withUnnamedDate(file, inferMapping(file, sheet, header)),
+          preferSupplierNumber(
+            file,
+            side,
+            withUnnamedDate(file, inferMapping(file, sheet, header)),
+          ),
         ),
       ),
     ),
@@ -193,7 +205,7 @@ export function readSheetMapping(
 }
 
 const statementHeadings =
-  /^(?:date transactions details amount payments balance)$/i;
+  /^date transactions details (?:amount payments|debit credit) balance$/i;
 
 /** One statement prints its document numbers under "Details", a name that is a
  * description everywhere else. All six of its headings are needed, and one
@@ -219,8 +231,8 @@ function detailsAsNumber(file: SourceFile, mapping: Mapping): Mapping {
     .filter(
       (row) =>
         row[0]?.trim() &&
-        (row[3]?.trim() || (mapping.mode === 'split' && row[4]?.trim())) &&
-        !/^\*+[^*]+\*+$/.test(row[1]?.trim() ?? ''),
+        /\p{Nd}/u.test(row[3] + (mapping.mode === 'split' ? row[4] : '')) &&
+        !/^\*+[^*]+\*+$|\bbalance\b/i.test(row[1]?.trim() ?? ''),
     );
   return documents.length &&
     documents.every((row) =>

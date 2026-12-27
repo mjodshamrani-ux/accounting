@@ -21,7 +21,7 @@ export type SupplierMainReviewSnapshot = InvoiceOverlapReviewSnapshot & {
   ownedRowKeys: string[];
 };
 export type SupplierWorkbookReview = {
-  checked: boolean; name: string; notes: string; events?: AuditEvent[];
+  checked: boolean; name: string; notes: string; events?: AuditEvent[]; carried?: number;
 };
 const clone = <T>(v: T): T => structuredClone(v);
 const json = (v: unknown) => JSON.stringify(v);
@@ -190,7 +190,7 @@ export class SupplierInvoiceOverlapReview {
     return imported;
   }
   async saveSession(input: SupplierMainReviewInput, options: {
-    review: { name: string; notes: string; checked: boolean }; events: AuditEvent[];
+    review: { name: string; notes: string; checked: boolean; carried?: number }; events: AuditEvent[];
   }): Promise<ArrayBuffer> {
     assertInvoiceReviewDataBudget(options, 4 * 1024 * 1024, 200000);
     const operation = this.#capture(input), ownedOptions = clone(options);

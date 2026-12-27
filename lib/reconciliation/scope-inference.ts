@@ -322,7 +322,12 @@ export function inferScopeSuggestions(
         }
         const label = getLabel(cell);
         if (!label) continue;
-        const next = column + 1;
+        // From right to left the code of the currency stands before its label.
+        const before =
+          label.field === 'currency' &&
+          !cells[column + 1]?.trim() &&
+          normalizedValue('currency', cells[column - 1] ?? '', mapping);
+        const next = before ? column - 1 : column + 1;
         if (
           !cells[next]?.trim() ||
           !trustedCell(sheet, row, next, !!file.pdf) ||

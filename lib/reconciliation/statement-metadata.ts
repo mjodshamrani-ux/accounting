@@ -1,3 +1,4 @@
+import { runningColumns } from './balance-column.ts';
 import {
   amountMarks,
   applyAmountSide,
@@ -5,10 +6,18 @@ import {
   splitAmountSide,
 } from './amount-marks.ts';
 import { currencyDisplayConflict } from './scope-labels.ts';
-import { headingCurrencies, markedCurrency } from './header-labels.ts';
+import {
+  currenciesOfCell,
+  normalizeLabel,
+  statedCurrencies,
+} from './currency-names.ts';
+import { headingCurrencies } from './header-labels.ts';
 import { headerLabels, headerCellIssues } from './header-view.ts';
 import { openingColumn, type OpeningBeside } from './opening-balance.ts';
+import { statedBalances, type StatedBalance } from './stated-balance.ts';
 import {
+  latinDigits,
+  monthNumber,
   parseDate,
   parseMoney,
   safeSum,
@@ -27,7 +36,10 @@ export type BalanceRowReference = {
     | 'literal'
     | 'formula-evaluated'
     | 'mapped-opening'
-    | 'running-opening';
+    | 'running-opening'
+    | 'running-closing'
+    /** Two printed balances that the lines between them lead from and to. */
+    | 'joined';
   formula?: string;
   formulaReferences?: string[];
 };
@@ -35,9 +47,17 @@ export type StatementMetadata = {
   openingBalance: number | null;
   /** Printed under the balance alone, before the lines after it prove it. */
   openingBeside?: OpeningBeside[];
+  /** Balances named in words of the program's own, before the lines prove
+   * them. */
+  named?: StatedBalance[];
   closingBalance: number | null;
   periodStart: string;
   periodEnd: string;
+  /** The range a program was asked for ("From Date", "01/03 - 30/11"). It goes
+   * by posting day, and a line may carry the earlier day of its document: no
+   * line is left out by it. */
+  statedFrom?: string;
+  statedTo?: string;
   supplierStatementAccount: string;
   supplierCode: string;
   companyCode?: string;
@@ -55,61 +75,12 @@ export type StatementMetadata = {
   warnings: string[];
 };
 
-// Full names that belong to one currency only; "riyal" alone does not.
-const currencyNames: [RegExp, string][] = [
-  [/^(?:ر\.س\.?|(?:ال)?ريال (?:ال)?سعودي|saudi (?:arabian )?riyals?)$/i, 'SAR'],
-  [/^(?:(?:ال)?درهم (?:ال)?[إا]ماراتي|uae dirhams?)$/i, 'AED'],
-  [/^(?:(?:ال)?ريال (?:ال)?قطري|qatari riyals?)$/i, 'QAR'],
-  [/^(?:(?:ال)?ريال (?:ال)?عماني|omani rials?)$/i, 'OMR'],
-  [/^(?:(?:ال)?دينار (?:ال)?كويتي|kuwaiti dinars?)$/i, 'KWD'],
-  [/^(?:(?:ال)?دينار (?:ال)?بحريني|bahraini dinars?)$/i, 'BHD'],
-  [/^(?:(?:ال)?جنيه (?:ال)?مصري|egyptian pounds?)$/i, 'EGP'],
-  [/^(?:(?:ال)?دولار (?:ال)?[أا]مريكي|us dollars?)$/i, 'USD'],
-  [/^(?:(?:ال)?يورو|euros?)$/i, 'EUR'],
-];
-// A name that several currencies share says which family, not which one.
-const currencyFamilies: [RegExp, string[]][] = [
-  [/^(?:(?:ال)?ريال(?:ات)?|riyals?|rials?)$/i, ['SAR', 'QAR', 'OMR', 'YER']],
-  [/^(?:(?:ال)?دينار|dinars?)$/i, ['KWD', 'BHD', 'JOD', 'IQD']],
-  [/^(?:(?:ال)?درهم|dirhams?)$/i, ['AED', 'MAD']],
-  [/^(?:(?:ال)?جنيه|pounds?)$/i, ['EGP', 'GBP', 'SDG', 'LBP']],
-  [/^(?:(?:ال)?دولار|dollars?|\$)$/i, ['USD', 'CAD', 'AUD']],
-];
-/** The currencies a stated value can mean. "ريال سعودي (SAR)" says one twice;
- * parts that disagree, or that are not known, mean none. */
-function statedCurrencies(value: string): string[] {
-  const parts = value
-    .split(/[()|/]|\s[-–—]\s/)
-    .map((part) => normalizeLabel(part))
-    .filter(Boolean);
-  const read = (part: string): string[] => {
-    if (/^[a-z]{3}$/.test(part)) return [part.toUpperCase()];
-    const one =
-      currencyNames.find(([name]) => name.test(part))?.[1] ??
-      markedCurrency(part);
-    if (one) return [one];
-    return currencyFamilies.find(([name]) => name.test(part))?.[1] ?? [];
-  };
-  return parts
-    .map(read)
-    .reduce(
-      (all, next) => all.filter((code) => next.includes(code)),
-      parts[0] ? read(parts[0]) : [],
-    );
-}
 const openingLabel =
   /^(?:opening balance|balance b\/f|balance brought forward|الرصيد ال[اإأ]فتتاحي|رصيد [اإأ]فتتاحي|الرصيد السابق|رصيد سابق|رصيد ما قبله|رصيد [أا]ول المدة)\s*[:：]?$/i;
 const closingLabel =
   /^(?:closing (?:ap )?balance|balance c\/f|balance carried forward|الرصيد الختامي|رصيد ختامي)\s*[:：]?$/i;
 const balanceHeader =
   /^(?:running(?: ap)? balance|الرصيد الجاري|الرصيد المتحرك|الرصيد التراكمي)(?:\s*\([a-z]{3}\))?$/i;
-const normalizeLabel = (text: string) =>
-  text
-    .normalize('NFKC')
-    .trim()
-    .replace(/\s+/g, ' ')
-    .replace(/[:：]$/, '')
-    .toLowerCase();
 const labels: Record<string, keyof StatementMetadata | 'period'> = {
   supplier: 'supplierName',
   'supplier name': 'supplierName',
@@ -153,6 +124,13 @@ const labels: Record<string, keyof StatementMetadata | 'period'> = {
   'تاريخ القطع': 'periodEnd',
   'حتى تاريخ': 'periodEnd',
   'نهاية الفترة': 'periodEnd',
+  'from date': 'statedFrom',
+  'date from': 'statedFrom',
+  'من تاريخ': 'statedFrom',
+  'to date': 'statedTo',
+  'date to': 'statedTo',
+  'إلى تاريخ': 'statedTo',
+  'الى تاريخ': 'statedTo',
 };
 const otherLabels =
   /^(?:statement no\.?|supplier vat no\.?|payment terms|prepared date|ledger|erp source)$/i;
@@ -320,8 +298,17 @@ export function extractStatementMetadata(
         .replace(/^(?:from|من)\s+/i, '')
         .split(/\s+(?:to|until|through|إلى|الى|حتى|[-–—])\s+/i);
       try {
-        if (pieces.length !== 2) throw new Error('فترة غير صريحة');
-        const [start, end] = readPeriod(pieces[0], pieces[1]);
+        const [, name, year] =
+          /^([^\d]{3,14}?)[\s,/-]+((?:19|20)\d\d)$/.exec(latinDigits(value)) ?? [];
+        const month = name ? monthNumber(name) : 0;
+        if (pieces.length !== 2 && !month) throw new Error('فترة غير صريحة');
+        const [start, end] = month
+          ? [1, 0].map((first) =>
+              new Date(Date.UTC(+year, month - first, first))
+                .toISOString()
+                .slice(0, 10),
+            )
+          : readPeriod(pieces[0], pieces[1]);
         if (start > end) throw new Error('بداية الفترة بعد نهايتها');
         addText('periodStart', start, source);
         addText('periodEnd', end, source);
@@ -329,6 +316,12 @@ export function extractStatementMetadata(
         blockedFields.add('periodStart');
         blockedFields.add('periodEnd');
         result.warnings.push(`PERIOD_INVALID: ${sheet.name}، صف ${source.row}`);
+      }
+    } else if (field === 'statedFrom' || field === 'statedTo') {
+      try {
+        addText(field, readDate(value), source);
+      } catch {
+        // Which day it is cannot be told: nothing rests on it.
       }
     } else if (field === 'periodEnd') {
       try {
@@ -406,9 +399,30 @@ export function extractStatementMetadata(
       }
       continue;
     }
-    for (let col = 0; col < sheet.rows[row].length; col++) {
-      const text = sheet.rows[row][col].trim();
+    // One cell can hold several labelled fields: "Currency: SAR | Period: …".
+    const pieces = sheet.rows[row].flatMap((value, col) =>
+      value
+        .split(/\s*\|\s*(?=[^|:：]+[:：])/)
+        .map((piece) => ({ text: piece.trim(), col })),
+    );
+    for (const { text, col } of pieces) {
       if (!cellSafe(row, col, { metadata: true, merged: true })) continue;
+      const range =
+        /^(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})\s+[-–—]\s+(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})$/.exec(
+          text,
+        );
+      if (range) {
+        try {
+          const [from, to] = readPeriod(range[1], range[2]);
+          if (from <= to) {
+            addText('statedFrom', from, ref(row, col, text));
+            addText('statedTo', to, ref(row, col, text));
+          }
+        } catch {
+          // As above.
+        }
+        continue;
+      }
       const inline = /^([^:：]+)[:：]\s*(.+)$/.exec(text);
       if (inline && labels[normalizeLabel(inline[1])]) {
         readLabel(inline[1], inline[2], ref(row, col, text));
@@ -416,9 +430,19 @@ export function extractStatementMetadata(
       }
       if (!labels[normalizeLabel(text)]) continue;
       // PDF column cuts can leave empty spacer cells in the report metadata.
-      const next = sheet.rows[row].findIndex(
+      let next = sheet.rows[row].findIndex(
         (value, i) => i > col && value.trim(),
       );
+      // In a sheet that runs from right to left the value stands before its
+      // label: "SAR | العملة:".
+      const isCurrency = (at: number) =>
+        statedCurrencies(sheet.rows[row][at] ?? '').length > 0;
+      if (
+        labels[normalizeLabel(text)] === 'currency' &&
+        !isCurrency(next) &&
+        isCurrency(col - 1)
+      )
+        next = col - 1;
       if (next < 0) continue;
       const value = sheet.rows[row][next].trim();
       if (
@@ -435,7 +459,7 @@ export function extractStatementMetadata(
       (result as unknown as Record<string, unknown>)[field] = [
         ...values.values(),
       ][0];
-    else if (values.size > 1)
+    else if (values.size > 1 && !field.startsWith('stated'))
       result.warnings.push(`METADATA_CONFLICT: ${field}`);
   }
   if (
@@ -572,6 +596,45 @@ export function extractStatementMetadata(
       reference: { ...ref(row, column, original), method: 'literal' },
     };
   };
+  // A balance written around the lines or like one of them, in the program's
+  // own words. What it was is told by the lines, as for one inside the table;
+  // where they do not prove it, it stays unread.
+  const named = (row: number) => {
+    if (!rowSafe(row)) return;
+    for (const stated of statedBalances(
+      sheet,
+      mapping,
+      row + 1,
+      scope.decimals,
+    )) {
+      const { column, value, currencies } = stated;
+      if (
+        currencies.length &&
+        !currencies.includes(scope.currency.toUpperCase())
+      ) {
+        result.warnings.push(
+          `BALANCE_CURRENCY_MISMATCH: ${sheet.name}، صف ${row + 1}: ${currencies.join(' / ')} / ${scope.currency}`,
+        );
+        continue;
+      }
+      if (
+        sheet.rows[row].some(
+          (text, other, cells) =>
+            text.trim() &&
+            // Its figure was checked as an amount where it stands alone.
+            (other !== column ||
+              !cells.some((x, n) => n !== column && x.trim())) &&
+            !cellSafe(row, other, { merged: true }),
+        )
+      )
+        continue;
+      (result.named ??= []).push({
+        ...stated,
+        value: stated.own ? value * mapping.multiplier || 0 : value,
+      });
+    }
+  };
+  for (let row = 0; row < mapping.header; row++) named(row);
   const marks = amountMarks(sheet, mapping);
   // A balance written in the amount column follows the sign the accountant
   // gave that column; otherwise the movements turn and the balance does not.
@@ -593,11 +656,33 @@ export function extractStatementMetadata(
           : undefined;
     if (!kind) {
       leading = false;
+      named(row);
+      continue;
+    }
+    // Its figure can stand under any heading: then the lines have to say it.
+    if (
+      kind === 'opening' &&
+      cells.filter((value) => value.trim()).length === 2 &&
+      ![mapping.amount, mapping.debit, mapping.credit].some(
+        (column) => cells[column]?.trim(),
+      ) &&
+      openingColumn(sheet, mapping, row + 1) === undefined &&
+      !headers.some(
+        (header, column) =>
+          cells[column]?.trim() && balanceHeader.test(normalizeLabel(header)),
+      )
+    ) {
+      named(row);
       continue;
     }
     const currencies = cells
       .map((value) => value.trim())
-      .filter((value) => /^[A-Z]{3}$/i.test(value))
+      .filter(
+        (value, column) =>
+          /^[A-Z]{3}$/i.test(value) &&
+          // "OPN" is the number of the line, "SYS" a user.
+          currenciesOfCell(headers[column] ?? '', value).length > 0,
+      )
       .map((value) => value.toUpperCase());
     if (
       currencies.some((currency) => currency !== scope.currency.toUpperCase())
@@ -661,13 +746,32 @@ export function extractStatementMetadata(
           });
         } else balances.opening.push(follow(amount(row, mapping.amount)));
       } else {
-        const candidates = cells.flatMap((value, col) =>
+        const filled = cells.flatMap((value, col) =>
           value.trim() &&
           !closingLabel.test(normalizeLabel(value)) &&
           !/^[A-Z]{3}$/.test(value.trim())
             ? [col]
             : [],
         );
+        // Many programs print the totals of the lines on the closing row too:
+        // the balance is the one under the running balance.
+        const running = runningColumns(sheet, mapping, headers);
+        const sums = [mapping.amount, mapping.debit, mapping.credit];
+        const candidates =
+          filled.length > 1 &&
+          running.length === 1 &&
+          filled.includes(running[0]) &&
+          filled.every((col) => col === running[0] || sums.includes(col))
+            ? running
+            : filled;
+        // Its side or its currency is written with it: the lines have to say it.
+        if (
+          candidates.some((col) => /\p{L}/u.test(cells[col])) &&
+          statedBalances(sheet, mapping, row + 1, scope.decimals).length
+        ) {
+          named(row);
+          continue;
+        }
         if (candidates.length !== 1)
           throw new Error('أكثر من قيمة محتملة في صف الإقفال');
         // A complete closing amount remains intact when only its label crosses a table divider.

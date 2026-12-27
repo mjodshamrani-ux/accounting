@@ -61,13 +61,20 @@ void test('a balance brought forward is read where it is printed, not as zero', 
     ...lines(6000, 3000),
   ]);
   assert.equal(stated.opening, 5000);
-  const alone = await balances([
-    sides,
-    ['', '', 'رصيد افتتاحي', 5000, '', 5000],
-    ...lines(6500, 3500),
-    ['', '', 'رصيد سابق', '', '', 3500],
-  ]);
-  assert.deepEqual([alone.opening, alone.warnings], [5000, '']);
+  const alone = (first: number, last: number) =>
+    balances([
+      sides,
+      ['', '', 'رصيد افتتاحي', 5000, '', 5000],
+      ...lines(first, last),
+      ['', '', 'رصيد سابق', '', '', last],
+    ]);
+  const kept = await alone(6000, 3000);
+  assert.deepEqual([kept.opening, kept.warnings], [5000, '']);
+  // The balances of the lines begin from 5,500: 5,000 is not where they start,
+  // and the balance under them does not take its place either.
+  const other = await alone(6500, 3500);
+  assert.equal(other.opening, null);
+  assert.match(other.warnings, unproven);
   // Nothing printed anywhere is nothing.
   const none = await balances([
     sides,

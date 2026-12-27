@@ -2084,7 +2084,12 @@ void test('supplier: the evidence stays byte for byte, the balances as the workp
         const word =
           t.status[
             c.classification === 'AMOUNT_VARIANCE'
-              ? 'amountVariance'
+              ? // One difference of 0.2% and one of 0.5% at most, else large.
+                Math.abs(c.variance) * 1000 <= Math.abs(c.supplierTotal) * 2
+                ? 'nearDifference'
+                : Math.abs(c.variance) * 1000 <= Math.abs(c.supplierTotal) * 5
+                  ? 'smallDifference'
+                  : 'largeDifference'
               : c.classification === 'PAYMENT_CANDIDATE'
                 ? 'paymentCandidate'
                 : c.status === 'Rejected'

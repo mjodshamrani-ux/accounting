@@ -47,6 +47,7 @@ import {
   safeReferenceEnvelope,
   sourceRowsForScope,
 } from './localized-read-errors.ts';
+import { statedBalances } from './stated-balance.ts';
 import { provenNonMovements } from './non-movement.ts';
 import { changedHeading, keepsHeading } from './changed-heading.ts';
 import { runsOverOthers } from './balance-column.ts';
@@ -59,6 +60,12 @@ import { summaryLabel } from './row-labels.ts';
 import { amountIssues } from './stored-number.ts';
 import { acceptedAsShown } from './accepted-difference.ts';
 import { SAME_NUMBER_RULE } from './same-number.ts';
+import {
+  PRINTED_DOCUMENT_MATCH_RULE,
+  printedDocumentPairs,
+  printedNumberStandsAlone,
+  underPrintedNumber,
+} from './printed-document.ts';
 export { summaryLabel } from './row-labels.ts';
 import {
   certifiedDocumentPairs,
@@ -70,7 +77,11 @@ import {
   identityConflicts,
 } from './cases.ts';
 import { extractStatementMetadata } from './statement-metadata.ts';
-import { stateOpening } from './opening-balance.ts';
+import {
+  stateClosing,
+  stateOpening,
+  statesNoBalance,
+} from './opening-balance.ts';
 import { headerMatches, headingCurrencies, normalizeHeaderLabel } from './header-labels.ts';
 import {
   enforceDeclaredReport,
@@ -192,7 +203,7 @@ const monthNames = [
   /^(?:nov(?:ember)?|نوفمبر|تشرين الثاني)$/i,
   /^(?:dec(?:ember)?|ديسمبر|كانون ال[أا]ول)$/i,
 ];
-const monthNumber = (name: string) =>
+export const monthNumber = (name: string) =>
   monthNames.findIndex((month) => month.test(name.trim())) + 1;
 export function parseDate(
   value: string,
@@ -228,7 +239,7 @@ export function parseDate(
   } else {
     const p = s.split(/[/.-]/);
     if (p.length !== 3 || p.some((x) => !/^\d+$/.test(x)))
-      throw new Error('التاريخ غير صالح. حدد ترتيب اليوم والشهر والسنة.');
+      throw new Error(unreadableDate);
     if (format === 'ymd') [y, m, d] = p.map(Number);
     else if (format === 'dmy') [d, m, y] = p.map(Number);
     else [m, d, y] = p.map(Number);
@@ -716,6 +727,23 @@ export function structuralSummaryLabel(
     try {
       parseDate(date, mapping.dateFormat);
       return openingText(opening.value);
+    } catch {
+      return;
+    }
+  // A balance under its full name with its figure beside it, and nothing else
+  // on the line: no column they stand in makes a document of it.
+  if (
+    cells.length === 2 &&
+    balanceIdentityLabel.test(openingText(first.value)) &&
+    /\d/.test(latinDigits(cells[1].value))
+  )
+    try {
+      parseMoney(
+        splitAmountSide(cells[1].value).text,
+        mapping.numberFormat,
+        3,
+      );
+      return first.value;
     } catch {
       return;
     }
@@ -1279,6 +1307,12 @@ export function normalizeSource(
   const headerRow = headerLabels(sheet, mapping.header);
   // Astra 0.4.6: the amount-basis column keeps a movement amount from being read
   // as an original or remaining balance that the report type does not support.
+  const assignments = headerRow.flatMap((value, index) =>
+    headerMatches(/^(?:assignment(?: (?:no|number))?|(?:رقم )?التخصيص)$/i, value)
+      ? [index]
+      : [],
+  );
+  const assigned = assignments.length === 1 ? assignments[0] : -1;
   const amountBasisColumns = headerRow.flatMap((value, index) =>
     headerMatches(
       /^(?:amount basis|value basis|أساس المبلغ|اساس المبلغ)$/i,
@@ -1433,7 +1467,11 @@ export function normalizeSource(
         });
         continue;
       }
-      const proof = nonMovements.get(rn);
+      // A line in another currency is none of this statement's, balance or not.
+      const proof =
+        [scope.currency.toUpperCase(), ''].includes(
+          get(row, mapping.currencyColumn).toUpperCase(),
+        ) && nonMovements.get(rn);
       if (proof) {
         result.excluded.push({
           row: rn,
@@ -1616,7 +1654,7 @@ export function normalizeSource(
       else {
         const debit = splitAmountCell(get(row, mapping.debit));
         const credit = splitAmountCell(get(row, mapping.credit));
-        if (!debit && !credit) throw new Error('المدين والدائن فارغان');
+        if (!debit && !credit) throw new Error(bothEmpty);
         const d = debit ? readAmount(mapping.debit, debit) : 0;
         const c = credit ? readAmount(mapping.credit, credit) : 0;
         const proven = d < 0 || c < 0 ? negatives().get(rn) : undefined;
@@ -1626,7 +1664,7 @@ export function normalizeSource(
           );
         if (d !== 0 && c !== 0)
           throw new Error(
-            'يحتوي الصف نفسه مبلغًا غير صفري في كل من المدين والدائن',
+            bothFilled,
           );
         amount = proven ? Math.sign(proven) * Math.abs(d + c) : d - c;
       }
@@ -1645,6 +1683,11 @@ export function normalizeSource(
         amountMinor: amount,
         currency: scope.currency,
         ...references,
+        ...(assigned >= 0 &&
+        get(row, assigned) &&
+        !sheet.cellIssues?.[`${rn}:${assigned + 1}`]?.length
+          ? { assignment: get(row, assigned) }
+          : {}),
         originalAmount: original,
         ...(sheet.rowPages ? { sourcePage: sheet.rowPages[String(rn)] } : {}),
       });
@@ -1655,9 +1698,18 @@ export function normalizeSource(
       const isolation = references
         ? safeReferenceEnvelope(sheet, mapping, row, rn, references)
         : undefined;
+      const { message } = error as Error;
       result.errors.push({
         row: rn,
-        message: (error as Error).message,
+        // It has no day or no amount because it is no movement: say what it is
+        // instead.
+        message:
+          [unreadableDate, bothEmpty, bothFilled].includes(message) &&
+          statedBalances(sheet, mapping, rn, scope.decimals).length
+            ? 'سطر رصيد لا توصل إليه الحركات المقروءة، فلم يُقرأ. راجع الحركات قبله، ثم استبعده إن كان رصيدًا.'
+            : message === unreadableDate && headsAnotherTable(row, mapping)
+              ? 'هذا الصف عنوان جدول آخر تحت الكشف. لا يُستبعد ما بعده تلقائيًا، فراجع كل صف تحته واستبعد ما ليس من حركات الكشف.'
+              : message,
         ...(sheet.rowPages?.[String(rn)]
           ? { sourcePage: sheet.rowPages[String(rn)] }
           : {}),
@@ -1678,6 +1730,7 @@ export function normalizeSource(
       scope.decimals,
     ));
     stateOpening(sheet, mapping, result, scope.decimals);
+    stateClosing(sheet, mapping, result, scope.decimals);
   }
   // A statement does not print lines from before the period it states: a year
   // typed wrong makes one. It is left out, and the accountant is told.
@@ -1743,6 +1796,10 @@ export function normalizeSource(
   const hasData =
     (result.transactions.length > 0 || explicitEmptyPeriod) &&
     result.errors.length === 0;
+  // The equation holds on every line of such a statement, or from the first
+  // balance to the last; that its period is not written keeps it out of a
+  // balance comparison, not out of the equation.
+  const bothPrinted = !mapping.opening.trim() && !mapping.closing.trim();
   const arithmeticValid =
     hasData &&
     periodEvidenceValid &&
@@ -1755,7 +1812,7 @@ export function normalizeSource(
     result.closing !== null &&
     (mapping.reportType === 'open-items'
       ? result.total === result.closing
-      : !!start &&
+      : (!!start || bothPrinted) &&
         result.opening !== null &&
         safeSum([result.opening, result.total]) === result.closing);
   result.balanceArithmeticStatus =
@@ -1774,6 +1831,7 @@ export function normalizeSource(
     : 'PERIOD_COVERAGE_UNCONFIRMED';
   result.balanceValid =
     arithmeticValid &&
+    (mapping.reportType === 'open-items' || !!start) &&
     scope.coverageConfirmed &&
     !unverifiedExclusions(result).length;
   if (file.visual) {
@@ -1789,7 +1847,7 @@ export function normalizeSource(
     const expected =
       mapping.reportType === 'open-items'
         ? result.total
-        : result.opening !== null && start
+        : result.opening !== null && (start || bothPrinted)
           ? safeSum([result.opening, result.total])
           : null;
     if (expected !== null && expected !== result.closing)
@@ -2067,6 +2125,52 @@ export function compare(
     usedA.add(s.id);
     usedB.add(l.id);
   }
+  // One full document number, written differently by the two programs
+  // ("RTV-RFND/2026/70012" and "RFND/2026/70012 (a note)"). It is matched on
+  // the terms of the first loop: one row in each book, one signed amount, the
+  // allowed days and no conflict. Any amount but the same stays for review.
+  const standsAlone = printedNumberStandsAlone(supplier, ledger);
+  for (const { number, supplier: s, ledger: l } of printedDocumentPairs(
+    supplier.transactions,
+    ledger.transactions,
+  )) {
+    const days = Math.abs(Date.parse(s.date) - Date.parse(l.date)) / 86400000;
+    if (
+      s.reference.trim() === l.reference.trim() ||
+      s.amount === 0 ||
+      s.amount !== l.amount ||
+      !(days <= scope.dateWindow) ||
+      usedA.has(s.id) ||
+      usedB.has(l.id) ||
+      rejectedSet.has(`${s.id}|${l.id}`) ||
+      s.referenceEvidenceIssues?.length ||
+      l.referenceEvidenceIssues?.length ||
+      refA.get(s.normalizedReference)?.length !== 1 ||
+      refB.get(l.normalizedReference)?.length !== 1 ||
+      refA.get(l.normalizedReference)?.some((t) => t !== s) ||
+      refB.get(s.normalizedReference)?.some((t) => t !== l) ||
+      !standsAlone(number) ||
+      !readErrors.canMatch([s, l]) ||
+      automaticConflicts(underPrintedNumber(s), underPrintedNumber(l)).length
+    )
+      continue;
+    matches.push({
+      supplierId: s.id,
+      ledgerId: l.id,
+      kind: 'auto',
+      reason: `رقم المستند ${number} واحد في الطرفين وإن اختلفت كتابته: ${s.reference} / ${l.reference}. لا يحمله صف آخر في أي طرف. المبلغ وإشارته متطابقان، وفرق التاريخ ${days} يوم.`,
+      evidence: {
+        rule: PRINTED_DOCUMENT_MATCH_RULE,
+        supplierRow: s.row,
+        ledgerRow: l.row,
+        amount: s.amount,
+        dateGap: days,
+        reference: s.reference,
+      },
+    });
+    usedA.add(s.id);
+    usedB.add(l.id);
+  }
   // One source on both sides: the same file (by content, whatever its name),
   // the same sheet, and rows read by both. The comparison stays available as
   // a diagnostic, but nothing in it is approved.
@@ -2210,7 +2314,7 @@ export function compare(
         (source.balanceValid
           ? 'BALANCE_ARITHMETIC_VERIFIED'
           : 'BALANCE_ROW_NOT_FOUND'),
-      message: `${label}: ${arithmeticVerified(source) ? 'معادلة الرصيد متحققة من الرصيد الافتتاحي والحركات والرصيد الختامي.' : source.closing === null ? 'لم يُستخرج رصيد كافٍ لاختبار المعادلة.' : 'لم تتحقق معادلة الرصيد. راجع المصدر وإشارات المبالغ والفترة.'}`,
+      message: `${label}: ${arithmeticVerified(source) ? 'معادلة الرصيد متحققة من الرصيد الافتتاحي والحركات والرصيد الختامي.' : source.closing === null ? (statesNoBalance(source) ? 'لا يذكر هذا الملف رصيدًا افتتاحيًا أو ختاميًا، فلا معادلة رصيد تُختبر. مطابقة الحركات لا تتأثر بذلك.' : 'لم يُستخرج رصيد كافٍ لاختبار المعادلة.') : 'لم تتحقق معادلة الرصيد. راجع المصدر وإشارات المبالغ والفترة.'}`,
       transactionIds: [],
     });
     if (source.metadata?.periodStart && source.metadata?.periodEnd)
@@ -2298,6 +2402,7 @@ export function compare(
   }
   return {
     cases,
+    numbering: caseResult.numbering,
     caseCounts: caseResult.caseCounts,
     diagnostics,
     supplier,
@@ -2313,3 +2418,21 @@ export function compare(
     bridge,
   };
 }
+
+/** Words and no figure in the day, in every amount and in two more places: the
+ * heading of a table of its own, such as the ages of what is owed. */
+function headsAnotherTable(row: readonly string[], mapping: Mapping): boolean {
+  const named = (column: number) => /^[^\d٠-٩]*\p{L}{2}[^\d٠-٩]*$/u.test(row[column] ?? '');
+  const amounts =
+    mapping.mode === 'signed'
+      ? [mapping.amount]
+      : [mapping.debit, mapping.credit];
+  return (
+    [mapping.date, ...amounts].every(named) &&
+    row.filter((value) => value.trim()).length > amounts.length + 2
+  );
+}
+const unreadableDate =
+  'التاريخ غير صالح. حدد ترتيب اليوم والشهر والسنة.';
+const bothEmpty = 'المدين والدائن فارغان';
+const bothFilled = 'يحتوي الصف نفسه مبلغًا غير صفري في كل من المدين والدائن';

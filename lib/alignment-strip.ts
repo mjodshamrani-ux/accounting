@@ -1,3 +1,4 @@
+import type { Settlement } from './reconciliation/settlement.ts';
 import type { AllocationResult } from './reconciliation/allocation.ts';
 import type { ArResult } from './reconciliation/ar.ts';
 import type { BankResult } from './reconciliation/bank.ts';
@@ -127,7 +128,9 @@ function figures(
  * decision of its own (docs/audits/UX-4-ALIGNMENT-STRIP.ar.md). */
 export function supplierStrip(
   result: Pick<Comparison, 'caseCounts' | 'bridge'>,
+  settlement?: Pick<Settlement, 'gap'>,
 ): AlignmentStrip {
+  const gap = result.bridge?.delta ?? settlement?.gap;
   return {
     totals: null,
     agreed: {
@@ -142,15 +145,12 @@ export function supplierStrip(
       reason: null,
       alone: result.caseCounts.unmatchedCases,
     },
-    gap: result.bridge
-      ? figures([
-          {
-            name: 'closing',
-            between: 'supplier-ledger',
-            minor: result.bridge.delta,
-          },
-        ])
-      : { kind: 'not-computed' },
+    gap:
+      gap === undefined
+        ? { kind: 'not-computed' }
+        : figures([
+            { name: 'closing', between: 'supplier-ledger', minor: gap },
+          ]),
   };
 }
 

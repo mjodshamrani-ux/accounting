@@ -42,6 +42,7 @@ import { reconcileSupplierStatement } from './supplier-verified.ts';
 // Kept for existing importers; the proof itself lives with the source boundary.
 export { verifyDirectionEvidence } from './source-preparation.ts';
 import { addCaseWorksheets, parsedSourceLink } from './case-workbook.ts';
+import { settlementOf } from './settlement.ts';
 import { sourceReadingIssues } from './reading-issues.ts';
 // Admit only formats whose visible numeric meaning is understood. Native values
 // stay exact; unsupported display semantics require source review, never guessing.
@@ -885,6 +886,7 @@ export async function exportWorkbook(
     name: string;
     notes: string;
     events?: AuditEvent[];
+    carried?: number;
   },
   observeStage?: (stage: string, milliseconds: number) => void,
 ): Promise<ArrayBuffer> {
@@ -1307,6 +1309,21 @@ export async function exportWorkbook(
       ]),
     ],
   );
+  // What the overall difference rests on beside the rows themselves: it can be
+  // worked out again from these, the two transaction sheets and the decisions.
+  const settlement = settlementOf(result, review);
+  const overall: [string, string][] = settlement
+    ? [
+        [
+          'Overall difference basis',
+          JSON.stringify({
+            balanceFromLines: settlement.summed,
+            openSinceLastPeriod: settlement.carried,
+            returnsCounted: settlement.rows.returns.map((t) => t.id),
+          }),
+        ],
+      ]
+    : [];
   add(
     'Run Settings',
     ['الحقل', 'القيمة'],
@@ -1323,6 +1340,7 @@ export async function exportWorkbook(
       ['Candidate links (not approvals)', JSON.stringify(result.suggestions)],
       ['Supplier filename', files[0].name],
       ['Ledger filename', files[1].name],
+      ...overall,
       ...verifiedFiles.flatMap((file, i) =>
         file.sheets
           .filter((sheet) => sheet.unread)

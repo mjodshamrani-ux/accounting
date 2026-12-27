@@ -952,6 +952,14 @@ export const en: Messages = {
       amount: 'Difference',
       supplierHigher: 'The supplier balance is higher by this difference.',
       ledgerHigher: 'Your ledger balance is higher by this difference.',
+      level: {
+        near: (percent: string, limit: string) =>
+          `Nearly equal: the difference is ${percent} of the supplier amount, and this level ends at ${limit}. It may be acceptable to you.`,
+        small: (percent: string, limit: string) =>
+          `Small difference: ${percent} of the supplier amount, and this level ends at ${limit}. Check its cause before you accept it.`,
+        large: (percent: string, limit: string) =>
+          `Large difference: ${percent} of the supplier amount, above ${limit}. Look for a return, a discount or a missing document before you accept it.`,
+      },
       accept: 'Accept with the difference',
       leave: 'Leave it open',
       withdraw: 'Withdraw the acceptance',
@@ -1704,13 +1712,24 @@ export const en: Messages = {
         auto: 'Automatic match',
         manual: 'Manual confirmation',
         acceptedDifference: 'Accepted with a difference',
-        amountVariance: 'Amount difference',
+        nearDifference: 'Nearly equal',
+        smallDifference: 'Small difference',
+        largeDifference: 'Large difference',
         paymentCandidate: 'Suggested group for matching',
         rejected: 'Rejected suggestion',
         needsReview: 'Needs Review',
+        beforeOther: 'Before the other statement',
         unmatched: 'Unmatched',
       },
       caseDetails: 'Case details',
+      afterReturns: (difference: string, percent: string) =>
+        `With its returns counted: ${difference} (${percent})`,
+      earlier: (n: number) =>
+        `${n} of these are dated before the other statement begins and may be part of its opening balance.`,
+      levels:
+        'Differences by their share of the supplier amount. Each document is your decision.',
+      levelCount: (n: number, total: string) =>
+        `${n} · differences total ${total}`,
       reviewedStillOpen: 'Reviewed, still unmatched',
       leftOpen: 'Left open by the accountant',
       objected: 'Objected to',

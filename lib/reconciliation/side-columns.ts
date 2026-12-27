@@ -2,6 +2,7 @@ import { splitAmountCurrency, splitAmountSide } from './amount-marks.ts';
 import { balanceColumns, figure } from './balance-column.ts';
 import { namesField, statesDay } from './header-abbreviations.ts';
 import { plainArabic } from './header-labels.ts';
+import { balanceKind } from './stated-balance.ts';
 import type { SheetData } from './types.ts';
 
 // "Amount (USD) | Debit (SAR) | Credit (SAR)": beside two columns that part
@@ -42,6 +43,11 @@ const foreignAmount =
   /عمل[ةه]|[أا]جنبي|(?<!\p{L})(?:foreign|fc|currency|usd|eur|gbp|aed)(?!\p{L})/iu;
 type Sheet = Pick<SheetData, 'rows' | 'numericCells'>;
 type Read = (row: number, column: number) => number | undefined;
+/** A line with a day of its own. The closing balance can have one too, beside
+ * the totals of the lines: it moves nothing. */
+const isLine = (row: readonly string[]) =>
+  statesDay(row) &&
+  !row.some((value) => balanceKind(value)?.kind === 'closing');
 /** The figure in each cell, in hundredths, below nothing where one is owed. */
 export const printedFigures =
   (sheet: Sheet): Read =>
@@ -90,7 +96,7 @@ function steps(
     for (const i of order) {
       const to = read(i, balance);
       const own = moved(i);
-      const dated = statesDay(sheet.rows[i]);
+      const dated = isLine(sheet.rows[i]);
       if (to === undefined) {
         if (dated) waiting += own;
         continue;
@@ -136,7 +142,7 @@ export function movedBy(
   const balances = balanceColumns(names, []);
   if (!balances.length) return;
   const lines = sheet.rows.flatMap((row, i) =>
-    i > header && statesDay(row) ? [i] : [],
+    i > header && isLine(row) ? [i] : [],
   );
   const figures = names.flatMap((_, n) =>
     !balances.includes(n) && lines.some((i) => at(i, n)) ? [n] : [],

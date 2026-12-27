@@ -135,7 +135,7 @@ void test('a dated closing balance is set aside only when it equals every line b
   // Debit less credit, as this report is mapped.
   assert.equal(good.result.total, -30050);
   assert.ok(good.result.excluded.some((e) => e.row === 5));
-  // A dated opening balance stays visible as a line of its own.
+  // With a dated opening balance the two are proven by each other.
   const opened = read([
     H,
     ['2026-08-01', '', 'Opening balance', '', '1000.00'],
@@ -143,8 +143,12 @@ void test('a dated closing balance is set aside only when it equals every line b
     B,
     line({ 4: '1,350.50' }),
   ]);
-  assert.deepEqual([...opened.proven.keys()], [5]);
-  assert.equal(opened.result.transactions.length, 3);
+  assert.deepEqual(new Set(opened.proven.keys()), new Set([2, 5]));
+  assert.equal(opened.result.transactions.length, 2);
+  assert.deepEqual(
+    [opened.result.opening, opened.result.closing],
+    [-100000, -135050],
+  );
   const kept: [string, string[][]][] = [
     ['one halala away', [H, A, B, C, line({ 4: '300.51' })]],
     ['a reference', [H, A, B, C, line({ 1: 'INV-9' })]],

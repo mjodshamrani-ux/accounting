@@ -17,8 +17,31 @@ import {
 } from './printed-document.ts';
 import { ACCEPTED_DIFFERENCE_RULE } from './accepted-difference.ts';
 import { SAME_NUMBER_RULE, sameDocumentNumber } from './same-number.ts';
+import { differencePercent } from './difference-level.ts';
+import {
+  learnedPairs,
+  learnNumbering,
+  LEARNED_NUMBER_RULE,
+  UNRELATED_NUMBERS_RULE,
+  oneNumber,
+  unrelatedNumbers,
+  type LearnedNumbering,
+} from './learned-numbering.ts';
+import {
+  EQUAL_PAYMENT_RULE,
+  NEAR_NUMBER_RULE,
+  beforeTheOther,
+  equalPayments,
+  namedReturns,
+  nearNumbers,
+  SHORT_NUMBER_RULE,
+  shortNumbers,
+} from './lone-rows.ts';
 import { REVIEWED_INVOICE_AGGREGATE_RULE } from './types.ts';
-import { resolveSupplierAggregateAuthority, type SupplierAggregateAuthority } from './invoice-overlap-review.ts';
+import {
+  resolveSupplierAggregateAuthority,
+  type SupplierAggregateAuthority,
+} from './invoice-overlap-review.ts';
 import type {
   CaseCounts,
   Match,
@@ -213,6 +236,21 @@ function identifier(
   return `CASE-${hash.toString(16).padStart(8, '0').toUpperCase()}`;
 }
 
+/** What the relation says of these two numbers, in words. */
+function learnedSentence(
+  { relation }: LearnedNumbering,
+  s: Transaction,
+  l: Transaction,
+): string {
+  if (relation.kind === 'same')
+    return `المرجعان ${s.reference} / ${l.reference} يحملان الرقم نفسه بكتابتين مختلفتين، ولا يحمله مستند آخر من النوع نفسه في أي طرف.`;
+  if (relation.kind === 'shift')
+    return `الفرق بين رقمي المرجعين ${s.reference} / ${l.reference} هو ${Math.abs(relation.by)}، وهو الفرق الثابت بين ترقيم الطرفين.`;
+  return relation.of === 'supplier'
+    ? `مرجع الدفتر ${l.reference} يحمل آخر ${relation.digits} خانات من رقم المورد ${s.reference}، ولا ينتهي بها مستند آخر من النوع نفسه.`
+    : `مرجع المورد ${s.reference} يحمل آخر ${relation.digits} خانات من رقم الدفتر ${l.reference}، ولا ينتهي بها مستند آخر من النوع نفسه.`;
+}
+
 export function buildReconciliationCases(
   supplier: SourceResult,
   ledger: SourceResult,
@@ -224,8 +262,17 @@ export function buildReconciliationCases(
   aggregateAuthority?: SupplierAggregateAuthority,
   decisions: Decision[] = [],
 ) {
-  const reviewedAggregates = aggregateAuthority === undefined ? [] :
-    resolveSupplierAggregateAuthority(aggregateAuthority, supplier, ledger, scope, decisions, rejectedPairs);
+  const reviewedAggregates =
+    aggregateAuthority === undefined
+      ? []
+      : resolveSupplierAggregateAuthority(
+          aggregateAuthority,
+          supplier,
+          ledger,
+          scope,
+          decisions,
+          rejectedPairs,
+        );
   const cases: ReconciliationCase[] = [],
     used = new Set<string>(),
     caseIds = new Set<string>();
@@ -314,21 +361,47 @@ export function buildReconciliationCases(
   for (const proof of reviewedAggregates) {
     const a = proof.supplierIds.map((id) => byId.get(id));
     const b = proof.ledgerIds.map((id) => byId.get(id));
-    if (!a.length || !b.length || a.some((t) => t?.side !== 'supplier') ||
+    if (
+      !a.length ||
+      !b.length ||
+      a.some((t) => t?.side !== 'supplier') ||
       b.some((t) => t?.side !== 'ledger') ||
-      new Set([...proof.supplierIds, ...proof.ledgerIds]).size !== a.length + b.length ||
+      new Set([...proof.supplierIds, ...proof.ledgerIds]).size !==
+        a.length + b.length ||
       safeSum(a.map((t) => t!.amount)) !== proof.totalMinor ||
       safeSum(b.map((t) => t!.amount)) !== proof.totalMinor ||
-      !Number.isSafeInteger(proof.totalMinor) || proof.totalMinor <= 0 ||
-      proof.relation !== 'group-equivalence' || proof.pairwiseAllocation !== false ||
-      exactMatches.some((m) => proof.supplierIds.includes(m.supplierId) || proof.ledgerIds.includes(m.ledgerId)))
-      throw new Error('Reviewed aggregate membership conflicts with main row ownership.');
-    const supplierMembers = a as Transaction[], ledgerMembers = b as Transaction[];
-    const c = add(a.length === 1 ? (b.length === 1 ? 'EXACT_1_TO_1' : 'EXACT_1_TO_MANY') :
-      b.length === 1 ? 'EXACT_MANY_TO_1' : 'EXACT_MANY_TO_MANY', 'Matched',
-      supplierMembers, ledgerMembers, REVIEWED_INVOICE_AGGREGATE_RULE,
-      ['اعتماد بشري كامل لمكوّن الفواتير يثبت تكافؤ المجموعة؛ لا توزيع زوجي للمبالغ.',
-        `المراجع: ${proof.reviewerLabel}؛ ${proof.rationale}`]);
+      !Number.isSafeInteger(proof.totalMinor) ||
+      proof.totalMinor <= 0 ||
+      proof.relation !== 'group-equivalence' ||
+      proof.pairwiseAllocation !== false ||
+      exactMatches.some(
+        (m) =>
+          proof.supplierIds.includes(m.supplierId) ||
+          proof.ledgerIds.includes(m.ledgerId),
+      )
+    )
+      throw new Error(
+        'Reviewed aggregate membership conflicts with main row ownership.',
+      );
+    const supplierMembers = a as Transaction[],
+      ledgerMembers = b as Transaction[];
+    const c = add(
+      a.length === 1
+        ? b.length === 1
+          ? 'EXACT_1_TO_1'
+          : 'EXACT_1_TO_MANY'
+        : b.length === 1
+          ? 'EXACT_MANY_TO_1'
+          : 'EXACT_MANY_TO_MANY',
+      'Matched',
+      supplierMembers,
+      ledgerMembers,
+      REVIEWED_INVOICE_AGGREGATE_RULE,
+      [
+        'اعتماد بشري كامل لمكوّن الفواتير يثبت تكافؤ المجموعة؛ لا توزيع زوجي للمبالغ.',
+        `المراجع: ${proof.reviewerLabel}؛ ${proof.rationale}`,
+      ],
+    );
     c.reviewedAggregate = structuredClone(proof);
     c.reviewerDecision = 'Accepted';
     c.reviewerReason = proof.rationale;
@@ -351,8 +424,8 @@ export function buildReconciliationCases(
       m.accepted
         ? ACCEPTED_DIFFERENCE_RULE
         : m.kind === 'manual'
-        ? 'MANUAL_REVIEW'
-        : (m.evidence?.rule ?? 'EXACT_REFERENCE_SIGNED_AMOUNT_UNIQUE_V2'),
+          ? 'MANUAL_REVIEW'
+          : (m.evidence?.rule ?? 'EXACT_REFERENCE_SIGNED_AMOUNT_UNIQUE_V2'),
       [m.reason],
       m,
     );
@@ -797,8 +870,7 @@ export function buildReconciliationCases(
           t.referenceEvidenceIssues?.length ||
           !compatible(single, t, scope),
       ) ||
-      (Math.max(...dates) - Math.min(...dates)) / 86400000 >
-        scope.dateWindow ||
+      (Math.max(...dates) - Math.min(...dates)) / 86400000 > scope.dateWindow ||
       !readErrors.canMatch([single, ...group]) ||
       safeSum(group.map((t) => t.amount)) !== single.amount
     )
@@ -1087,6 +1159,161 @@ export function buildReconciliationCases(
       ],
     );
   }
+  // A way of numbering no rule knows, learned from these two books and the
+  // pairs the accountant linked. It is only a reason to look: what it was
+  // learned from is written beside each pair, and nothing is approved by it.
+  const numbering = learnNumbering(
+    supplier.transactions,
+    ledger.transactions,
+    exactMatches
+      .filter((m) => m.kind === 'manual')
+      .map((m) => [byId.get(m.supplierId)!, byId.get(m.ledgerId)!] as const),
+    (s, l) => rejectedGroup([s], [l]),
+  );
+  for (const {
+    supplier: s,
+    ledger: l,
+    days,
+    numbering: learned,
+    otherForm,
+  } of learnedPairs(
+    supplier.transactions,
+    ledger.transactions,
+    numbering,
+    (t) => !used.has(t.id),
+  )) {
+    if (
+      !readErrors.canMatch([s, l]) ||
+      identityConflicts(s, l).length ||
+      rejectedGroup([s], [l])
+    )
+      continue;
+    const c = add(
+      s.amount === l.amount ? 'AMBIGUOUS_CANDIDATE' : 'AMOUNT_VARIANCE',
+      'Needs Review',
+      [s],
+      [l],
+      LEARNED_NUMBER_RULE,
+      [
+        otherForm
+          ? `مرجع الدفتر ${l.reference} مكتوب بشكل يخالف بقية المراجع، لكنه يحمل الرقم المتوقع لمرجع المورد ${s.reference}، والمبلغ واحد.`
+          : learnedSentence(learned, s, l),
+        `ظهرت هذه العلاقة في ${learned.proof.length} من ${learned.judged} مستندًا قورن ترقيمها في الطرفين، مثل ${byId.get(learned.proof[0].supplierId)!.reference} / ${byId.get(learned.proof[0].ledgerId)!.reference}. تعلمها المحرك من ملفيك ولم يعتمد بها شيئًا؛ أكّد الربط أو ارفضه. فرق التاريخ ${days} يوم.`,
+        ...(s.amount === l.amount
+          ? []
+          : [
+              `فرق المبلغ ${money(safeSum([s.amount, -l.amount]), scope.decimals)} ${scope.currency}. يلزم تفسيره قبل اعتماد الربط.`,
+            ]),
+      ],
+    );
+    c.learned = learned;
+    if (otherForm) c.learnedOtherForm = true;
+  }
+  // What no number joins: one payment numbered apart by the two books, and a
+  // number typed one digit wrong. Both are only shown together.
+  const open = (t: Transaction) => !used.has(t.id);
+  for (const { supplier: s, ledger: l, days } of equalPayments(
+    supplier.transactions,
+    ledger.transactions,
+    open,
+  )) {
+    // One book may keep as a journal what the other keeps as a payment: that is
+    // said beside the pair. Any other conflict keeps the rows apart.
+    const conflicts = identityConflicts(s, l);
+    if (
+      !readErrors.canMatch([s, l]) ||
+      (conflicts.length &&
+        s.documentType !== 'Journal' &&
+        l.documentType !== 'Journal') ||
+      rejectedGroup([s], [l])
+    )
+      continue;
+    add('PAYMENT_CANDIDATE', 'Needs Review', [s], [l], EQUAL_PAYMENT_RULE, [
+      `المبلغ ${money(s.amount, scope.decimals)} ${scope.currency} واحد في الطرفين ولا يتكرر في أي منهما، وفرق التاريخ ${days} يوم. الرقمان مختلفان: ${s.reference} / ${l.reference}. لم تُعتمد المطابقة؛ تحقق من إشعار السداد أو الخصم.`,
+      ...conflicts,
+    ]);
+  }
+  for (const { supplier: s, ledger: l, days } of nearNumbers(
+    supplier.transactions,
+    ledger.transactions,
+    open,
+  )) {
+    if (
+      !readErrors.canMatch([s, l]) ||
+      identityConflicts(s, l).length ||
+      rejectedGroup([s], [l])
+    )
+      continue;
+    add(
+      s.amount === l.amount ? 'AMBIGUOUS_CANDIDATE' : 'AMOUNT_VARIANCE',
+      'Needs Review',
+      [s],
+      [l],
+      NEAR_NUMBER_RULE,
+      [
+        `الرقمان ${s.reference} / ${l.reference} يختلفان في خانة واحدة أو في ترتيب خانتين، والمبلغان متقاربان، وفرق التاريخ ${days} يوم. قد يكون خطأ كتابة؛ راجع أصل المستند.`,
+        ...(s.amount === l.amount
+          ? []
+          : [
+              `فرق المبلغ ${money(safeSum([s.amount, -l.amount]), scope.decimals)} ${scope.currency}. يلزم تفسيره قبل اعتماد الربط.`,
+            ]),
+      ],
+    );
+  }
+  for (const { supplier: s, ledger: l, days, returns } of shortNumbers(
+    supplier.transactions,
+    ledger.transactions,
+    open,
+  )) {
+    if (
+      !readErrors.canMatch([s, l]) ||
+      identityConflicts(s, l).length ||
+      rejectedGroup([s], [l])
+    )
+      continue;
+    add(
+      s.amount === l.amount ? 'AMBIGUOUS_CANDIDATE' : 'AMOUNT_VARIANCE',
+      'Needs Review',
+      [s],
+      [l],
+      SHORT_NUMBER_RULE,
+      [
+        returns
+          ? `ينتهي الرقمان ${s.reference} / ${l.reference} بالتسلسل نفسه، ولا يحمله مستند آخر في أي طرف. المبلغان متقاربان بعد حساب المرتجعات التي تذكره، وفرق التاريخ ${days} يوم. قد يكون الرقم كُتب مختصرًا؛ راجع أصل المستند.`
+          : `ينتهي الرقمان ${s.reference} / ${l.reference} بالتسلسل نفسه، ولا يحمله مستند آخر في أي طرف. المبلغان متقاربان، وفرق التاريخ ${days} يوم. قد يكون الرقم كُتب مختصرًا؛ راجع أصل المستند.`,
+        ...(s.amount === l.amount
+          ? []
+          : [
+              `فرق المبلغ ${money(safeSum([s.amount, -l.amount]), scope.decimals)} ${scope.currency}. يلزم تفسيره قبل اعتماد الربط.`,
+            ]),
+      ],
+    );
+  }
+  for (const { supplier: s, ledger: l, days } of unrelatedNumbers(
+    supplier.transactions,
+    ledger.transactions,
+    numbering,
+    open,
+  )) {
+    if (
+      !readErrors.canMatch([s, l]) ||
+      identityConflicts(s, l).length ||
+      rejectedGroup([s], [l])
+    )
+      continue;
+    add(
+      'AMBIGUOUS_CANDIDATE',
+      'Needs Review',
+      [s],
+      [l],
+      UNRELATED_NUMBERS_RULE,
+      [
+        oneNumber(s.reference, l.reference)
+          ? `المبلغ ${money(s.amount, scope.decimals)} ${scope.currency} واحد في الطرفين ولا يتكرر في أي منهما، وفرق التاريخ ${days} يوم. الرقم واحد في المرجعين ${s.reference} / ${l.reference}، لكن بقية المستندات لا تتبع هذا الترقيم، فقد يكون التشابه صدفة؛ راجع أصل المستند.`
+          : `المبلغ ${money(s.amount, scope.decimals)} ${scope.currency} واحد في الطرفين ولا يتكرر في أي منهما، وفرق التاريخ ${days} يوم. لم تثبت علاقة بين الرقمين ${s.reference} / ${l.reference}، والمبلغ والتاريخ وحدهما لا يثبتان أنهما مستند واحد؛ راجع أصل المستند.`,
+      ],
+    );
+  }
   // A review decision rejects an edge; it does not choose a pairing among
   // overlapping edges. Only isolated eligible edges can own a rejected case.
   const eligibleRejections: [Transaction, Transaction][] = [];
@@ -1145,6 +1372,24 @@ export function buildReconciliationCases(
       );
   if (used.size !== byId.size)
     throw new Error('لم تُحفظ جميع صفوف المصدر داخل حالات التسوية');
+  for (const [
+    c,
+    { rows, variance, supplierTotal, ledgerTotal },
+  ] of namedReturns(cases)) {
+    c.returns = { ids: rows.map((t) => t.id), supplierTotal, ledgerTotal };
+    c.evidence.push(
+      `حركات بلا مقابل تذكر رقم هذا المستند أو تحمل رقم التخصيص نفسه، ومجموعها ${money(safeSum(rows.map((t) => t.amount)), scope.decimals)} ${scope.currency}: ${rows.map((t) => t.reference).join(' / ')}. بعد حسابها يصير الفرق ${money(variance, scope.decimals)} ${scope.currency} (${differencePercent(supplierTotal, ledgerTotal)}).`,
+    );
+  }
+  for (const c of cases) {
+    if (c.status !== 'Unmatched') continue;
+    const begins = beforeTheOther(c, supplier, ledger);
+    if (!begins) continue;
+    c.otherBegins = begins;
+    c.evidence.push(
+      `تاريخ هذه الحركة أقدم من بداية كشف الطرف الآخر (${begins}). قد تكون ضمن رصيده الافتتاحي؛ راجعه قبل أن تعدها ناقصة.`,
+    );
+  }
   if (sameSource)
     for (const c of cases)
       if (c.status === 'Matched') {
@@ -1185,23 +1430,25 @@ export function buildReconciliationCases(
           ? originalMatchesBySupplier.get(c.supplierMembers[0].id)
           : undefined;
       return {
-        ...(c.reviewedAggregate ? {
-          supplierId: c.supplierMembers[0].id,
-          ledgerId: c.ledgerMembers[0].id,
-          kind: 'manual' as const,
-          reason: c.evidence.join('\n'),
-          note: c.reviewerReason,
-          reviewedAggregate: structuredClone(c.reviewedAggregate),
-        } : prior ?? {
-          supplierId: c.supplierMembers[0].id,
-          ledgerId: c.ledgerMembers[0].id,
-          kind: 'auto' as const,
-          reason: c.evidence.join('\n'),
-        }),
+        ...(c.reviewedAggregate
+          ? {
+              supplierId: c.supplierMembers[0].id,
+              ledgerId: c.ledgerMembers[0].id,
+              kind: 'manual' as const,
+              reason: c.evidence.join('\n'),
+              note: c.reviewerReason,
+              reviewedAggregate: structuredClone(c.reviewedAggregate),
+            }
+          : (prior ?? {
+              supplierId: c.supplierMembers[0].id,
+              ledgerId: c.ledgerMembers[0].id,
+              kind: 'auto' as const,
+              reason: c.evidence.join('\n'),
+            })),
         caseId: c.caseId,
         supplierIds: c.supplierMembers.map((t) => t.id),
         ledgerIds: c.ledgerMembers.map((t) => t.id),
       };
     });
-  return { cases, caseCounts, matches };
+  return { cases, caseCounts, matches, numbering };
 }
