@@ -541,7 +541,7 @@ jobs:
         with:
           path: dist
   mutations:
-    name: Accounting mutation gate (${{ matrix.shard }}/34)
+    name: Accounting mutation gate (${{ matrix.shard }}/52)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -582,6 +582,24 @@ jobs:
           - 32
           - 33
           - 34
+          - 35
+          - 36
+          - 37
+          - 38
+          - 39
+          - 40
+          - 41
+          - 42
+          - 43
+          - 44
+          - 45
+          - 46
+          - 47
+          - 48
+          - 49
+          - 50
+          - 51
+          - 52
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
@@ -598,7 +616,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Verify regression tests detect deliberate accounting faults
         env:
-          MUTATION_SHARD: ${{ matrix.shard }}/34
+          MUTATION_SHARD: ${{ matrix.shard }}/52
           MUTATION_TEST_CONCURRENCY: '2'
         run: pnpm test:mutations
   specialized-faults:
