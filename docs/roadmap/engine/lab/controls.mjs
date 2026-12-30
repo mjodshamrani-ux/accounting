@@ -33,7 +33,7 @@ const event = (id, route, state) => ({
   id, route, state, source: route === 'T' ? 'template' : 'native', intervention: route !== 'D',
 });
 for (const domain of domains) {
-  test(domain + ' / first attempt, recovery and missing denominator', () => {
+  await test(domain + ' / first attempt, recovery and missing denominator', () => {
     const plan = ['a', 'b', 'c', 'd', 'e'].map(letter => domain + letter);
     const [a, b, c, d, e] = plan;
     const log = [event(a, 'D', 'ok'), event(b, 'D', 'review'), event(b, 'M', 'ok'),
@@ -69,17 +69,17 @@ function explain(edges, required, limit) {
   visit(0, new Set(), []);
   return solutions;
 }
-test('competition survives reorder, timeout and positive disambiguation', () => {
+await test('competition survives reorder, timeout and positive disambiguation', () => {
   const single = { name: 'single', members: ['p', 'i'] };
   const group = { name: 'group', members: ['p', 'j', 'k'] };
   for (const list of [[single, group], [group, single]]) {
-    assert.deepEqual(explain(list, ['p'], 20).flat().sort(), ['group', 'single']);
+    assert.deepEqual(explain(list, ['p'], 20).flat().sort((a, b) => a.localeCompare(b, 'en')), ['group', 'single']);
     assert.throws(() => explain(list, ['p'], 2), /incomplete/);
     assert.deepEqual(explain(list, ['p', 'i', 'j'], 20), []);
   }
   assert.deepEqual(explain([group], ['p'], 20), [['group']]);
 });
-test('supplier and bank arithmetic controls in minor units', () => {
+await test('supplier and bank arithmetic controls in minor units', () => {
   const supplier = 94000n - 14000n;
   assert.equal(supplier - 80000n, 0n);
   assert.equal(supplier - 80325n, -325n);
