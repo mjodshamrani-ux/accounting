@@ -56,7 +56,12 @@ export function runningColumns(
   const named = balanceColumns(names, amounts);
   if (named.length || balanceSides(names).length || mapping.date < 0)
     return named;
-  const key = [mapping.header, mapping.date, ...amounts].join();
+  // A line that the accountant left out moves no balance.
+  const out = (row: number) => !!mapping.excluded?.[String(row + 1)]?.trim();
+  const left = Object.keys(mapping.excluded ?? {}).filter((row) =>
+    out(Number(row) - 1),
+  );
+  const key = [mapping.header, mapping.date, ...amounts, '', ...left].join();
   const known = learnt.get(sheet.rows) ?? new Map<string, number[]>();
   learnt.set(sheet.rows, known);
   const before = known.get(key);
@@ -69,6 +74,7 @@ export function runningColumns(
   };
   const lines = sheet.rows.flatMap((row, i) =>
     i > mapping.header &&
+    !out(i) &&
     /\d/.test(latinDigits(row[mapping.date] ?? '')) &&
     amounts.some((column) => at(i, column))
       ? [i]

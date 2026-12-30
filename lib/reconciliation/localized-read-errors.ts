@@ -42,6 +42,12 @@ export function referenceEnvelopeKeys(evidence: IdentityEvidence): string[] {
   ].sort();
 }
 
+/** The numbers inside a longer text: "Reversal of INV-9 and INV-10". */
+const numbersNamed = (value: string) =>
+  (value.match(/[\p{L}\p{Nd}]+(?:[-/._#][\p{L}\p{Nd}]+)*/gu) ?? [])
+    .filter((word) => /\p{Nd}/u.test(word))
+    .flatMap((word) => referenceEnvelopeKeys({ reference: word }));
+
 /** Capture identities before parsing dates or amounts. The row may fail its
  * finances, but only a complete, structurally sound reference reading can
  * prove that its possible competitors are confined to these keys. */
@@ -51,6 +57,7 @@ export function safeReferenceEnvelope(
   row: string[],
   rn: number,
   references: References,
+  leftOut = false,
 ): SourceReadError['isolation'] {
   const header = headerLabels(sheet, mapping.header);
   if (
@@ -92,7 +99,18 @@ export function safeReferenceEnvelope(
       normalizeReference(references.primaryReference).length >= 4 &&
       referenceLike(references.primaryReference)) ||
     !!references.paymentIdentityFields.length;
-  if (!roleProven) return;
+  // A line that the accountant left out can only compete under the number that
+  // would have matched it: the chosen column's, whatever its heading is. Then
+  // every number named anywhere in the line obstructs too.
+  const own =
+    mapping.reference < 0 ? '' : (row[mapping.reference] ?? '').trim();
+  const numbered =
+    leftOut &&
+    !!own &&
+    own === references.primaryReference &&
+    normalizeReference(own).length >= 4 &&
+    (referenceLike(own) || /^\p{Nd}+(?:[-/]\p{Nd}+)?$/u.test(own));
+  if (!roleProven && !numbered) return;
   if (mapping.reference >= 0) {
     if (headerCellIssues(sheet, mapping.header, mapping.reference).length)
       return;
@@ -110,6 +128,7 @@ export function safeReferenceEnvelope(
     ...new Set([
       ...referenceEnvelopeKeys(references),
       ...row.flatMap((value) => referenceEnvelopeKeys({ reference: value })),
+      ...(roleProven ? [] : row.flatMap(numbersNamed)),
     ]),
   ].sort();
   return keys.length ? { rule: 'SAFE_REFERENCE_ENVELOPE_V1', keys } : undefined;

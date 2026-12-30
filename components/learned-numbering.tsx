@@ -11,7 +11,7 @@ import type { Comparison, Decision } from '@/lib/reconciliation/types';
 /** What the engine learned from the two books, what it counted to believe it,
  * and the pairs that wait under it. The accountant may take the pairs of equal
  * amount in one press; each becomes a decision of its own. */
-export function LearnedNumberingPanel({
+export default function LearnedNumberingPanel({
   result,
   busy,
   onAccept,

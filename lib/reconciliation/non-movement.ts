@@ -88,12 +88,19 @@ const statesSum = (value: string) =>
   );
 export const totalWords =
   /^(?:total|sub ?total|grand total|net (?:movement|change|activity)|sum|الإجمالي|الاجمالي|إجمالي|اجمالي|المجموع|مجموع|صافي (?:ال)?حرك(?:[ةه]|ات))(?=$|[\s:：-])/i;
+/** Named after its place, and nothing else beside it: "Closing Totals". */
+const placedTotal =
+  /^(?:(?:closing|ending|final|overall|page(?: \d{1,4})?|period|mid[- ]?month|statement|account) )?(?:sub ?)?totals?$|^(?:ال)?مجاميع(?: (?:الكشف|الصفح[ةه]|الفتر[ةه]|الختامي[ةه]))?$/i;
 const periodWord =
   /^(?:for|of|the|month|year|quarter|q[1-4]|(?:ل|ال)?شهر|(?:ال)?سن[ةه]|(?:ال)?عام|(?:19|20)\d\d|0?[1-9]|1[0-2])$/i;
 /** A total named after its month or year alone: "Subtotal Jan 2026". The digits
  * in it are no document number. */
 /** The period can stand first too: "Q1 Subtotal", "January 2026 Total". */
 export const namesTotal = (value: string): boolean => {
+  // The same said in two languages: "Closing Total / الإجمالي".
+  const said = value.split(/\s+[/|]\s+/).filter((part) => part.trim());
+  if (said.length > 1)
+    return said.every((part) => namesTotal(part) || saysClosing(part));
   const text = normalizeHeaderLabel(value);
   const words = latinDigits(text).split(/[\s,/-]+/);
   const from = words.findIndex(
@@ -101,9 +108,19 @@ export const namesTotal = (value: string): boolean => {
   );
   return (
     totalWords.test(text) ||
-    (from > 0 && /^(?:sub ?)?total$/i.test(words.slice(from).join(' ')))
+    placedTotal.test(text) ||
+    (from > 0 &&
+      /^(?:(?:sub ?)?total|net (?:movement|change|activity))$/i.test(
+        words.slice(from).join(' '),
+      ))
   );
 };
+/** "North Branch Total": the name of a total, or of a party. Only its sums can
+ * tell. */
+const endsAsTotal = /\p{L}\s+(?:sub[- ]?)?totals?$/iu;
+/** A word for a balance, or for a total, anywhere in the name. */
+const balanceName =
+  /(?:^|[\s/(-])(?:balance|(?:sub ?)?totals?|(?:ال)?رصيد|(?:ال)?[اإ]جمالي|(?:ال)?مجموع)(?=$|[\s/):-])/i;
 const periodTotal = (value: string): boolean => {
   const text = latinDigits(normalizeHeaderLabel(value));
   const name = totalWords.exec(text)?.[0];
@@ -121,11 +138,14 @@ const periodTotal = (value: string): boolean => {
 export const broughtForward =
   'رصيد افتتاحي مثبت حسابيًا: هو الرصيد المكتوب بجانبه، ومنه تبدأ أول حركة.';
 
-/** Rows proven not to be movements, with the proof shown for each. */
+/** Rows proven not to be movements, with the proof shown for each. Those that
+ * the balances beside them show to be movements are added to `moving`: a name
+ * alone, such as "Total", takes none of them away. */
 export function provenNonMovements(
   file: SourceFile,
   mapping: Mapping,
   decimals: number,
+  moving?: Set<number>,
 ): Map<number, string> {
   const proven = new Map<number, string>();
   const sheet = file.sheets[mapping.sheet];
@@ -303,21 +323,89 @@ export function provenNonMovements(
       (line.amounts || beside(line)) &&
       (opensLine(line.row, mapping) || line.row.some(opens)),
   );
+  // The accountant left it out: no balance goes on from it.
+  const left = ({ rn }: Line) => !!mapping.excluded[String(rn)]?.trim();
   const moves = (line: Line) =>
-    line.movement && line.amounts!.some((value) => value !== 0n);
+    line.movement && !left(line) && line.amounts!.some((value) => value !== 0n);
+  const endsNamed = ({ row }: Line) =>
+    row.some((value) => endsAsTotal.test(value.trim()));
+  const twoSided = ({ amounts: by }: Line) =>
+    !!by && by.length > 1 && !by.includes(0n);
+  // Without a number of its own: by its name, or by the figures on both of its
+  // sides, that no document has.
+  const noDocument = (line: Line) =>
+    openingNumber.test(cell(line.row, mapping.reference)) && twoSided(line);
+  const mayBeTotal = (line: Line) =>
+    noDocument(line) ||
+    (openingNumber.test(cell(line.row, mapping.reference)) &&
+      (line.row.some(namesTotal) || endsNamed(line)));
   // A statement printed from the newest line to the oldest ends with it. That
   // order is itself proven: each balance starts from the one printed below it.
-  const newer = lines.slice(tail + 1).some(moves)
+  // Totals can stand under it.
+  const newer = lines
+    .slice(tail + 1)
+    .some((line) => moves(line) && !mayBeTotal(line))
     ? []
     : lines.slice(0, Math.max(tail, 0)).filter(moves);
   // Some programs print it above them all the same.
   const under = lines.slice(lead + 1).filter(moves);
+  // Where the balances go on past a line that calls itself a total, it moved
+  // nothing.
   const downward = (from: readonly Line[]) =>
-    from.length > 1 &&
-    from.slice(1).every((line, i) => {
-      const balance = balanceOf(line);
-      return balance !== undefined && follows(balance, from[i]);
-    });
+    [from, from.filter((line) => !mayBeTotal(line))].some(
+      (some) =>
+        some.length > 1 &&
+        some.slice(1).every((line, i) => {
+          const balance = balanceOf(line);
+          return balance !== undefined && follows(balance, some[i]);
+        }),
+    );
+  const dayOf = ({ row }: Line): string | undefined => {
+    try {
+      return parseDate(cell(row, mapping.date), mapping.dateFormat);
+    } catch {
+      return;
+    }
+  };
+  // The newest line first, as most of the steps between the days say: with
+  // amounts that are all alike the balances fit both ways. A total carries a
+  // later day than the lines around it, and one of another name is one step.
+  const days = lines.flatMap((line) =>
+    mayBeTotal(line) ? [] : (dayOf(line) ?? []),
+  );
+  const turned =
+    days.reduce(
+      (sum, day, i) => sum + +(day > days[i - 1]) - +(day < days[i - 1]),
+      0,
+    ) < 0;
+  // A line that the balance before it in time leads to its own, by its own
+  // amounts, is a movement: no name and no equal sum makes a total of it.
+  const changes = (turned ? lines.toReversed() : lines)
+    .flatMap((line) => {
+      const balance = left(line) ? undefined : balanceOf(line);
+      return balance === undefined ? [] : [{ line, balance }];
+    })
+    .filter(({ balance }, i, all) => balance !== all[i - 1]?.balance);
+  const moved = new Set<Line>();
+  changes.forEach(({ line, balance }, i) => {
+    if (!follows(i ? changes[i - 1].balance : 0n, line)) return;
+    const next = changes[i + 1];
+    const goesOn = !!next && follows(balance, next.line);
+    // The last one may sum up accounts of which one is settled, and one before
+    // all the others in time is a movement only when they go on from it.
+    if (!i && !goesOn) return;
+    moved.add(line);
+    if (goesOn && line.row.some((value) => namesTotal(value)))
+      moving?.add(line.rn);
+  });
+  // A dated total stands among the movements until its sums are proven. An end
+  // of the statement that is proven only without it waits for that proof.
+  const sumsUp = (line: Line) =>
+    line.movement &&
+    !proven.has(line.rn) &&
+    mayBeTotal(line) &&
+    !moved.has(line);
+  const pastTotals: { line: Line; moves: boolean }[] = [];
   /** Whether the first balance printed from that line on is the one brought
    * forward, moved by all the lines up to it: some print one for each day. */
   const leadsTo = (from: bigint, next: Line): boolean => {
@@ -433,22 +521,35 @@ export function provenNonMovements(
     if (proven.has(line.rn) || !clean(line) || !statesClosing(line)) return;
     const stays = balanceOf(line);
     if (stays === undefined) return;
-    const ofLines = (from: readonly Line[]) =>
-      from.filter((each) => each.movement && !proven.has(each.rn));
-    // The newest line stands first in some statements, the closing over it.
-    const prior = ofLines(lines.slice(0, at));
-    const moved = prior.length ? prior : ofLines(lines.slice(at + 1));
-    const nearest = prior.at(-1) ?? moved[0];
-    if (!nearest || balanceOf(nearest) !== stays) return;
-    const own = line.amounts ?? zero;
-    const totals = moved.reduce((sum, each) => add(sum, each.amounts!), zero);
-    const oneFigure = own.length === 1 || own.includes(0n);
-    if (
-      !same(own, zero) &&
-      !same(own, totals) &&
-      !(oneFigure && [size(net(totals)), stays].includes(size(net(own))))
-    )
-      return;
+    const provenBy = (counts: (each: Line) => boolean): boolean => {
+      const ofLines = (from: readonly Line[]) =>
+        from.filter(
+          (each) => each.movement && !proven.has(each.rn) && counts(each),
+        );
+      // The newest line stands first in some statements, the closing over it.
+      const prior = ofLines(lines.slice(0, at));
+      const moved = prior.length ? prior : ofLines(lines.slice(at + 1));
+      const nearest = prior.at(-1) ?? moved[0];
+      if (!nearest || balanceOf(nearest) !== stays) return false;
+      const own = line.amounts ?? zero;
+      // Whether the program added up a line that it does not count is its own
+      // way.
+      const sums = [moved, moved.filter((each) => !left(each))].map((all) =>
+        all.reduce((sum, each) => add(sum, each.amounts!), zero),
+      );
+      const oneFigure = own.length === 1 || own.includes(0n);
+      return (
+        same(own, zero) ||
+        sums.some((totals) => same(own, totals)) ||
+        (oneFigure &&
+          [...sums.map((totals) => size(net(totals))), stays].includes(
+            size(net(own)),
+          ))
+      );
+    };
+    const all = provenBy(() => true);
+    if (!all && !provenBy((each) => !sumsUp(each))) return;
+    if (!all) pastTotals.push({ line, moves: line.movement });
     line.movement = false;
     if (line.amounts) ended = line.amounts;
     proven.set(
@@ -476,26 +577,29 @@ export function provenNonMovements(
     });
   const [finish, ...finishes] = named.filter(({ kind }) => kind === 'closing');
   const ofNamed = (rn?: number) => lines.find((line) => line.rn === rn);
-  const between = lines.filter(
+  const inside = lines.filter(
     (line) =>
       line.movement &&
       line.rn !== start?.row &&
       line.rn !== finish?.row &&
-      !mapping.excluded[String(line.rn)]?.trim(),
+      !left(line),
   );
-  const outside = (rn: number) => rn < between[0].rn || rn > between.at(-1)!.rn;
-  if (
-    start &&
-    finish &&
-    !starts.length &&
-    !finishes.length &&
-    between.length > 1
-  ) {
+  const joinsEnds = (between: readonly Line[], past: boolean): boolean => {
+    const outside = (rn: number) =>
+      rn < between[0].rn || rn > between.at(-1)!.rn;
+    if (
+      !start ||
+      !finish ||
+      starts.length ||
+      finishes.length ||
+      between.length < 2
+    )
+      return false;
     const moved = net(
       between.reduce((sum, { amounts: by }) => add(sum, by!), zero),
     );
     const ends = [ofNamed(start.row), ofNamed(finish.row)];
-    if (
+    const joined =
       outside(start.row) &&
       outside(finish.row) &&
       (!brought || brought.rn === start.row) &&
@@ -506,10 +610,11 @@ export function provenNonMovements(
         stated.currencies.some((one) => finish.currencies.includes(one))) &&
       Number.isSafeInteger(Number(moved)) &&
       ends.every((line) => !line || clean(line)) &&
-      joinBalances(start, finish, Number(moved))
-    )
+      !!joinBalances(start, finish, Number(moved));
+    if (joined)
       ends.forEach((line, i) => {
         if (!line || proven.has(line.rn)) return;
+        if (past) pastTotals.push({ line, moves: line.movement });
         line.movement = false;
         if (line.amounts && [start, finish][i].own)
           if (i) ended = line.amounts;
@@ -519,7 +624,13 @@ export function provenNonMovements(
           'رصيد مثبت حسابيًا: الحركات توصل من الرصيد الافتتاحي المكتوب إلى الرصيد الختامي المكتوب.',
         );
       });
-  }
+    return joined;
+  };
+  if (!joinsEnds(inside, false))
+    joinsEnds(
+      inside.filter((line) => !sumsUp(line)),
+      true,
+    );
   // Tally prints the opening and the closing balance as lines of the ledger, on
   // the sides that make its two columns equal. Each is proven by the other.
   const ledger = lines.filter(({ movement }) => movement);
@@ -636,66 +747,146 @@ export function provenNonMovements(
       return (/\p{L}{2}/u.test(value) || says(column)) && !statesSum(value);
     });
   };
+  // "April Balance": a day, no amount, and the balance that the line before it
+  // in time left.
+  lines.forEach((line, at) => {
+    const { row, rn } = line;
+    if (
+      proven.has(rn) ||
+      line.amounts ||
+      !dayOf(line) ||
+      !row.some((value) => balanceName.test(plainArabic(value))) ||
+      !wordsOnly({ ...line, row: row.with(mapping.date, '') })
+    )
+      return;
+    const stays = balanceOf(line);
+    const before = (
+      turned ? lines.slice(at + 1) : lines.slice(0, at).reverse()
+    ).find((each) => each.movement && !left(each));
+    if (stays !== undefined && before && balanceOf(before) === stays)
+      proven.set(
+        rn,
+        'سطر رصيد بلا مبلغ: الرصيد المكتوب بجانبه هو نفسه بعد الحركة التي قبله.',
+      );
+  });
   // A total can carry a day too. The balance beside it does not move.
   const totals = new Set<number>();
-  lines.forEach((line, at) => {
-    const numberless = openingNumber.test(cell(line.row, mapping.reference));
-    const named = totalWords.test(
-      normalizeHeaderLabel(cell(line.row, mapping.reference)),
+  const totalsIn = (order: readonly Line[]) => {
+    // Added up with the lines that the accountant left out, and without them;
+    // from the first line on, and since the last total. A second total under
+    // the first one, of the page under that of the branch, sums the same lines.
+    const sums = [false, true].flatMap((bare) =>
+      [false, true].map((part) => ({ bare, part, sum: zero, count: 0 })),
     );
-    const undated =
-      !!line.amounts &&
-      !cell(line.row, mapping.date) &&
-      (numberless ||
-        (named &&
-          (!digits.test(cell(line.row, mapping.reference)) ||
-            periodTotal(cell(line.row, mapping.reference)))));
-    if ((!line.movement && !undated) || !clean(line)) return;
-    const words = line.row.filter(
-      (value, column) => column !== mapping.date && namesTotal(value),
-    );
-    if (!words.length || net(line.amounts!) === 0n) return;
-    // Asked only here: looking back from every line would grow with their square.
-    const prior = lines.slice(0, at).findLast(({ movement }) => movement);
-    if (!prior) return;
-    const run = lines
-      .slice(
-        lines.slice(0, at).findLastIndex(({ rn }) => totals.has(rn)) + 1,
-        at,
+    let prior: Line | undefined;
+    let top: Line | undefined;
+    let ended = false;
+    const isTotal = (line: Line): boolean => {
+      const number = cell(line.row, mapping.reference);
+      const numberless = openingNumber.test(number);
+      const undated =
+        !!line.amounts &&
+        !cell(line.row, mapping.date) &&
+        (numberless ||
+          (totalWords.test(normalizeHeaderLabel(number)) &&
+            (!digits.test(number) || periodTotal(number))));
+      if (
+        (!line.movement && !undated) ||
+        !prior ||
+        !clean(line) ||
+        moved.has(line)
       )
-      .filter(({ movement }) => movement);
-    const sum = run.reduce((so, each) => add(so, each.amounts!), zero);
-    const summed =
-      run.length > 1 &&
-      (same(line.amounts!, sum) ||
-        same(line.amounts!, add(sum, opened)) ||
-        // What the lines came to, on the side they came to: on the other one a
-        // party called Total can have paid them.
-        (line.amounts!.includes(0n) && net(line.amounts!) === net(sum)));
-    const stays = balanceOf(line);
-    // With a document number of its own, a balance that stands still is not
-    // enough: the accountant may have left it uncounted.
-    if (
-      stays !== undefined &&
-      stays === balanceOf(prior) &&
-      (numberless || summed)
-    ) {
-      line.movement = false;
-      totals.add(line.rn);
-      proven.set(
-        line.rn,
-        'مجموع مثبت حسابيًا: له مبلغ ولا يتحرك معه الرصيد الجاري.',
+        return false;
+      const known = line.row.some(
+        (value, column) => column !== mapping.date && namesTotal(value),
       );
-      return;
+      const stays = balanceOf(line);
+      // Whatever its words: no document has the sums of the lines before it on
+      // both of its sides and leaves the balance where it was.
+      const named = known || endsNamed(line);
+      if (
+        (!known && !mayBeTotal(line)) ||
+        (!named && stays === undefined) ||
+        net(line.amounts!) === 0n
+      )
+        return false;
+      const summed = sums.some(
+        ({ sum, count }) =>
+          count > 1 &&
+          (same(line.amounts!, sum) ||
+            same(line.amounts!, add(sum, opened)) ||
+            // What the lines came to, on the side they came to: on the other
+            // one a party called Total can have paid them.
+            (line.amounts!.includes(0n) && net(line.amounts!) === net(sum))),
+      );
+      if (stays !== undefined) {
+        // With a document number of its own, a balance that stands still is not
+        // enough: the accountant may have left it uncounted. And the line above
+        // it may be the later one: then it is that one that did not move, and
+        // only the sums can tell.
+        if (stays === balanceOf(prior))
+          return (
+            (known && numberless && turned === (order !== lines)) || summed
+          );
+        // Under the newest line first, a total stands beside the balance that
+        // the top line left. The oldest movement can do so too: then the line
+        // above goes on from it.
+        return (
+          turned &&
+          order === lines &&
+          stays === balanceOf(top!) &&
+          !follows(stays, prior) &&
+          summed
+        );
+      }
+      // Without a balance beside it, it must be the sum of several lines before
+      // it, on each side. Named after a branch, it must have both sides.
+      return numberless && summed && (known || twoSided(line));
+    };
+    for (const line of order) {
+      if (!proven.has(line.rn) && isTotal(line)) {
+        line.movement = false;
+        totals.add(line.rn);
+        proven.set(
+          line.rn,
+          balanceOf(line) === undefined
+            ? 'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.'
+            : 'مجموع مثبت حسابيًا: له مبلغ ولا يتحرك معه الرصيد الجاري.',
+        );
+      }
+      if (totals.has(line.rn)) ended = true;
+      // With both sides filled it is read as no movement, proven or not.
+      if (!line.movement || noDocument(line)) continue;
+      for (const tally of sums) {
+        if (ended && tally.part) {
+          tally.sum = zero;
+          tally.count = 0;
+        }
+        if (tally.bare && left(line)) continue;
+        tally.sum = add(tally.sum, line.amounts!);
+        tally.count++;
+      }
+      ended = false;
+      if (left(line)) continue;
+      prior = line;
+      top ??= line;
     }
-    // Without a balance beside it, it must be the sum of several lines before
-    // it, on each side, back to the total before.
-    if (stays === undefined && numberless && summed) {
-      line.movement = false;
-      totals.add(line.rn);
-      proven.set(line.rn, 'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.');
+  };
+  totalsIn(lines);
+  // The newest line first: a total can stand above the lines that it sums. The
+  // balances must say that order too, each one starting from the one below it.
+  const counting = lines.filter(
+    (line) => line.movement && !left(line) && !mayBeTotal(line),
+  );
+  if (turned && downward(counting)) totalsIn(lines.toReversed());
+  // Its sums say nothing, so it is still counted, and the ends do not hold.
+  if (lines.some(sumsUp))
+    for (const { line, moves: before } of pastTotals) {
+      line.movement = before;
+      proven.delete(line.rn);
+      if (line.amounts === opened) opened = zero;
+      if (line.amounts === ended) ended = zero;
     }
-  });
   // Many programs date the closing balance like a movement. It is one line
   // more than the movements only when it is the last, says nothing else, and
   // equals the net of all the lines before it.
@@ -732,10 +923,23 @@ export function provenNonMovements(
   const first = lines.findIndex((line) => line.movement);
   if (first < 0) return proven;
   const last = lines.findLastIndex((line) => line.movement);
-  const all = lines.reduce(
-    (sum, line) => (line.movement ? add(sum, line.amounts!) : sum),
-    zero,
-  );
+  // Added up with the lines that the accountant left out, and without them: a
+  // program may sum up a line that its balance does not count.
+  const tallies = (lines.some(left) ? [false, true] : [false]).map((bare) => {
+    const counts = (line: Line) => line.movement && !(bare && left(line));
+    const some = lines.filter(counts);
+    return {
+      counts,
+      movements: some.length,
+      all: some.reduce((sum, line) => add(sum, line.amounts!), zero),
+      before: zero,
+      count: 0,
+      // Since the last total: a report can total each branch by itself.
+      part: zero,
+      parts: 0,
+    };
+  });
+  const { all } = tallies.at(-1)!;
   // A second heading can begin another party's lines. Then none is set aside.
   const heading = (line: Line) => {
     const filled = line.row.flatMap((value, column) =>
@@ -893,24 +1097,25 @@ export function provenNonMovements(
       ])
         proven.set(each.rn, aged);
   });
-  let before = zero;
-  let count = 0;
-  // Since the last total: a report can total each branch by itself.
-  let part = zero;
-  let parts = 0;
+  const summedUp = () => {
+    for (const tally of tallies) {
+      tally.part = zero;
+      tally.parts = 0;
+    }
+  };
   lines.forEach((line, at) => {
     if (line.movement) {
-      before = add(before, line.amounts!);
-      part = add(part, line.amounts!);
-      count++;
-      parts++;
+      for (const tally of tallies)
+        if (tally.counts(line)) {
+          tally.before = add(tally.before, line.amounts!);
+          tally.part = add(tally.part, line.amounts!);
+          tally.count++;
+          tally.parts++;
+        }
       return;
     }
     const { row, rn } = line;
-    if (totals.has(rn)) {
-      part = zero;
-      parts = 0;
-    }
+    if (totals.has(rn)) summedUp();
     if (proven.has(rn)) return;
     if (
       hidden.has(rn) ||
@@ -1011,6 +1216,7 @@ export function provenNonMovements(
       proven.set(rn, 'سطر نصي بعد آخر حركة، بلا تاريخ ولا مرجع ولا مبلغ.');
       return;
     }
+    if (moved.has(line)) return;
     const labels = row
       .map((value) => value.trim())
       .filter(
@@ -1022,18 +1228,20 @@ export function provenNonMovements(
       n > 1 || (n === 1 && labels.some((label) => totalWords.test(label)));
     if (
       line.amounts &&
-      ((several(count) &&
-        (same(line.amounts, before) ||
-          same(line.amounts, add(before, opened)))) ||
-        (several(parts) && same(line.amounts, part)) ||
-        (several(movements) &&
-          (same(line.amounts, all) ||
-            same(line.amounts, add(all, opened)) ||
-            same(line.amounts, add(add(all, opened), ended)))))
+      tallies.some(
+        ({ before, count, part, parts, all, movements }) =>
+          (several(count) &&
+            (same(line.amounts!, before) ||
+              same(line.amounts!, add(before, opened)))) ||
+          (several(parts) && same(line.amounts!, part)) ||
+          (several(movements) &&
+            (same(line.amounts!, all) ||
+              same(line.amounts!, add(all, opened)) ||
+              same(line.amounts!, add(add(all, opened), ended)))),
+      )
     ) {
       proven.set(rn, 'مجموع مثبت حسابيًا: يساوي مجموع الحركات المقروءة.');
-      part = zero;
-      parts = 0;
+      summedUp();
       return;
     }
     // The accountant subtracted the payments; the file added every figure up.

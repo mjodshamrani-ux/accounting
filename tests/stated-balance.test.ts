@@ -311,6 +311,10 @@ void test('what stands beside a balance has to say the same', async () => {
   };
   assert.equal(await at(['2031-08-31', 'CB', 'Closing Balance', 0, 2050]), 1);
   assert.equal(
+    await at(['2031-08-31', 'CLS-BAL', 'Closing Balance', 0, 2050]),
+    1,
+  );
+  assert.equal(
     await at(['2031-08-31', 'Correction', 'Closing Balance', 0, 2050]),
     0,
   );
@@ -1684,6 +1688,18 @@ void test('a closing line with both totals is no document, whatever its number',
   for (const code of ['END-BAL', 'CLS BAL', 'CB/11'])
     assert.deepEqual(await last(code, 1250, 200, 2050), [3, 205000, 0], code);
   assert.deepEqual(await last('END-BAL', '', '', 2050), [3, 205000, 0]);
+  // The code alone, with no word beside it.
+  for (const code of ['END-BAL', 'CLS BAL', 'CB/11'])
+    for (const [debit, credit] of [
+      [1250, 200],
+      ['', ''],
+      [1050, 0],
+    ])
+      assert.deepEqual(
+        await last(code, debit, credit, 2050, ''),
+        [3, 205000, 0],
+        [code, debit, credit].join('|'),
+      );
   // Other totals, another balance or another name: it is asked about.
   for (const [debit, credit, balance, name] of [
     [1250, 210, 2050, 'Closing Balance'],

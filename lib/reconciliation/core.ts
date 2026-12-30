@@ -1348,7 +1348,8 @@ export function normalizeSource(
   const hiddenRows = new Set(sheet.hiddenRows);
   let negativeRows: ReturnType<typeof negativeSides> | undefined;
   const negatives = () => (negativeRows ??= negativeSides(sheet, mapping));
-  const nonMovements = provenNonMovements(file, mapping, scope.decimals);
+  const moving = new Set<number>();
+  const nonMovements = provenNonMovements(file, mapping, scope.decimals, moving);
   const readReferences = createReferenceReader(sheet, mapping);
   // The row of a second heading that puts another figure in an amount column.
   let changed = 0;
@@ -1439,7 +1440,7 @@ export function normalizeSource(
         });
         continue;
       }
-      if (!file.visual && label && structuralReadingSafe) {
+      if (!file.visual && label && structuralReadingSafe && !moving.has(rn)) {
         result.excluded.push({
           row: rn,
           reason: `صف إجمالي أو رصيد — استُبعد تلقائيًا («${label.trim()}»)`,
@@ -1495,6 +1496,7 @@ export function normalizeSource(
             row,
             rn,
             readReferences(row, rn),
+            true,
           ),
           values: row,
         });

@@ -150,7 +150,6 @@ import {
   differencePercent,
 } from '@/lib/reconciliation/difference-level';
 import { DifferenceLevels, EarlierRows } from '@/components/difference-levels';
-import { LearnedNumberingPanel } from '@/components/learned-numbering';
 import { SettlementCard } from '@/components/settlement';
 import { settlementOf } from '@/lib/reconciliation/settlement';
 import {
@@ -241,6 +240,16 @@ import { supplierStrip } from '@/lib/alignment-strip';
 const loadMoreReviews = () => import('@/components/more-reviews');
 const MoreReviews = lazy(() =>
   loadMoreReviews().catch(() => ({ default: MoreReviewsUnavailable })),
+);
+// Without it the file card asks as it did before.
+const loadWitnessOffer = () => import('@/components/witness-offer');
+const WitnessOffer = lazy(() =>
+  loadWitnessOffer().catch(() => ({ default: () => null })),
+);
+// Without it each pair is still taken by itself, in the list below.
+const loadLearnedNumbering = () => import('@/components/learned-numbering');
+const LearnedNumberingPanel = lazy(() =>
+  loadLearnedNumbering().catch(() => ({ default: () => null })),
 );
 function MoreReviewsUnavailable() {
   const { t } = useI18n();
@@ -998,7 +1007,12 @@ export default function App() {
     void prepareWorker()
       .then(() => setEngineReady(true))
       .catch(() => setError(uiText((m) => m.app.errors.engineLoad)));
-    void loadMoreReviews().catch(() => undefined);
+    for (const load of [
+      loadMoreReviews,
+      loadWitnessOffer,
+      loadLearnedNumbering,
+    ])
+      void load().catch(() => undefined);
     return () => job.current?.controller.abort();
   }, []);
   useEffect(() => {
@@ -3196,7 +3210,9 @@ export default function App() {
                           style={{ display: 'block' }}
                           data-unsaved
                         >
-                          <strong>{sessionLockCopy[lang].unsaved(unsaved)}</strong>{' '}
+                          <strong>
+                            {sessionLockCopy[lang].unsaved(unsaved)}
+                          </strong>{' '}
                           {sessionLockCopy[lang].unsavedNote}{' '}
                           <a
                             href={`#${resultParts.anchor('outputs').id}`}
@@ -3275,30 +3291,37 @@ export default function App() {
                           <DifferenceLevels result={result} />
                         )}
                         {tab === 'ambiguities' && (
-                          <LearnedNumberingPanel
-                            result={result}
-                            busy={!!busy}
-                            onAccept={(taken) =>
-                              // One line of the record names a hundred pairs at
-                              // most, so that it can always be read and printed.
-                              void reconcile(
-                                [...decisions, ...taken],
-                                rejected,
-                                ...Array.from(
-                                  { length: Math.ceil(taken.length / 100) },
-                                  (_, i) => ({
-                                    action: 'link' as const,
-                                    ids: taken
-                                      .slice(i * 100, i * 100 + 100)
-                                      .flatMap((d) => [d.supplierId, d.ledgerId]),
-                                    note: taken[0].note,
-                                  }),
-                                ),
-                              )
-                            }
-                          />
+                          <Suspense>
+                            <LearnedNumberingPanel
+                              result={result}
+                              busy={!!busy}
+                              onAccept={(taken) =>
+                                // One line of the record names a hundred pairs at
+                                // most, so that it can always be read and printed.
+                                void reconcile(
+                                  [...decisions, ...taken],
+                                  rejected,
+                                  ...Array.from(
+                                    { length: Math.ceil(taken.length / 100) },
+                                    (_, i) => ({
+                                      action: 'link' as const,
+                                      ids: taken
+                                        .slice(i * 100, i * 100 + 100)
+                                        .flatMap((d) => [
+                                          d.supplierId,
+                                          d.ledgerId,
+                                        ]),
+                                      note: taken[0].note,
+                                    }),
+                                  ),
+                                )
+                              }
+                            />
+                          </Suspense>
                         )}
-                        {tab === 'exceptions' && <EarlierRows result={result} />}
+                        {tab === 'exceptions' && (
+                          <EarlierRows result={result} />
+                        )}
                         <RecordFrame name={listName} className="results-frame">
                           <table
                             data-slot="table"
@@ -4304,6 +4327,18 @@ function SourceConfiguration({
       )}
       {largeSheetsNote}
       {!open && knownReport}
+      <Suspense>
+        <WitnessOffer
+          file={file}
+          mapping={mapping}
+          decimals={decimals}
+          formatInDoubt={
+            ambiguous.includes('numberFormat') && !formatChoices.numberFormat
+          }
+          onChange={onChange}
+          onFormat={(value) => onFormatChange('numberFormat', value)}
+        />
+      </Suspense>
       <DocumentCodes file={file} mapping={mapping} onChange={onChange} />
       <ConfirmedReadings
         file={file}

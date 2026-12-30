@@ -79,6 +79,16 @@ async function offline(domain, work, first) {
     // Idle time comes within two seconds (late-parts.ts).
     await page.waitForTimeout(2500);
     await page.waitForLoadState('networkidle');
+    // A late panel that cannot be fetched is left out without a word, so it has
+    // to be here before the connection drops, whether this journey shows it or not.
+    const here = await page.evaluate(() =>
+      performance.getEntriesByType('resource').map(({ name }) => name),
+    );
+    for (const part of ['more-reviews', 'witness-offer', 'learned-numbering'])
+      assert.ok(
+        here.some((name) => name.includes(`/assets/${part}-`)),
+        `${part} was not fetched while the connection was there`,
+      );
     await context.setOffline(true);
     const late = [];
     page.on('request', (request) => {

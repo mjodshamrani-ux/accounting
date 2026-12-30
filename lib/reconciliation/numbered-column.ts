@@ -21,6 +21,8 @@ const mostlyOwn = (values: readonly string[]) =>
 export function numberedColumn(
   sheet: SheetData,
   mapping: Mapping,
+  /** Columns that are known to be something else: a proven balance. */
+  known: readonly number[] = [],
 ): number | undefined {
   if (mapping.header < 0 || mapping.date < 0) return;
   const amounts = [mapping.amount, mapping.debit, mapping.credit].filter(
@@ -37,7 +39,9 @@ export function numberedColumn(
   const names = headerLabels(sheet, mapping.header).map(wholeWords);
   const columns = names.flatMap((name, column) => {
     if (
-      [mapping.date, mapping.currencyColumn, ...amounts].includes(column) ||
+      [mapping.date, mapping.currencyColumn, ...amounts, ...known].includes(
+        column,
+      ) ||
       otherThing.test(name)
     )
       return [];

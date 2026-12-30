@@ -560,6 +560,8 @@ export const engineCatalog: Record<string, string> = {
     'A line with no date and no amount, and the running balance is unbroken from before it to after it.',
   'مجموع مثبت حسابيًا: له مبلغ ولا يتحرك معه الرصيد الجاري.':
     'Total proven by arithmetic: it has an amount, and the running balance does not move with it.',
+  'سطر رصيد بلا مبلغ: الرصيد المكتوب بجانبه هو نفسه بعد الحركة التي قبله.':
+    'Balance line without an amount: the balance beside it is the one after the movement before it.',
   'ملاحظة بلا تاريخ ولا مرجع ولا مبلغ: «${…}».':
     'A note without a date, a reference or an amount: "{0}".',
   'الصفوف ${…} فوق صف العناوين ولها تاريخ ومبلغ، فلم تُقرأ. إن كانت حركات فاختر صف العناوين الذي فوقها.':

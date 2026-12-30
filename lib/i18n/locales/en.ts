@@ -1115,7 +1115,6 @@ export const en: Messages = {
       unreadable: 'Unreadable row',
     },
     note: 'Exclusion reason or reading issue',
-    applyRow: 'Save row classification',
     noCell: 'No reviewed value linked',
     cropHint:
       'Only reviewed crops inside the cell with the corresponding role are listed. Review a new crop above when needed.',
@@ -1344,15 +1343,10 @@ export const en: Messages = {
       difference: 'Identified difference',
       review: 'Needs Review',
       workpaper: 'Workpaper',
-      workpaperParts: 'Results · Sources · Notes',
     },
     privacy: {
       kicker: 'Privacy from the start',
       text: 'Your financial files contain details of your business, so we read them, compare them, and prepare the export in your browser. We do not send the files or reconciliation data to a processing server.',
-      assurances: [
-        'We do not save transactions automatically',
-        'We do not use tracking tools in the app',
-      ],
       link: 'Read the privacy limits in detail',
       browser: 'In your browser',
       files: 'Your files',
@@ -1593,11 +1587,8 @@ export const en: Messages = {
       pagesPer: ' pages per ',
       imageHint:
         'If the file is an image, try the image assistant below. Its results are an unverified draft.',
-      noServer: 'Files are not sent to a server.',
       next: 'Confirm data',
       demoTitle: 'Try a ready-made sample',
-      demoText:
-        'Learn the steps with sample invoices, payments, and differences ready for review.',
       demoButton: 'Try the sample',
       resume: 'Resume a session saved on your device',
       resumeLabel: 'Resume a local session',
@@ -1680,8 +1671,6 @@ export const en: Messages = {
       unmatchedCases: 'Unmatched cases',
       unmatchedRows: (rows: number) => `Transactions from both files: ${rows}`,
       skippedRows: 'Rows not read',
-      skippedRowsHint:
-        'The comparison is incomplete until these rows are reviewed',
       noSkippedRows:
         'No reading errors remain, and excluded rows are documented',
       skippedAdvice:
@@ -1815,8 +1804,6 @@ export const en: Messages = {
       unreadRows: (rows: number) =>
         `${plural(rows, 'row', 'rows')} could not be read and remain for review. Verified transactions outside their affected scope can continue; the result stays partial until the reading issues are resolved.`,
       row: (row: number) => `Row ${row}: `,
-      moreInDiagnostics:
-        'All reading issues and their original values are preserved when you export the Excel file.',
       missingColumns:
         'We need your help identifying some columns. Choose the missing columns below, and open “Advanced options” if you want to change the other settings.',
       dateColumn: 'Date column',
