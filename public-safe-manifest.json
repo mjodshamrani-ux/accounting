@@ -36258,6 +36258,60 @@
       "kind": "text"
     },
     {
+      "path": "docs/roadmap/engine/EVALUATION.md",
+      "bytes": 13725,
+      "sha256": "84c26012fb921bebe6f652b1274449beca9b166692ea9a01ad4fba9b597f9cf3",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/EVIDENCE.md",
+      "bytes": 4883,
+      "sha256": "acc93c33383170ace7c7e2a893b7bc3f1a77924b97500d44a6d31d6f1692c58e",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/IMPORT.md",
+      "bytes": 12814,
+      "sha256": "4c81994a59005042ac16c9f92a3a74b5b17219473aa627532c3849ba3b50c17e",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/PROMPTS.md",
+      "bytes": 10811,
+      "sha256": "efeeb37a5d168d8e0442c5a46c05c25e782f06aa8806d78ea750cdc0ffd586d7",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/README.md",
+      "bytes": 4002,
+      "sha256": "035e22ac6c045cd14df454bd7a88c719d722e2ad2288aae19f573961b5d53ee3",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/SOURCES.md",
+      "bytes": 8813,
+      "sha256": "990fcfa9ba3602fdd98e5086b627dee00aa3edfac2e8dab335de5ce9744897a2",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/SPEC.md",
+      "bytes": 54268,
+      "sha256": "ec3181cba1b49404d2cc51604fe46f80d8583becfd199d13a1309ec96864db1c",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/lab/controls.mjs",
+      "bytes": 4285,
+      "sha256": "69bac75f25b88cc322319df85f71fb5b48fb29f6eb202b9f281270b06e602f35",
+      "kind": "text"
+    },
+    {
+      "path": "docs/roadmap/engine/lab/probe.mjs",
+      "bytes": 3345,
+      "sha256": "4096c7f8dda81d55d7a28e45cd85fd0fd40a726c2f380d03ba422a371acbd320",
+      "kind": "text"
+    },
+    {
       "path": "docs/roadmap/fixed-assets.ar.md",
       "bytes": 5472,
       "sha256": "8e74aee786653c715c561a68f4d16a8cbe5dee3bb9145a4a3be1c1ecf3bad223",
